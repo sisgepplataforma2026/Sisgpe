@@ -178,9 +178,13 @@
       <button class="spN" data-mod="juridico" onclick="spIr('juridico',this)">
         <span class="spNI">⚖️</span><div><strong>Jurídico</strong><small>Processos, prazos e audiências</small></div>
       </button>
-      <button class="spN" data-mod="negociacao" onclick="spIr('negociacao',this)">
+      <button class="spN" data-mod="negociacao" data-acordeao="negociacaoSubMenuSidebar" onclick="spAcordeao(this);spIr('negociacao',this)">
         <span class="spNI">📜</span><div><strong>Negociação Coletiva</strong><small>CCT, pisos e data-base</small></div>
       </button>
+      <div id="negociacaoSubMenuSidebar" class="docSubMenuSidebar" data-subs="negociacao,negociacaoSimulador" style="display:none;">
+        <button type="button" class="docSubMenuBtn" data-sub-mod="negociacao" onclick="spIr('negociacao',null)">📖 Convenção (CCT)</button>
+        <button type="button" class="docSubMenuBtn" data-sub-mod="negociacaoSimulador" onclick="spIr('negociacaoSimulador',null)">🧮 Simulador de pisos</button>
+      </div>
 
       <div class="spSec">Institucional</div>
 
@@ -618,6 +622,9 @@ function benefAdminPesquisar(){var input=document.getElementById("benefAdminBusc
       </div>
       <div id="mNegociacao" class="spM" style="display:none;height:100%;overflow:auto;background:#f0f4f8;">
         <?!= include('NegociacaoAdmin'); ?>
+      </div>
+      <div id="mNegociacaoSimulador" class="spM" style="display:none;height:100%;overflow:auto;background:#f0f4f8;">
+        <?!= include('NegociacaoSimuladorPisos'); ?>
       </div>
       <div id="mAssembleias" class="spM" style="display:none;height:100%;overflow:auto;background:#f0f4f8;">
         <?!= include('AssembleiasAdmin'); ?>
@@ -1481,6 +1488,7 @@ var MODS={
   rh:["mRH","RH","Colaboradores, Documentos e Vencimentos"],
   juridico:["mJuridico","Jurídico","Processos e Documentos"],
   negociacao:["mNegociacao","Negociação Coletiva","Convenção Coletiva de Trabalho — cláusulas, pisos e vigência"],
+  negociacaoSimulador:["mNegociacaoSimulador","Simulador de Novos Pisos","Negociação Coletiva — simulação de pisos para a assembleia"],
   assembleias:["mAssembleias","Assembleias Gerais","Convocação, instalação e deliberação — Estatuto, arts. 59 a 73"],
   governanca:["mGovernanca","Governança e Mandatos","Composição empossada, mandato vigente e calendário eleitoral"],
   auditoriaPainel:["mAuditoriaPainel","Auditoria e Compliance","O que aconteceu no SISGEP — e o que merece olhar agora"],
@@ -1933,6 +1941,11 @@ if(mod==="beneficios"){
 
   if(mod==="negociacao"){
     setTimeout(function(){ callFn("initNegociacao"); },120);
+    return;
+  }
+
+  if(mod==="negociacaoSimulador"){
+    setTimeout(function(){ callFn("negpisoIniciar"); },120);
     return;
   }
 

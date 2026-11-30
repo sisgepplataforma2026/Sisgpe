@@ -108,6 +108,17 @@ const sh = g.SpreadsheetApp.openById(g.PLANILHA_ID).getSheetByName("Negociacao_C
 b.ok(sh.getLastRow() === 3 && String(sh.getRange(3, 14).getValue()) !== "", "mas a linha continua na planilha, só marcada (nada é apagado)");
 b.ok(!g.negpisoApi("nada", {}, ADM).ok, "ação desconhecida é recusada");
 
+b.fluxo("SIMULADOR DE PISOS · é submódulo de Negociação Coletiva (30/11/2026)");
+b.passo("9b. Menu, seção e inicialização no index.html; a página da CCT não leva mais o simulador");
+const idx = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
+const adm = fs.readFileSync(path.join(__dirname, "..", "..", "NegociacaoAdmin.html"), "utf8");
+b.ok(/data-mod="negociacao" data-acordeao="negociacaoSubMenuSidebar"/.test(idx) && /data-subs="negociacao,negociacaoSimulador"/.test(idx), "Negociação Coletiva abre uma lista de submódulos (acordeão)");
+b.ok(/data-sub-mod="negociacao" onclick="spIr\('negociacao',null\)">📖 Convenção \(CCT\)/.test(idx) && /data-sub-mod="negociacaoSimulador" onclick="spIr\('negociacaoSimulador',null\)">🧮 Simulador de pisos/.test(idx), "dois submódulos no menu: Convenção (CCT) e Simulador de pisos");
+b.ok(/negociacaoSimulador:\["mNegociacaoSimulador",/.test(idx) && /id="mNegociacaoSimulador" class="spM"[^>]*>\s*<\?!= include\('NegociacaoSimuladorPisos'\); \?>/.test(idx), "o simulador tem tela própria (seção registrada no MODS)");
+b.ok(/if\(mod==="negociacaoSimulador"\)\{\s*setTimeout\(function\(\)\{ callFn\("negpisoIniciar"\);/.test(idx), "abrir o submódulo inicia o simulador");
+b.ok(adm.indexOf("NegociacaoSimuladorPisos") === -1 && adm.indexOf("negpiso") === -1 && adm.indexOf('id="negPiso"') === -1, "a página da CCT (NegociacaoAdmin) não tem mais nada do simulador");
+b.ok((idx.match(/include\('NegociacaoSimuladorPisos'\)/g) || []).length === 1, "o simulador é incluído uma única vez (um id negPiso só)");
+
 if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(process.exitCode || 0); }
 (async function () {
   b.fluxo("SIMULADOR DE PISOS · tela (computador)");
