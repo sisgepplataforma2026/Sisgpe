@@ -19,6 +19,7 @@
       <div class="of-modulo-header-sub">Convenção Coletiva de Trabalho — cláusulas, pisos e vigência</div>
     </div>
     <div class="of-modulo-header-badge">SindEducação-ES</div>
+    <button type="button" class="btn btn-ghost btn-sm" id="negBtnIrSimulador" onclick="var e=document.getElementById('negPiso');if(e&&e.scrollIntoView)e.scrollIntoView({behavior:'smooth',block:'start'});">🧮 Simulador de pisos</button>
   </div>
 
   <!-- ═══ VIGÊNCIA ═══ -->
@@ -119,6 +120,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ═══ SIMULADOR DE NOVOS PISOS (30/11/2026) ═══ -->
+  <?!= include('NegociacaoSimuladorPisos'); ?>
 
   <!-- ═══ CLÁUSULAS ═══ -->
   <div class="of-card">
@@ -346,6 +350,7 @@
 
   /* initModulo do index chama isto ao abrir o módulo. */
   window.initNegociacao = function(){
+    if (typeof window.negpisoIniciar === "function") window.negpisoIniciar();   /* simulador de pisos (30/11/2026) */
     negLigar();
     negCarregarPainel();
     negCarregarPisos();
