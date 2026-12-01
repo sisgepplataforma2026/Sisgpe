@@ -203,6 +203,9 @@
 #certNovaBox .cert-nv-renov-tit { font-size:12.5px; font-weight:800; color:#1565C0; margin-bottom:8px; }
 #certNovaBox .cert-nv-renov-item { font-size:12px; color:#334155; padding:3px 0; }
 #certNovaBox .cert-nv-renov-acoes { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+#certNovaBox .cert-nv-renov-grupo { font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#1565C0; margin:10px 0 4px; padding-top:8px; border-top:1px solid #bfdbfe; }
+#certNovaBox .cert-nv-renov-grupo:first-child { border-top:0; padding-top:0; margin-top:0; }
+#certNovaBox .cert-nv-renov-aviso { background:#fff7dd; border:1px solid #f0c843; color:#6b5200; font-size:11px; font-weight:700; border-radius:8px; padding:4px 8px; margin:2px 0 4px 26px; }
 #certNovaBox .cert-nv-renov-item label { display:flex; align-items:center; gap:8px; cursor:pointer; }
 #certNovaBox .cert-nv-renov-item .quem { font-weight:800; color:#0f172a; }
 #certNovaBox .cert-nv-renov-item .det { color:#64748b; }
@@ -3687,6 +3690,31 @@ function nvQuemPara(tipo, ordem){
   return 'FILHO_' + n;
 }
 
+/* SEMESTRAL OU ANUAL (01/12/2026, pedido e desenho aprovados): o pedido tem UM período e UM regime para todos, então a família que mistura os dois tipos é
+   renovada em dois pedidos — a faixa separa os dois grupos e cada botão preenche o formulário, nos campos que já existem, com o período e o regime daquele grupo.
+   Semestral → o semestre de hoje. Anual → o ano de hoje, ou o ano seguinte ao último quando o último já cobre o ano de hoje ("anual de 2027 só renova em 2028");
+   esse anual que já cobre o ano vem DESMARCADO, com o aviso. */
+function nvRenovTipo(d){
+  var reg = String((d && d.regime) || '').toUpperCase(), up = String((d && d.ultimoPeriodo) || '').trim();
+  if(reg.indexOf('ANUAL') > -1) return 'ANUAL';
+  if(reg.indexOf('SEMESTRAL') > -1) return 'SEM';
+  return /^\d{4}$/.test(up) ? 'ANUAL' : 'SEM';
+}
+function nvRenovAnoAnual(d){
+  var cur = Number(nvPeriodoCorrente().ano), ult = parseInt(String((d && d.ultimoPeriodo) || '').slice(0,4), 10) || 0;
+  return ult >= cur ? ult + 1 : cur;
+}
+function nvRenovAnualCobre(d){
+  var cur = Number(nvPeriodoCorrente().ano), ult = parseInt(String((d && d.ultimoPeriodo) || '').slice(0,4), 10) || 0;
+  return nvRenovTipo(d) === 'ANUAL' && ult >= cur;
+}
+function nvRenovAnoDoGrupo(){
+  var an = _nvFamilia.filter(function(d){ return nvRenovTipo(d) === 'ANUAL'; });
+  var ativos = an.filter(function(d){ return !nvRenovAnualCobre(d); });   /* o ano do grupo vem de quem vai ser renovado, não de quem já está coberto */
+  var base = ativos.length ? ativos : an;
+  return base.length ? Math.max.apply(null, base.map(nvRenovAnoAnual)) : Number(nvPeriodoCorrente().ano);
+}
+
 /* Desenha a faixa. Chamada quando o CPF fica completo; se nao houver
    ninguem, a faixa some — e some MESMO, para o proximo atendimento nao
    herdar a familia do anterior. */
@@ -3701,33 +3729,60 @@ function nvFamiliaDesenhar(lista){
     'Encontrei ' + _nvFamilia.length +
     (_nvFamilia.length === 1 ? ' beneficiário deste associado' : ' beneficiários deste associado');
 
-  g('certNvRenovLista').innerHTML = _nvFamilia.map(function(d, i){
+  function item(d, i){
     var quem = d.ehTitular ? 'o próprio titular'
              : (d.ordemFilho ? d.ordemFilho + 'º filho' : String(d.tipo||'').toLowerCase());
     var det = [d.curso || d.modalidade, d.instituicao,
                d.percentual ? d.percentual + '%' : '',
-               d.ultimoPeriodo ? 'último: ' + d.ultimoPeriodo : ''
+               d.ultimoPeriodo ? 'último: ' + d.ultimoPeriodo + (nvRenovTipo(d) === 'ANUAL' && /^\d{4}$/.test(String(d.ultimoPeriodo)) ? ' (anual)' : '') : ''
               ].filter(Boolean).join(' · ');
+    var cobre = nvRenovAnualCobre(d);
     return '<div class="cert-nv-renov-item"><label>'
-         +   '<input type="checkbox" class="js-renov" data-i="' + i + '" checked>'
+         +   '<input type="checkbox" class="js-renov" data-i="' + i + '"' + (cobre ? '' : ' checked') + '>'
          +   '<span class="quem">' + cert_escHtml(d.nome) + '</span>'
          +   '<span class="det">' + cert_escHtml(quem + (det ? ' · ' + det : '')) + '</span>'
-         + '</label></div>';
-  }).join('');
+         + '</label></div>'
+         + (cobre ? '<div class="cert-nv-renov-aviso">Anual de ' + cert_escHtml(String(d.ultimoPeriodo).slice(0,4)) + ' cobre o ano inteiro — só renova em ' + nvRenovAnoAnual(d) + '. Vem desmarcado.</div>' : '');
+  }
+  var idx = { SEM: [], ANUAL: [] };
+  _nvFamilia.forEach(function(d, i){ idx[nvRenovTipo(d)].push(i); });
+  var misto = idx.SEM.length > 0 && idx.ANUAL.length > 0;
+  var btn = g('certNvRenovarBtn');
 
-  g('certNvRenovarBtn').textContent = 'Renovar em ' + p.ano + '/' + p.semestre;
+  if(misto){
+    var rot = { SEM: 'Semestrais', ANUAL: 'Anuais' };
+    var botao = { SEM: 'Renovar semestrais em ' + p.ano + '/' + p.semestre, ANUAL: 'Renovar anuais em ' + nvRenovAnoDoGrupo() };
+    g('certNvRenovLista').innerHTML = ['SEM','ANUAL'].map(function(k){
+      return '<div class="cert-nv-renov-grupo">' + rot[k] + '</div>'
+           + idx[k].map(function(i){ return item(_nvFamilia[i], i); }).join('')
+           + '<div class="cert-nv-renov-acoes"><button type="button" class="cert-btn cert-btn-navy cert-btn-sm js-renovGrupo" data-grupo="' + k + '">' + botao[k] + '</button></div>';
+    }).join('');
+    if(btn) btn.style.display = 'none';
+  } else {
+    g('certNvRenovLista').innerHTML = _nvFamilia.map(item).join('');
+    if(btn){
+      btn.style.display = '';
+      btn.textContent = idx.ANUAL.length ? 'Renovar em ' + nvRenovAnoDoGrupo() + ' (anual)' : 'Renovar em ' + p.ano + '/' + p.semestre;
+    }
+  }
   faixa.style.display = '';
 }
 
 /* Marcados -> formulario. O primeiro vai para o beneficiario de cima; os
    demais viram cards. E a ordem importa: o de cima e o indice 0 do
    resultado, e e nele que a tela pinta o protocolo. */
-function nvFamiliaRenovar(){
-  var marcados = Array.prototype.slice
+function nvFamiliaRenovar(grupo){
+  var todos = Array.prototype.slice
     .call(document.querySelectorAll('#certNvRenovLista .js-renov'))
     .filter(function(c){ return c.checked; })
     .map(function(c){ return _nvFamilia[Number(c.getAttribute('data-i'))]; })
     .filter(Boolean);
+  /* `grupo` chega como texto só pelos botões de grupo; o botão único passa o evento do clique. Sem grupo, vale o tipo de quem foi marcado (família de um tipo só). */
+  if(typeof grupo !== 'string'){
+    var tipos = todos.map(nvRenovTipo).filter(function(t, k, a){ return a.indexOf(t) === k; });
+    grupo = tipos.length === 1 ? tipos[0] : '';
+  }
+  var marcados = grupo ? todos.filter(function(d){ return nvRenovTipo(d) === grupo; }) : todos;
 
   if(!marcados.length){ cert_msg('Marque ao menos um beneficiário para renovar.','warn'); return; }
 
@@ -3767,14 +3822,26 @@ function nvFamiliaRenovar(){
   /* O PERIODO CORRENTE JA PREENCHIDO — é o campo que a pessoa ia digitar
      igual em todos, e o sistema sabe que semestre é hoje. */
   var p = nvPeriodoCorrente();
-  if(g('certNvPeriodoAno'))  g('certNvPeriodoAno').value  = p.ano;
-  if(g('certNvPeriodoSem'))  g('certNvPeriodoSem').value  = p.semestre;
+  if(grupo === 'ANUAL'){
+    /* anual: o ano (o de hoje, ou o seguinte se o último já cobre o de hoje) e SEM semestre */
+    if(g('certNvRegime')) g('certNvRegime').value = 'ANUAL';
+    if(g('certNvPeriodoAno')) g('certNvPeriodoAno').value = String(Math.max.apply(null, marcados.map(nvRenovAnoAnual)));
+    if(g('certNvPeriodoSem')) g('certNvPeriodoSem').value = '';
+  } else {
+    if(grupo === 'SEM' && g('certNvRegime') && String(g('certNvRegime').value||'').toUpperCase().indexOf('ANUAL') > -1) g('certNvRegime').value = 'SEMESTRAL';
+    if(g('certNvPeriodoAno'))  g('certNvPeriodoAno').value  = p.ano;
+    if(g('certNvPeriodoSem'))  g('certNvPeriodoSem').value  = p.semestre;
+  }
   nvPeriodoSincronizarRegime();
   nvSalvarHabilitar();
 
+  /* Família mista: os do OUTRO tipo ficam para um segundo pedido — salvar este e buscar o CPF de novo. */
+  var restoOutroTipo = grupo ? todos.filter(function(d){ return nvRenovTipo(d) !== grupo; }) : [];
   g('certNvRenov').style.display = 'none';
   cert_msg('Preenchi ' + marcados.length + ' beneficiário' +
-      (marcados.length > 1 ? 's' : '') + ' — confira e salve.','ok');
+      (marcados.length > 1 ? 's' : '') + (grupo ? (grupo === 'ANUAL' ? ' (anual)' : ' (semestral)') : '') + ' — confira e salve.' +
+      (restoOutroTipo.length ? ' ' + restoOutroTipo.map(function(d){ return d.nome; }).join(', ') + ' (' + (grupo === 'ANUAL' ? 'semestral' : 'anual') + ') ficam para um segundo pedido: depois de salvar, busque o CPF de novo.' : ''),
+      'ok');
 }
 
 
@@ -5640,6 +5707,10 @@ function initInterno(){
      "copiado da escola", que é mentira com etiqueta. */
   if(g('certNvEscola')) g('certNvEscola').addEventListener('input', nvMesmaEscolaAtualizar);
   if(g('certNvRenovarBtn')) g('certNvRenovarBtn').addEventListener('click', nvFamiliaRenovar);
+  if(g('certNvRenovLista')) g('certNvRenovLista').addEventListener('click', function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest('.js-renovGrupo') : null;
+    if(b) nvFamiliaRenovar(String(b.getAttribute('data-grupo') || ''));
+  });
   if(g('certCorrGravar')) g('certCorrGravar').addEventListener('click', corrPeriodoGravar);
   if(g('certNvRenovarNao')) g('certNvRenovarNao').addEventListener('click', function(){
     /* "Montar na mão" só fecha a faixa. Não limpa nada: quem clicou aqui
