@@ -268,6 +268,9 @@
 #certNovaBox .cert-nv-sug { position: relative; }
 #certNovaBox .cert-nv-lista { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,20,60,.16); max-height: 190px; overflow-y: auto; z-index: 30; display: none; }
 #certNovaBox .cert-nv-lista.ativo { display: block; }
+#certNovaBox .cert-nv-item .cert-nv-tag{float:right;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:8px;background:#f1f5f9;color:#475569}
+#certNovaBox .cert-nv-item .cert-nv-tag.dep{background:#fef3c7;color:#b45309}
+#certNovaBox .cert-nv-item .cert-nv-tag.tit{background:#dbeafe;color:#1565C0}
 #certNovaBox .cert-nv-lista-sec{background:#eef3ff;color:#1565C0;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;position:sticky;top:0}
 /* ITEM DA LISTA DE SUGESTÃO — e por que a cor é declarada aqui.
    Faltava `color`. O item herdava a cor do que estivesse acima na página, e
@@ -1295,6 +1298,7 @@
         <label class="cert-nv-lbl">Buscar associado (nome ou CPF)</label>
         <input type="text" class="cert-nv-in" id="certNvBusca" placeholder="digite ao menos 3 caracteres" autocomplete="off">
         <div class="cert-nv-lista" id="certNvListaAssoc"></div>
+        <div class="cert-nv-lista" id="certNvListaHist"></div>
       </div>
       <div class="cert-nv-grid">
         <div class="cert-nv-campo"><label class="cert-nv-lbl">CPF</label><input class="cert-nv-in" id="certNvCpf"></div>
@@ -4897,6 +4901,72 @@ function nvBuscarAssociado(){
     .withFailureHandler(function(){ lista.classList.remove('ativo'); })
     .voucherBuscarAssociado(termo, certToken());
 }
+
+/* BUSCA POR NOME DE QUEM JÁ TEVE VOUCHER (01/12/2026, desenho aprovado pelo usuário: docs/mock-busca-pessoas-voucher.png). Segunda lista, logo abaixo da de associados, com as pessoas das
+   solicitações anteriores que a base de Associados não tem (dependentes e não sindicalizados). Ao escolher, preenche o TITULAR (o fluxo de sempre oferece a família para renovar) com a origem
+   à vista; a filiação continua conferida como antes. Código novo: nvBuscarAssociado e voucherBuscarAssociado não foram alterados. Servidor: voucherBuscarPessoasHistorico. */
+var _nvHistSeq = 0, _nvHistTimer = null;
+function nvHistBuscar(){
+  var inp = document.getElementById('certNvBusca'), lista = document.getElementById('certNvListaHist');
+  if(!inp || !lista) return;
+  var termo = String(inp.value||'').trim(), meu = ++_nvHistSeq;
+  if(termo.length < 3){ lista.classList.remove('ativo'); return; }
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(meu !== _nvHistSeq) return;
+      if(!r || !r.ok || !r.itens || !r.itens.length){ lista.classList.remove('ativo'); return; }
+      var h = '<div class="cert-nv-lista-sec">J\u00e1 tiveram voucher</div>';
+      r.itens.forEach(function(x, i){
+        var dep = x.tipo === 'DEPENDENTE';
+        var tag = dep ? '<span class="cert-nv-tag dep">Dependente</span>'
+                      : '<span class="cert-nv-tag">Lead \u00b7 n\u00e3o \u00e9 associado</span>';
+        var b = x.bolsa || {};
+        var bolsa = [b.modalidade, b.curso, b.periodo].filter(Boolean).join(', ');
+        var l2 = (dep ? 'Dependente de '+(x.titularNome||'\u2014') : 'CPF ' + String(x.cpf||'').replace(/\d(?=\d{2})/g,'*'))
+               + (bolsa ? ' \u00b7 \u00faltima bolsa: '+bolsa : '');
+        h += '<div class="cert-nv-item" data-i="'+i+'">'+tag+cert_escHtml(x.nome)+'<small>'+cert_escHtml(l2)+'</small></div>';
+      });
+      lista.innerHTML = h;
+      lista.classList.add('ativo');
+      nvHistPosicionar();
+      lista.querySelectorAll('.cert-nv-item').forEach(function(it){
+        it.addEventListener('click', function(){
+          var x = r.itens[Number(this.getAttribute('data-i'))];
+          var gg = function(id){ return document.getElementById(id); };
+          gg('certNvCpf').value = x.cpf || '';
+          gg('certNvNome').value = x.titularNome || '';
+          if(x.email && !gg('certNvEmail').value) gg('certNvEmail').value = x.email;
+          if(x.telefone && !gg('certNvTelefone').value) gg('certNvTelefone').value = x.telefone;
+          if(x.escola && !gg('certNvEscola').value) gg('certNvEscola').value = x.escola;
+          lista.classList.remove('ativo');
+          var la = gg('certNvListaAssoc'); if(la) la.classList.remove('ativo');
+          gg('certNvBusca').value = x.titularNome || x.nome;
+          nvSugerir();
+          nvChecarPeriodo();   // abre a fam\u00edlia (voucherMemoriaAssociado) e a trava do per\u00edodo
+          if(x.escola) nvResolverEscola(x.escola);
+          cert_msg('Dados do titular preenchidos do hist\u00f3rico de vouchers \u2014 confira. A filia\u00e7\u00e3o continua sendo conferida.', 'warn');
+        });
+      });
+    })
+    .withFailureHandler(function(){ lista.classList.remove('ativo'); })
+    .voucherBuscarPessoasHistorico(termo, certToken());
+}
+/* As duas listas ficam sobrepostas (posi\u00e7\u00e3o absoluta): esta desce o tamanho da de associados quando ela est\u00e1 aberta. */
+function nvHistPosicionar(){
+  var h = document.getElementById('certNvListaHist'), a = document.getElementById('certNvListaAssoc');
+  if(!h || !a) return;
+  h.style.top = a.classList.contains('ativo') ? (a.offsetHeight + 6) + 'px' : '';
+}
+(function(){
+  function ligar(){
+    var inp = document.getElementById('certNvBusca'), a = document.getElementById('certNvListaAssoc');
+    if(!inp || inp._nvHistLigado) return;
+    inp._nvHistLigado = true;
+    inp.addEventListener('input', function(){ clearTimeout(_nvHistTimer); _nvHistTimer = setTimeout(nvHistBuscar, 380); });
+    if(a && typeof MutationObserver !== 'undefined') new MutationObserver(nvHistPosicionar).observe(a, {attributes:true, childList:true});
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+})();
 
 /* BUSCA DA INSTITUIÇÃO DE ENSINO (01/12/2026, pedido e desenho aprovados pelo usuário). Lista NOMINAL em três blocos — mesmo grupo da escola onde o titular
    trabalha (outro CNPJ da mesma raiz), cadastro de Escolas e já usadas antes — e, ao escolher, preenche nome, CNPJ e e-mail com a origem à vista. Nada é preenchido
