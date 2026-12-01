@@ -265,6 +265,7 @@
 #certNovaBox .cert-nv-sug { position: relative; }
 #certNovaBox .cert-nv-lista { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,20,60,.16); max-height: 190px; overflow-y: auto; z-index: 30; display: none; }
 #certNovaBox .cert-nv-lista.ativo { display: block; }
+#certNovaBox .cert-nv-lista-sec{background:#eef3ff;color:#1565C0;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;position:sticky;top:0}
 /* ITEM DA LISTA DE SUGESTÃO — e por que a cor é declarada aqui.
    Faltava `color`. O item herdava a cor do que estivesse acima na página, e
    em produção isso deu texto quase branco no fundo branco: o nome da escola
@@ -3864,7 +3865,8 @@ function nvBenefAdicionar(dados){
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Nome do beneficiário</label>'
    +     '<input class="cert-nv-in js-nome"></div>'
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Instituição de ensino</label>'
-   +     '<input class="cert-nv-in js-inst">'
+   +     '<div style="position:relative;"><input class="cert-nv-in js-inst" autocomplete="off" placeholder="digite o nome da escola onde estuda">'
+   +     '<div class="cert-nv-lista js-instLista"></div></div>'
    +     '<div class="js-instOrigem" style="font-size:11px;color:#64748b;margin-top:3px;"></div></div>'
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Modalidade</label>'
    +     '<select class="cert-nv-in js-modalidade">'
@@ -3918,7 +3920,9 @@ function nvBenefAdicionar(dados){
      e sem sobrescrever o que a pessoa digitar ou o que veio da memória. */
   c.querySelector('.js-inst').addEventListener('input', function(){
     this.setAttribute('data-manual','1'); this.removeAttribute('data-auto');
+    this.removeAttribute('data-cnpj'); this.removeAttribute('data-email');   /* digitou de novo: o que veio da lista deixa de valer */
     c.querySelector('.js-instOrigem').textContent = '';
+    nvBenefInstAgendarBusca(c);
   });
   if(dados.instituicao) c.querySelector('.js-inst').setAttribute('data-manual','1');
   nvBenefInstAuto(c);
@@ -4036,8 +4040,8 @@ function nvBenefPayload(){
       ordemFilho: q.ordem,
       beneficiario: c.querySelector('.js-nome').value,
       instituicao: c.querySelector('.js-inst').value,
-      cnpjInstituicao: c.querySelector('.js-inst').getAttribute('data-auto') === '1' ? nvBenefEscolaTitular().cnpj : '',
-      emailInstituicao: c.querySelector('.js-inst').getAttribute('data-auto') === '1' ? nvBenefEscolaTitular().email : '',
+      cnpjInstituicao: c.querySelector('.js-inst').getAttribute('data-auto') === '1' ? nvBenefEscolaTitular().cnpj : (c.querySelector('.js-inst').getAttribute('data-cnpj') || ''),
+      emailInstituicao: c.querySelector('.js-inst').getAttribute('data-auto') === '1' ? nvBenefEscolaTitular().email : (c.querySelector('.js-inst').getAttribute('data-email') || ''),
       modalidade: c.querySelector('.js-modalidade').value,
       curso: c.querySelector('.js-curso').value,
       percentual: c.querySelector('.js-percentual').value
@@ -4253,6 +4257,8 @@ function nvOrigem(el, origem){
     REGRA_CCT_RECUSA:   ['recusa','convenção não prevê'],
     PADRAO_DO_CURSO:    ['padrao','padrão do curso'],
     MEMORIA_INSTITUICAO:['hist','já usada antes'],
+    CADASTRO_ESCOLAS:   ['hist','do cadastro de Escolas'],
+    MESMO_GRUPO:        ['hist','do cadastro de Escolas · mesmo grupo'],
     MESMA_ESCOLA:       ['hist','copiado da escola'],
     HOJE:               ['padrao','hoje — corrija se o e-mail é mais antigo']
   };
@@ -4820,38 +4826,74 @@ function nvBuscarAssociado(){
     .voucherBuscarAssociado(termo, certToken());
 }
 
-function nvBuscarInstituicao(){
-  var termo=String(g('certNvInstituicao').value||'').trim();
-  var lista=g('certNvListaInst');
-  if(termo.length<2){ lista.classList.remove('ativo'); return; }
+/* BUSCA DA INSTITUIÇÃO DE ENSINO (01/12/2026, pedido e desenho aprovados pelo usuário). Lista NOMINAL em três blocos — mesmo grupo da escola onde o titular
+   trabalha (outro CNPJ da mesma raiz), cadastro de Escolas e já usadas antes — e, ao escolher, preenche nome, CNPJ e e-mail com a origem à vista. Nada é preenchido
+   sem o clique. A busca mora em voucherInstituicaoBuscar (VoucherInstituicaoBusca.gs). Usada pelo campo principal e pelo cartão do dependente. */
+var NV_INST_FONTE = {
+  GRUPO:    ['MESMO_GRUPO',        'Mesmo grupo da escola onde trabalha'],
+  CADASTRO: ['CADASTRO_ESCOLAS',   'Do cadastro de Escolas'],
+  MEMORIA:  ['MEMORIA_INSTITUICAO','Já usadas em bolsas anteriores']
+};
+function nvInstListaHtml(itens){
+  var h = '', atual = '';
+  itens.forEach(function(x, i){
+    if(x.fonte !== atual){ atual = x.fonte; h += '<div class="cert-nv-lista-sec">'+cert_escHtml((NV_INST_FONTE[x.fonte]||['',''])[1])+'</div>'; }
+    var linha2 = [x.fantasia && x.fantasia !== x.nome ? x.fantasia : '', [x.cidade, x.uf].filter(Boolean).join('/'), x.email,
+                  x.fonte === 'MEMORIA' && x.vezes ? 'usada '+x.vezes+'x' : ''].filter(Boolean).join(' \u00b7 ');
+    h += nvItemSugestaoHtml(x.nome || x.fantasia, x.cnpj, linha2, i);
+  });
+  return h;
+}
+var _nvInstSeq = 0;
+function nvInstBuscar(termo, cnpjTrabalho, lista, aoEscolher){
+  var meu = ++_nvInstSeq;
   google.script.run
     .withSuccessHandler(function(r){
-      if(!r||!r.ok||!r.instituicoes.length){ lista.classList.remove('ativo'); return; }
-      /* MESMO item da escola: nome à esquerda, CNPJ pontuado à direita.
-         Aqui o CNPJ desempata pelo mesmo motivo de lá — a UCL apareceu na
-         busca de escola com dois estabelecimentos de nome idêntico,
-         /0001 e /0005, e quem escolhesse o errado poria o CNPJ errado no
-         certificado. A memória de instituições guarda os dois do mesmo
-         jeito. A segunda linha aqui diz quantas vezes já foi usada, que é
-         o que esta lista tem de diferente. */
-      lista.innerHTML = r.instituicoes.map(function(x,i){
-        return nvItemSugestaoHtml(x.nome, x.cnpj, 'usada '+x.vezes+'x', i);
-      }).join('');
+      if(meu !== _nvInstSeq) return;          /* resposta atrasada de outra digitação */
+      if(!r || !r.ok || !r.itens || !r.itens.length){ lista.classList.remove('ativo'); return; }
+      lista.innerHTML = nvInstListaHtml(r.itens);
       lista.classList.add('ativo');
       lista.querySelectorAll('.cert-nv-item').forEach(function(it){
-        it.addEventListener('click',function(){
-          var x=r.instituicoes[Number(this.getAttribute('data-i'))];
-          g('certNvInstituicao').value=x.nome;
-          if(x.cnpj)  g('certNvCnpjInst').value=x.cnpj;
-          if(x.email) g('certNvEmailInst').value=x.email;
-          nvOrigem(g('certNvOrgInst'),'MEMORIA_INSTITUICAO');
-          nvOrigem(g('certNvOrgEmailInst'), x.email?'MEMORIA_INSTITUICAO':'');
+        it.addEventListener('click', function(){
+          aoEscolher(r.itens[Number(this.getAttribute('data-i'))]);
           lista.classList.remove('ativo');
         });
       });
     })
     .withFailureHandler(function(){ lista.classList.remove('ativo'); })
-    .voucherInstituicoesSugerir(termo, certToken());
+    .voucherInstituicaoBuscar(termo, cnpjTrabalho, certToken());
+}
+
+function nvBuscarInstituicao(){
+  var termo=String(g('certNvInstituicao').value||'').trim();
+  var lista=g('certNvListaInst');
+  if(termo.length<2){ lista.classList.remove('ativo'); return; }
+  nvInstBuscar(termo, String((g('certNvCnpjEscola')||{}).value||''), lista, function(x){
+    g('certNvInstituicao').value = x.nome || x.fantasia;
+    if(x.cnpj)  g('certNvCnpjInst').value  = cert_fmtCnpj(x.cnpj);
+    if(x.email) g('certNvEmailInst').value = x.email;
+    nvOrigem(g('certNvOrgInst'), (NV_INST_FONTE[x.fonte]||[''])[0]);
+    nvOrigem(g('certNvOrgEmailInst'), x.email ? (NV_INST_FONTE[x.fonte]||[''])[0] : '');
+  });
+}
+
+/* O mesmo para o cartão do dependente: a instituição dele é onde ELE estuda (pode ser outro CNPJ do grupo do titular). */
+var _nvBenefInstTimer = null;
+function nvBenefInstAgendarBusca(c){
+  clearTimeout(_nvBenefInstTimer);
+  _nvBenefInstTimer = setTimeout(function(){
+    var inp = c.querySelector('.js-inst'), lista = c.querySelector('.js-instLista');
+    var termo = String(inp.value||'').trim();
+    if(termo.length < 2){ lista.classList.remove('ativo'); return; }
+    nvInstBuscar(termo, nvBenefEscolaTitular().cnpj, lista, function(x){
+      inp.value = x.nome || x.fantasia;
+      inp.setAttribute('data-manual','1'); inp.removeAttribute('data-auto');
+      if(x.cnpj)  inp.setAttribute('data-cnpj', x.cnpj);   else inp.removeAttribute('data-cnpj');
+      if(x.email) inp.setAttribute('data-email', x.email); else inp.removeAttribute('data-email');
+      var rot = {GRUPO:'do cadastro de Escolas \u00b7 mesmo grupo', CADASTRO:'do cadastro de Escolas', MEMORIA:'j\u00e1 usada antes'}[x.fonte] || '';
+      c.querySelector('.js-instOrigem').textContent = rot ? (rot + (x.cnpj ? ' \u2014 CNPJ ' + cert_fmtCnpj(x.cnpj) : '') + ' \u2014 confira') : '';
+    });
+  }, 320);
 }
 
 function nvBuscarEscola(){
