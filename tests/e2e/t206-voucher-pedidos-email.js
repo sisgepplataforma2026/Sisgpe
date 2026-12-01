@@ -504,18 +504,21 @@ b.igual(SIM.tentativasSisgep, [], "nenhuma chamada do SISGEP ao GmailApp");
 
 b.passo("22. Comprovante de vínculo: contracheque, declaração da escola ou carteira de trabalho");
 const OUT26 = new Date(2026, 9, 29);
+/* Meses relativos à MESMA data fixa que vai em `hoje` (29/10/2026). Misturar a data fixa com b.mes() — relativo ao relógio de verdade — fez este bloco cair em 01/12/2026:
+   "contracheque de julho em outubro" virou setembro e deixou de ser "não é o último". Aqui tudo é relativo a OUT26, então o resultado não depende do dia em que a suíte roda. */
+const mesOut = (delta) => { const d = new Date(OUT26.getFullYear(), OUT26.getMonth() + (delta || 0), 1); return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); };
 const assocAna = () => ({ cpf: CPF_ANA, nome: "ANA MARIA SOUZA", escola: "COLEGIO ALFA", filiado: true });
 const avaliar = anexos => g.vpeAvaliar_({ titular: { nome: "Ana Maria Souza", cpf: CPF_ANA }, beneficiario: { tipo: "TITULAR" },
   curso: "Letras", modalidade: "GRADUACAO", area: "HUMANAS", instituicao: "FAC X", periodo: "2027/1", anexos },
   { hoje: OUT26, buscarAssociado: assocAna });
 const RGa = { indice: 1, tipo: "RG", nomePessoa: "ANA MARIA SOUZA", cpf: CPF_ANA, rg: "123", legivel: true };
-const decl = avaliar([RGa, { indice: 2, tipo: "DECLARACAO_ESCOLA", nomePessoa: "ANA MARIA SOUZA", competencia: b.mes(0),
+const decl = avaliar([RGa, { indice: 2, tipo: "DECLARACAO_ESCOLA", nomePessoa: "ANA MARIA SOUZA", competencia: mesOut(0),
   empregador: "COLEGIO NOVO", legivel: true }]);
 b.igual(decl.estado, "PRONTO", "recém-contratada só com a declaração da escola: PRONTO", JSON.stringify(decl.pendencias));
 b.igual(decl.campos.comprovanteVinculo.valor, "DECLARACAO_ESCOLA", "a tela diz que o vínculo veio da declaração");
 b.igual(decl.campos.escola.valor, "COLEGIO NOVO", "e a escola sai da declaração");
-const declVelha = avaliar([RGa, { indice: 2, tipo: "DECLARACAO_ESCOLA", competencia: b.mes(-7), empregador: "COLEGIO NOVO" }]);
-b.ok(declVelha.pendencias.some(p => p.tipo === "AVISO" && p.texto.includes(b.mes(-7))), "declaração antiga: aviso para conferir");
+const declVelha = avaliar([RGa, { indice: 2, tipo: "DECLARACAO_ESCOLA", competencia: mesOut(-7), empregador: "COLEGIO NOVO" }]);
+b.ok(declVelha.pendencias.some(p => p.tipo === "AVISO" && p.texto.includes(mesOut(-7))), "declaração antiga: aviso para conferir");
 const ctps = avaliar([RGa, { indice: 2, tipo: "CTPS", nomePessoa: "ANA MARIA SOUZA", empregador: "COLEGIO ALFA" }]);
 b.igual(ctps.campos.comprovanteVinculo.valor, "CTPS", "carteira de trabalho aceita");
 b.ok(ctps.pendencias.some(p => /data de saída/.test(p.texto)), "com o lembrete de conferir se o contrato não tem saída");
@@ -523,9 +526,9 @@ b.ok(!ctps.pendencias.some(p => p.tipo === "FALTA"), "e não pede contracheque")
 const nada = avaliar([RGa]);
 b.ok(nada.pendencias.some(p => p.tipo === "FALTA" && /contracheque, declaração da escola ou carteira de trabalho/.test(p.texto)),
   "sem nenhum dos três: falta o comprovante, dizendo as três formas");
-const ccVelho = avaliar([RGa, { indice: 2, tipo: "CONTRACHEQUE", competencia: b.mes(-3), empregador: "COLEGIO ALFA" }]);
+const ccVelho = avaliar([RGa, { indice: 2, tipo: "CONTRACHEQUE", competencia: mesOut(-3), empregador: "COLEGIO ALFA" }]);
 b.igual(ccVelho.estado, "FALTA_DOC", "contracheque de julho em outubro: falta o último");
-const ccOk = avaliar([RGa, { indice: 2, tipo: "CONTRACHEQUE", competencia: b.mes(-1), empregador: "COLEGIO ALFA" }]);
+const ccOk = avaliar([RGa, { indice: 2, tipo: "CONTRACHEQUE", competencia: mesOut(-1), empregador: "COLEGIO ALFA" }]);
 b.igual(ccOk.estado, "PRONTO", "contracheque de setembro em 29/10: é o último, PRONTO");
 
 b.naoTestavel("a IA real lendo contracheque escaneado", "a IA está simulada aqui — testar no ar com pedidos reais");
