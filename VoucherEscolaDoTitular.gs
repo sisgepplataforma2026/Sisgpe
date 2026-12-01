@@ -33,8 +33,22 @@ function voucherEscolaRaizCnpj_(cnpj) {
   return String(cnpj || "").replace(/\D/g, "").slice(0, 8);
 }
 
-/** O nome da escola que o cadastro de Associados guarda para este CPF (só duas colunas são lidas). */
+/* MEMÓRIA CURTA DA ESCOLA NO CADASTRO — 01/12/2026, a pedido do usuário ("está demorando a salvar", "pode fazer os dois passos"). Um pedido com 3 dependentes relia a coluna
+   de CPF da aba Associados (~8.000 linhas) POR DEPENDENTE, para chegar sempre ao mesmo titular. Agora a resposta de cada CPF fica guardada por 60 s dentro da mesma execução
+   (variável global do Apps Script vive uma execução só): o 2º e o 3º dependente não relem a aba. O resultado é o mesmo; só deixa de repetir a leitura. A leitura em si
+   (voucherEscolaNomeNoCadastroLer_) é o corpo ORIGINAL da função, sem nenhuma alteração. */
+var VOUCHER_ESC_NOME_CAD_MEMO_ = {};
+var VOUCHER_ESC_NOME_CAD_VALIDADE_MS_ = 60000;
 function voucherEscolaNomeNoCadastro_(cpf11) {
+  var agora = Date.now(), m = VOUCHER_ESC_NOME_CAD_MEMO_[cpf11];
+  if (m && agora - m.em < VOUCHER_ESC_NOME_CAD_VALIDADE_MS_) return m.nome;
+  var nome = voucherEscolaNomeNoCadastroLer_(cpf11);
+  VOUCHER_ESC_NOME_CAD_MEMO_[cpf11] = { nome: nome, em: agora };
+  return nome;
+}
+
+/** O nome da escola que o cadastro de Associados guarda para este CPF (só duas colunas são lidas). */
+function voucherEscolaNomeNoCadastroLer_(cpf11) {
   var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName("Associados");
   if (!sh || sh.getLastRow() < 2) return "";
   var cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
