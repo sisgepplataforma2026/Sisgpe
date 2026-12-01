@@ -271,6 +271,10 @@
 #certNovaBox .cert-nv-item .cert-nv-tag{float:right;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:8px;background:#f1f5f9;color:#475569}
 #certNovaBox .cert-nv-item .cert-nv-tag.dep{background:#fef3c7;color:#b45309}
 #certNovaBox .cert-nv-item .cert-nv-tag.tit{background:#dbeafe;color:#1565C0}
+#certNovaBox .cert-nv-nasc-msg{border-radius:9px;padding:8px 11px;font-size:11.5px;font-weight:600;margin-top:6px;line-height:1.45}
+#certNovaBox .cert-nv-nasc-msg.ok{background:#f0fdf4;color:#0f8a5f}
+#certNovaBox .cert-nv-nasc-msg.alerta{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+#certNovaBox .cert-nv-nasc-msg.trava{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
 #certNovaBox .cert-nv-lista-sec{background:#eef3ff;color:#1565C0;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 11px;position:sticky;top:0}
 /* ITEM DA LISTA DE SUGESTÃO — e por que a cor é declarada aqui.
    Faltava `color`. O item herdava a cor do que estivesse acima na página, e
@@ -1431,8 +1435,10 @@
         </div>
         <div class="cert-nv-campo"><label class="cert-nv-lbl">Curso</label><input class="cert-nv-in" id="certNvCurso"></div>
         <div class="cert-nv-campo" id="certNvBoxIdade" style="display:none;">
-          <label class="cert-nv-lbl">Idade do beneficiário</label>
-          <input class="cert-nv-in" id="certNvIdade" type="number" min="0" max="120">
+          <label class="cert-nv-lbl">Data de nascimento do beneficiário</label>
+          <input class="cert-nv-in" id="certNvNasc" type="date">
+          <input id="certNvIdade" type="hidden">
+          <div id="certNvNascMsg" class="cert-nv-nasc-msg" style="display:none;"></div>
         </div>
         <div class="cert-nv-campo" id="certNvBoxIR" style="display:none;">
           <label class="cert-nv-lbl">Declarado no IR?</label>
@@ -3557,6 +3563,7 @@ function nvSincronizarBeneficiario(){
      mundos: ninguém vê e mesmo assim vai para a planilha. */
   if(q.proprio && g('certNvBeneficiario')) g('certNvBeneficiario').value='';
   if(!q.idade && g('certNvIdade')) g('certNvIdade').value='';
+  if(!q.idade && g('certNvNasc')){ g('certNvNasc').value=''; if(typeof nvNascCalcular==='function') nvNascCalcular(); }
   if(!q.ir && g('certNvEnteadoIR')) g('certNvEnteadoIR').value='';
 }
 
@@ -4234,6 +4241,7 @@ function nvCampos(){
     curso:            g('certNvCurso').value,
     ordemFilho:       nvQuem().ordem,
     idadeBeneficiario:g('certNvIdade').value === '' ? '' : Number(g('certNvIdade').value),
+    dataNascimento:   g('certNvNasc') ? g('certNvNasc').value : '',
     periodo:          nvPeriodoValor(),
     percentual:       g('certNvPercentual').value,
     regime:           g('certNvRegime').value,
@@ -4270,7 +4278,7 @@ function nvLimpar(){
   nvDataPedidoHoje();
   ['certNvBusca','certNvCpf','certNvNome','certNvEmail','certNvTelefone','certNvEscola',
    'certNvCnpjEscola','certNvInstituicao','certNvCnpjInst','certNvEmailInst',
-   'certNvBeneficiario','certNvCurso','certNvIdade','certNvPercentual',
+   'certNvBeneficiario','certNvCurso','certNvIdade','certNvNasc','certNvPercentual',
    'certNvObs','certNvCidadeEscola'].forEach(function(id){ if(g(id)) g(id).value=''; });
   ['certNvModalidade','certNvArea','certNvRegime',
    'certNvPeriodoAno','certNvPeriodoSem'].forEach(function(id){ if(g(id)) g(id).value=''; });
@@ -4964,6 +4972,50 @@ function nvHistPosicionar(){
     inp._nvHistLigado = true;
     inp.addEventListener('input', function(){ clearTimeout(_nvHistTimer); _nvHistTimer = setTimeout(nvHistBuscar, 380); });
     if(a && typeof MutationObserver !== 'undefined') new MutationObserver(nvHistPosicionar).observe(a, {attributes:true, childList:true});
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
+})();
+
+/* DATA DE NASCIMENTO NO LUGAR DA IDADE (01/12/2026, pedido e desenho aprovados pelo usuário: docs/mock-data-nascimento-alerta-voucher.png). A idade que a regra da convenção lê
+   (campo oculto certNvIdade) passa a ser CALCULADA pela data, na data do pedido (certNvDataPedido; hoje se vazio). Limite da convenção: 24 anos, recusa a partir de 25 (calcularRegraVoucher_,
+   inalterada); a pedido do usuário, ALERTA aos 23 (e 24): "perde o direito em dd/mm/aaaa" (data em que completa 25). A data é gravada em DATA_NASCIMENTO_BENEFICIARIO (o servidor já aceitava). */
+function nvNascPartes_(iso){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'')); if(!m) return null;
+  return { a:Number(m[1]), m:Number(m[2]), d:Number(m[3]) };
+}
+function nvNascIdade_(nasc, ref){
+  var idade = ref.a - nasc.a;
+  if(ref.m < nasc.m || (ref.m === nasc.m && ref.d < nasc.d)) idade--;
+  return idade;
+}
+function nvNascCalcular(){
+  var inp = document.getElementById('certNvNasc'), out = document.getElementById('certNvIdade'), msg = document.getElementById('certNvNascMsg');
+  if(!inp || !out || !msg) return;
+  var antes = out.value;
+  var nasc = nvNascPartes_(inp.value), pedido = document.getElementById('certNvDataPedido');
+  var ref = nvNascPartes_(pedido && pedido.value);
+  if(!ref){ var h = new Date(); ref = { a:h.getFullYear(), m:h.getMonth()+1, d:h.getDate() }; }
+  var cls = '', txt = '', idade = '';
+  if(nasc){
+    idade = nvNascIdade_(nasc, ref);
+    var dd = String(nasc.d).padStart(2,'0')+'/'+String(nasc.m).padStart(2,'0')+'/'+(nasc.a+25);
+    if(idade < 0){ cls = 'trava'; txt = 'A data de nascimento é posterior à data do pedido — confira.'; idade = ''; }
+    else if(idade > 24){ cls = 'trava'; txt = 'Beneficiário com '+idade+' anos: o limite da convenção é 24 anos — a solicitação será recusada.'; }
+    else if(idade >= 23){ cls = 'alerta'; txt = '⚠ Atenção: o beneficiário tem '+idade+' anos. O limite da convenção é 24 anos — ele perde o direito em '+dd+' (ao completar 25). Confira antes de salvar.'; }
+    else { cls = 'ok'; txt = 'Idade na data do pedido: '+idade+' anos.'; }
+  }
+  out.value = idade === '' ? '' : String(idade);
+  msg.className = 'cert-nv-nasc-msg' + (cls ? ' '+cls : '');
+  msg.textContent = txt;
+  msg.style.display = txt ? '' : 'none';
+  /* a regra e a sugestão escutam o campo de idade: avisa quando o valor mudou */
+  if(String(antes) !== out.value) out.dispatchEvent(new Event('change', { bubbles:true }));
+}
+(function(){
+  function ligar(){
+    var n = document.getElementById('certNvNasc'); if(!n || n._nvNascLigado) return; n._nvNascLigado = true;
+    n.addEventListener('input', nvNascCalcular); n.addEventListener('change', nvNascCalcular);
+    var p = document.getElementById('certNvDataPedido'); if(p){ p.addEventListener('input', nvNascCalcular); p.addEventListener('change', nvNascCalcular); }
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
