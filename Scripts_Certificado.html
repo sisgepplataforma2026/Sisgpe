@@ -230,6 +230,13 @@
 .cert-lote-res b { display: block; font-size: 24px; line-height: 1.1; }
 .cert-lote-aviso { border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #1565C0; color: #1e3a8a; }
 .cert-lote-aviso.alerta { background: #fef3c7; border-color: #fde68a; border-left-color: #d97706; color: #78350f; }
+.cert-lote-fam{border:1.5px solid #cbd5e1;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff}
+.cert-lote-famh{background:#f8fafc;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:12.5px}
+.cert-lote-lin{padding:9px 12px;display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #f1f5f9;font-size:12.5px;color:#0f172a}
+.cert-lote-lin:last-child{border-bottom:0}
+.cert-lote-semchk{width:16px;text-align:center;color:#94a3b8}
+.cert-lote-ok{background:#f0fdf4;color:#0f8a5f;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.cert-lote-av{background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;font-size:11.5px;margin:8px 12px}
 .cert-lote-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .cert-lote-tab th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; padding: 7px 6px; border-bottom: 1.5px solid #e2e8f0; }
 .cert-lote-tab td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
@@ -2155,38 +2162,62 @@ function loteEnviarConferir(protos){
 function loteEnviarPintar_(){
   if(!_loteEnv) return;
   var copia = g('certLoteEnvCopia').checked;
-  var linhas = _loteEnv.linhas;
-  var html = '<table class="cert-lote-tab"><tr><th></th><th>Protocolo</th><th>Para quem</th><th>Vai para</th>'
-    + '<th>Cópia (instituição)</th><th>Situação</th></tr>';
+  var linhas = _loteEnv.linhas, E = cert_escHtml;
+  /* JANELA POR FAMÍLIA (01/12/2026, desenho aprovado: docs/mock-envio-lote-intuitivo.png): o titular aparece uma vez, com o e-mail de destino; os certificados ficam embaixo dele. A regra
+     de quem sai junto é a de sempre (mesmo titular + mesmo e-mail = um e-mail só); o que mudou foi só a apresentação. */
+  var fams = [], porGrupo = {}, falta = [];
   linhas.forEach(function(l, i){
-    var semInst = copia && l.podeEnviar && !l.emailInstituicao;
-    html += '<tr><td>' + (l.podeEnviar && !semInst
-        ? '<input type="checkbox" class="cert-lote-chk" data-i="' + i + '"' + (l.marcado ? ' checked' : '') + '>' : '')
-      + '</td><td><strong>' + cert_escHtml(l.protocolo) + '</strong></td>'
-      + '<td>' + cert_escHtml(l.nome || '—') + '</td>'
-      + '<td>' + (l.para ? cert_escHtml(l.para) + '<div class="cert-lote-peq">da solicitação</div>' : '<span class="cert-lote-peq">—</span>') + '</td>'
-      + '<td>' + (copia ? (l.emailInstituicao ? cert_escHtml(l.emailInstituicao)
-            + '<div class="cert-lote-peq">' + (l.origemEmailInstituicao === 'CADASTRO' ? 'do cadastro — confira' : 'da solicitação') + '</div>'
-          : '<span class="cert-lote-sit SEM_EMAIL">sem e-mail da instituição</span>') : '<span class="cert-lote-peq">—</span>') + '</td>'
-      + '<td><span class="cert-lote-sit ' + cert_escHtml(l.situacao) + '">' + cert_escHtml(l.motivo) + '</span>'
-      + loteEnviarNotaJunto_(l, linhas) + '</td></tr>';
+    if(!l.podeEnviar || !l.grupo){ falta.push(i); return; }
+    if(porGrupo[l.grupo] === undefined){ porGrupo[l.grupo] = fams.length; fams.push({ idx: [], titular: l.titular }); }
+    fams[porGrupo[l.grupo]].idx.push(i);
   });
-  html += '</table>';
+  var html = '';
+  fams.forEach(function(f){
+    var p = linhas[f.idx[0]];
+    var outros = fams.filter(function(x){ return x !== f && x.titular === f.titular; });
+    var jaEnv = f.idx.filter(function(i){ return linhas[i].situacao === 'JA_ENVIADO'; });
+    html += '<div class="cert-lote-fam"><div class="cert-lote-famh"><div><strong>' + E(p.nome || '—') + '</strong> <span class="cert-lote-peq">titular</span>'
+      + '<div class="cert-lote-peq">Vai para <strong>' + E(p.para) + '</strong> · da solicitação</div></div>'
+      + '<span class="cert-lote-ok">' + (f.idx.length > 1 ? '✔ ' + f.idx.length + ' certificados num e-mail só' : '✔ 1 certificado') + '</span></div>';
+    f.idx.forEach(function(i){
+      var l = linhas[i];
+      var semInst = copia && !l.emailInstituicao;
+      var proprio = String(l.tipoBeneficiario || '').toUpperCase() === 'TITULAR' || !l.beneficiario;
+      var detalhe = [l.curso, l.periodo].filter(Boolean).join(' · ');
+      html += '<div class="cert-lote-lin">'
+        + (semInst ? '<span class="cert-lote-semchk" title="sem e-mail da instituição">—</span>'
+                   : '<input type="checkbox" class="cert-lote-chk" data-i="' + i + '"' + (l.marcado ? ' checked' : '') + '>')
+        + '<div style="flex:1;min-width:0;"><strong>' + E(proprio ? (l.nome || '—') : l.beneficiario) + '</strong>'
+        + (proprio ? ' <span class="cert-lote-peq">(o próprio titular)</span>' : '') + (detalhe ? ' · ' + E(detalhe) : '')
+        + '<div class="cert-lote-peq">' + E(l.protocolo) + '</div>'
+        + (copia ? '<div class="cert-lote-peq">' + (l.emailInstituicao
+            ? 'Cópia para a instituição: ' + E(l.emailInstituicao) + ' (' + (l.origemEmailInstituicao === 'CADASTRO' ? 'do cadastro — confira' : 'da solicitação') + ')'
+            : '<span class="cert-lote-sit SEM_EMAIL">sem e-mail da instituição — fica de fora</span>') + '</div>' : '')
+        + '</div></div>';
+    });
+    if(jaEnv.length) html += '<div class="cert-lote-av">⚠ <strong>Já enviado:</strong> ' + jaEnv.map(function(i){
+        return E(linhas[i].protocolo) + (linhas[i].jaEnviadoEm ? ' em ' + E(linhas[i].jaEnviadoEm) : '');
+      }).join('; ') + '. Quem já recebeu vem desmarcado: se marcar, o associado recebe <strong>mais um e-mail</strong>.</div>';
+    if(outros.length) html += '<div class="cert-lote-av">⚠ Este titular tem outro certificado indo para <strong>outro e-mail</strong> (' + outros.map(function(x){ return E(linhas[x.idx[0]].para); }).join(', ') + ') — sai separado.</div>';
+    html += '</div>';
+  });
+  if(falta.length){
+    html += '<div class="cert-lote-fam" style="border-color:#fde68a;"><div class="cert-lote-famh" style="background:#fffbeb;"><strong>Precisa de você</strong><span class="cert-lote-peq">não saem agora</span></div>';
+    falta.forEach(function(i){
+      var l = linhas[i];
+      var dica = l.situacao === 'NAO_EMITIDO' ? 'Emita o certificado antes (“Emitir selecionadas”).'
+        : l.situacao === 'SEM_EMAIL' ? 'Abra a solicitação (Editar) e preencha o e-mail.'
+        : l.situacao === 'PRESENCIAL' ? 'Retirada na sede: não é enviado por e-mail.' : '';
+      html += '<div class="cert-lote-lin"><span class="cert-lote-semchk">—</span><div style="flex:1;min-width:0;"><strong>' + E(l.protocolo) + '</strong>'
+        + (l.nome ? ' · ' + E(l.nome) : '') + '<div><span class="cert-lote-sit ' + E(l.situacao) + '">' + E(l.motivo) + '</span></div>'
+        + (dica ? '<div class="cert-lote-peq">' + dica + '</div>' : '') + '</div></div>';
+    });
+    html += '</div>';
+  }
   g('certLoteEnvLista').innerHTML = html;
+  g('certLoteEnvSub').textContent = fams.length + ' família(s) · ' + linhas.filter(function(l){ return l.podeEnviar; }).length + ' certificado(s) · datados de hoje, ' + _loteEnv.dataDoEnvio;
+  g('certLoteEnvCota').textContent = _loteEnv.filaPendente ? _loteEnv.filaPendente + ' já aguardando para amanhã' : '';
   loteEnviarResumo_();
-}
-
-/* Irmãos do mesmo titular saem num e-mail só (mesmo titular + mesmo e-mail de destino). O aviso
-   diz isso na conferência — e, se o titular é o mesmo mas o e-mail difere, que vão separados. */
-function loteEnviarNotaJunto_(l, linhas){
-  if(!l.grupo) return '';
-  var juntos = linhas.filter(function(x){ return x !== l && x.grupo === l.grupo; });
-  if(juntos.length) return '<div class="cert-lote-peq">👨‍👩‍👧 sai junto com ' + juntos.map(function(x){ return cert_escHtml(x.protocolo); }).join(', ')
-    + ' — um e-mail só</div>';
-  var mesmoTit = linhas.filter(function(x){ return x !== l && x.titular === l.titular && x.grupo !== l.grupo; });
-  if(mesmoTit.length) return '<div class="cert-lote-peq" style="color:#d97706;">⚠ mesmo titular de ' + mesmoTit.map(function(x){ return cert_escHtml(x.protocolo); }).join(', ')
-    + ', mas com e-mail diferente — sai separado</div>';
-  return '';
 }
 
 function loteEnviarMarcados_(){
@@ -2204,23 +2235,30 @@ function loteEnviarResumo_(){
   var fora = _loteEnv.linhas.length - n;
   var cabem = _loteEnv.cota.disponivel;
   var porEnvio = g('certLoteEnvCopia').checked ? 2 : 1;
-  /* e-mails de verdade: a família marcada junta conta UM (ou nenhum a mais de um só marcado) */
-  var gruposVistos = {}, nEmails = 0;
+  /* e-mails de verdade: a família marcada junta conta UM */
+  var gruposVistos = {}, nEmails = 0, destinos = {};
   marc.forEach(function(pr){
     var l = _loteEnv.linhas.filter(function(x){ return x.protocolo === pr; })[0];
     var k = (l && l.grupo) ? 'g' + l.grupo : 'p' + pr;
     if(!gruposVistos[k]){ gruposVistos[k] = true; nEmails++; }
+    if(l && l.para) destinos[l.para] = true;
   });
   var hoje = Math.min(nEmails, Math.floor(cabem / porEnvio));
-  g('certLoteEnvResumo').innerHTML = 'Vão sair <strong>' + nEmails + ' e-mail(s)</strong>'
-    + (nEmails < n ? ' com ' + n + ' certificados (irmãos saem juntos)' : '') + '. '
-    + (fora ? fora + ' ficam de fora (motivo ao lado). ' : '')
-    + (nEmails > hoje ? '<strong>' + hoje + ' saem hoje</strong> e ' + (nEmails - hoje)
-        + ' saem <strong>amanhã de manhã, sozinhos</strong> — para não tirar e-mail dos ofícios. ' : '')
-    + 'Quem já recebeu vem desmarcado: para reenviar, marque.';
+  var E = cert_escHtml, dest = Object.keys(destinos);
+  var txt;
+  if(!n) txt = 'Marque ao menos um certificado para enviar.';
+  else if(nEmails === 1) txt = '✉ Vai sair <strong>1 e-mail</strong>' + (dest.length === 1 ? ' para <strong>' + E(dest[0]) + '</strong>' : '') + ' com <strong>' + n + ' certificado' + (n === 1 ? '' : 's') + '</strong> anexado' + (n === 1 ? '' : 's') + '.';
+  else txt = '✉ Vão sair <strong>' + nEmails + ' e-mails</strong> com <strong>' + n + ' certificados</strong> (irmãos do mesmo titular e e-mail saem juntos).';
+  if(n){
+    txt += nEmails > hoje
+      ? ' <strong>' + hoje + ' saem hoje</strong> e ' + (nEmails - hoje) + ' saem <strong>amanhã de manhã, sozinhos</strong> — para não tirar e-mail dos ofícios.'
+      : ' Tudo sai agora ✓ (cabem ' + cabem + ' hoje).';
+  }
+  if(fora > 0 && n) txt += ' ' + fora + ' ficam de fora (motivo na lista).';
+  g('certLoteEnvResumo').innerHTML = txt;
   var btn = g('certLoteEnvConfirmar');
   btn.disabled = n === 0;
-  btn.textContent = '📧 Enviar ' + n + ' certificado' + (n === 1 ? '' : 's');
+  btn.textContent = n === 0 ? '📧 Enviar' : '📧 Enviar ' + nEmails + ' e-mail' + (nEmails === 1 ? '' : 's') + ' (' + n + ' certificado' + (n === 1 ? '' : 's') + ')';
 }
 
 function loteEnviarExecutar(){

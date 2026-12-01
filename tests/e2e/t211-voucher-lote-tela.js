@@ -81,7 +81,7 @@ const visivel = id => el(id) && el(id).style.display !== "none";
   b.ok(amb.outbox.length === 0, "ainda nenhum e-mail");
   b.igual(doc.querySelectorAll("#certLoteEnvLista .cert-lote-chk").length, 3, "três linhas com caixa de marcar");
   b.ok(el("certLoteEnvCopia").checked === false, "a cópia para a instituição nasce desmarcada");
-  b.ok(/Enviar 3 certificados/.test(el("certLoteEnvConfirmar").textContent), "o botão diz quantos vão sair",
+  b.ok(/Enviar 3 e-mails \(3 certificados\)/.test(el("certLoteEnvConfirmar").textContent), "o botão diz quantos e-mails e quantos certificados vão sair",
     el("certLoteEnvConfirmar").textContent);
 
   b.passo("4. Marcar a cópia tira da lista quem não tem e-mail da instituição");
@@ -95,7 +95,7 @@ const visivel = id => el(id) && el(id).style.display !== "none";
   b.passo("5. Desmarcar um e enviar: só os marcados saem, para quem solicitou");
   t.marcar('#certLoteEnvLista .cert-lote-chk[data-i="2"]', false);
   await t.assentar(20);
-  b.ok(/Enviar 2 certificados/.test(el("certLoteEnvConfirmar").textContent), "o botão atualiza para 2");
+  b.ok(/Enviar 2 e-mails \(2 certificados\)/.test(el("certLoteEnvConfirmar").textContent), "o botão atualiza para 2");
   t.clicar("#certLoteEnvConfirmar");
   await t.assentar(300);
   b.igual(amb.outbox.length, 2, "dois e-mails saíram");
