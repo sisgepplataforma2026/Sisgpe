@@ -3513,6 +3513,10 @@ var _nvExcecao = null;
 var _nvPodeExcecao = false;
 /* A pessoa mexeu no regime? Então a convenção para de reescrevê-lo. */
 var _nvRegimeManual = false;
+/* O PERCENTUAL DIGITADO NÃO MUDA SOZINHO (01/12/2026, relato do usuário: "o percentual está mudando sozinho quando vou preencher outras informações do funcionário"). Reproduzido:
+   nvSugerir roda ao mudar a situação sindical, escolher o associado, etc., e reescrevia — ou APAGAVA — o percentual mesmo digitado. Agora, digitou, fica; só voltar a mandar a regra se
+   a pessoa mudar o que a regra lê (modalidade, área, curso, quem é, idade) ou apagar o campo. */
+var _nvPctManual = false;
 var _pdTimer = null;
 var _nvTimer = null;
 var _nvTimerInst = null;
@@ -4286,6 +4290,7 @@ function nvLimpar(){
   _nvBloqueio = null;
   _nvExcecao = null;
   _nvRegimeManual = false;
+  _nvPctManual = false;
   nvBenefLimpar();          /* os cards extras saem junto — ver nvLimpar */
   /* A faixa de renovação também: sem isto, o próximo atendimento abriria
      com a família do associado anterior — e ela vem MARCADA. */
@@ -4391,12 +4396,12 @@ function nvSugerir(){
            50% da área anterior. Duas informações contraditórias na mesma
            linha, e a que vale para o que se grava é a errada: bastava
            clicar em Salvar para conceder desconto onde não há. */
-        if(org.percentual==='REGRA_CCT' || org.percentual==='REGRA_CCT_RECUSA'
-           || !String(pct.value||'').trim()){
+        if(!_nvPctManual && (org.percentual==='REGRA_CCT' || org.percentual==='REGRA_CCT_RECUSA'
+           || !String(pct.value||'').trim())){
           pct.value = (c.percentual===undefined||c.percentual===null) ? '' : c.percentual;
         }
       }
-      nvOrigem(g('certNvOrgPct'), org.percentual);
+      nvOrigem(g('certNvOrgPct'), _nvPctManual ? '' : org.percentual);
       /* O regime vem da mesma regra que o percentual: quando a convenção diz
          "graduação é semestral", a etiqueta mostra que aquilo não foi
          escolha de quem digita. */
@@ -5789,6 +5794,11 @@ function initInterno(){
      a janela da trava. A ordem importa — sincronizar primeiro, porque numa
      bolsa anual o semestre é limpo, e checar antes leria o valor que ainda
      estava lá. */
+  /* digitou o percentual: protegido. Apagou: a regra volta a poder preencher. Mudou o que a regra lê: é outro caso, a regra volta a mandar. */
+  if(g('certNvPercentual')) g('certNvPercentual').addEventListener('input', function(){ _nvPctManual = !!String(this.value||'').trim(); });
+  ['certNvModalidade','certNvArea','certNvQuem','certNvCurso','certNvIdade'].forEach(function(id){
+    if(g(id)) g(id).addEventListener('change', function(){ _nvPctManual = false; });
+  });
   if(g('certNvRegime')) g('certNvRegime').addEventListener('change', function(){
     _nvRegimeManual = true;      // escolheu à mão: a sugestão não desfaz mais
     nvPeriodoSincronizarRegime();
