@@ -1,6 +1,6 @@
 {
   "medidoEm": "2026-12-01",
-  "totalPublicas": 1138,
+  "totalPublicas": 1139,
   "protegidas": 860,
   "expostas": [
     {
@@ -949,5 +949,5 @@
       "escreve": false
     }
   ],
-  "inconclusivas": 89
+  "inconclusivas": 90
 }
