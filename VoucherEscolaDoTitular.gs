@@ -42,9 +42,70 @@ var VOUCHER_ESC_NOME_CAD_VALIDADE_MS_ = 60000;
 function voucherEscolaNomeNoCadastro_(cpf11) {
   var agora = Date.now(), m = VOUCHER_ESC_NOME_CAD_MEMO_[cpf11];
   if (m && agora - m.em < VOUCHER_ESC_NOME_CAD_VALIDADE_MS_) return m.nome;
-  var nome = voucherEscolaNomeNoCadastroLer_(cpf11);
+  var nome = voucherEscolaNomeNoCadastroRapido_(cpf11);
   VOUCHER_ESC_NOME_CAD_MEMO_[cpf11] = { nome: nome, em: agora };
   return nome;
+}
+
+/* CACHE DE 10 MINUTOS DA COLUNA DE CPF — 01/12/2026, pedido do usuário ("guardar a lista de CPFs de Associados por 10 minutos, de modo que só o primeiro salvar do período pague os 1,4 s";
+   medido em produção: ler a coluna de CPF das ~8.000 linhas leva 1,4 s). A memória acima vale uma execução só; esta atravessa os salvamentos. Guarda, em CacheService, só a coluna de CPF
+   (11 dígitos, em pedaços de 1.500) e o endereço das colunas; a ESCOLA continua sendo lida da célula na hora. NÃO muda o resultado: (1) o CPF achado é CONFERIDO na célula antes de
+   servir — se a aba mudou de lugar (linha inserida, ordenação) o cache é descartado e a leitura é refeita; (2) CPF que não está na lista só refaz a leitura se o cache tem mais de 60 s
+   (quem entrou há instantes aparece em até 1 min); (3) qualquer falha cai no corpo ORIGINAL (voucherEscolaNomeNoCadastroLer_, intacto). */
+var VOUCHER_ESC_CPFS_CACHE_S_ = 600;
+var VOUCHER_ESC_CPFS_PEDACO_ = 1500;
+function voucherEscolaCpfsMontar_(sh, cache) {
+  var cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (c) { return String(c || "").trim(); });
+  function idx(nomes) { for (var i = 0; i < nomes.length; i++) { var p = cab.indexOf(nomes[i]); if (p > -1) return p; } return -1; }
+  var iCpf = idx(["CPF", "Cpf", "CPF_ASSOCIADO"]), iEsc = idx(["Nome fantasia", "ESCOLA", "Escola", "Empresa"]);
+  if (iCpf === -1 || iEsc === -1) return null;
+  var n = sh.getLastRow() - 1;
+  var cpfs = sh.getRange(2, iCpf + 1, n, 1).getValues().map(function (r) { return voucherCpf11_(r[0]); });
+  var lista = { cpfs: cpfs, iCpf: iCpf, iEsc: iEsc, em: Date.now() };
+  try {
+    var pares = { vescn_meta: JSON.stringify({ n: cpfs.length, iCpf: iCpf, iEsc: iEsc, em: lista.em }) };
+    for (var i = 0; i * VOUCHER_ESC_CPFS_PEDACO_ < cpfs.length; i++) pares["vescn_" + i] = cpfs.slice(i * VOUCHER_ESC_CPFS_PEDACO_, (i + 1) * VOUCHER_ESC_CPFS_PEDACO_).join(",");
+    cache.putAll(pares, VOUCHER_ESC_CPFS_CACHE_S_);
+  } catch (e) {}
+  return lista;
+}
+function voucherEscolaCpfsDoCache_(cache) {
+  var metaTxt = cache.get("vescn_meta");
+  if (!metaTxt) return null;
+  var meta = JSON.parse(metaTxt), chaves = [];
+  for (var i = 0; i * VOUCHER_ESC_CPFS_PEDACO_ < meta.n; i++) chaves.push("vescn_" + i);
+  var got = chaves.length ? cache.getAll(chaves) : {}, cpfs = [];
+  for (var k = 0; k < chaves.length; k++) { if (got[chaves[k]] === undefined || got[chaves[k]] === null) return null; cpfs = cpfs.concat(String(got[chaves[k]]).split(",")); }
+  if (cpfs.length !== meta.n) return null;
+  return { cpfs: cpfs, iCpf: meta.iCpf, iEsc: meta.iEsc, em: meta.em };
+}
+/** nome da escola | "" (não achou ou sem nome) | null (a aba mudou de lugar: o cache não vale). */
+function voucherEscolaAcharNaLista_(sh, lista, cpf11) {
+  for (var l = 0; l < lista.cpfs.length; l++) {
+    if (lista.cpfs[l] !== cpf11) continue;
+    if (voucherCpf11_(sh.getRange(2 + l, lista.iCpf + 1).getValue()) !== cpf11) return null;
+    var nome = String(sh.getRange(2 + l, lista.iEsc + 1).getValue() || "").trim();
+    if (nome) return nome;
+  }
+  return "";
+}
+function voucherEscolaNomeNoCadastroRapido_(cpf11) {
+  try {
+    var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName("Associados");
+    if (!sh || sh.getLastRow() < 2) return "";
+    var cache = CacheService.getScriptCache(), fresca = false;
+    var lista = voucherEscolaCpfsDoCache_(cache);
+    if (!lista) { lista = voucherEscolaCpfsMontar_(sh, cache); fresca = true; }
+    if (!lista) return voucherEscolaNomeNoCadastroLer_(cpf11);
+    var r = voucherEscolaAcharNaLista_(sh, lista, cpf11);
+    if (!fresca && (r === null || (r === "" && Date.now() - lista.em > 60000))) {
+      lista = voucherEscolaCpfsMontar_(sh, cache);
+      r = lista ? voucherEscolaAcharNaLista_(sh, lista, cpf11) : null;
+    }
+    return r === null ? voucherEscolaNomeNoCadastroLer_(cpf11) : r;
+  } catch (e) {
+    return voucherEscolaNomeNoCadastroLer_(cpf11);
+  }
 }
 
 /** O nome da escola que o cadastro de Associados guarda para este CPF (só duas colunas são lidas). */
