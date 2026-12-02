@@ -118,6 +118,42 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 78. 🟠 A TELA DA COMUNICAÇÃO NO AR NÃO É A DO REPOSITÓRIO · COMPARAR ANTES DE COLAR
+
+02/12/2026. O usuário mandou um print do sistema no ar (Comunicação → Caixa de
+E-mails) e disse que a Central de Comunicação "hoje só está com e-mail". O print
+confirma que **não há tela de contatos nem de WhatsApp** no ar (o `contatos.gs`
+fica sem uso, item 77). Mas ele também mostra que a tela é **outra versão** da
+que está no repositório:
+
+- no ar, o módulo tem **um** item (Caixa de E-mails); o `index.html` do
+  repositório tem **dois** (Painel do Dia e Caixa de E-mails);
+- no ar, os filtros são Situação (a tratar), Chegou, Semestre, Escola e "Só com
+  anexo", e o texto diz "secretaria@ e financeiro@ num lugar só, por tipo, com os
+  vouchers" e "Nada sai sem o seu clique". `CentralemailIA.html` do repositório
+  tem categoria, prioridade e lido/não lido, e nenhum desses textos aparece em
+  arquivo algum (nem no histórico de nenhuma branch deste clone).
+
+**Consequência:** o repositório está atrás do projeto no ar, no mínimo neste
+módulo. Este clone só tem `main` e a branch de trabalho; os workflows citam
+`integracao/sisgep-homologacao`, que não está aqui.
+
+**Risco prático:** colar no Apps Script o `CentralEmailIA.gs` deste repositório
+pode **sobrescrever a versão mais nova**. A única mudança feita nele nesta
+frente é uma linha em `obterPlanilhaSISGEP_` (usa `planilhaSisgep_()` em vez do
+ID de produção escrito; item 76). Reaplicar **só essa linha** no arquivo do ar.
+Para os demais arquivos tocados (`FichasSindicaisAdmin.html`,
+`Reservaparquechina.gs`, `DiagnosticoSISGEP.gs`, `Teste.gs`, `contatos.gs`,
+`SistemaConfig.gs`), comparar com o do ar antes de substituir.
+
+**Para conferir (só você):** de qual branch sai o deploy, e se a versão da
+Comunicação no ar está nela. Se estiver numa branch que não chegou aqui, trazê-la
+antes de qualquer auditoria da Comunicação: o que auditei dela descreve o
+repositório, não o sistema no ar.
+
+**Não verificável pelo print:** o "Carregando…" do print é um instante; não dá
+para saber se a lista carregou.
+
 ### 77. 🔴 O DIAGNÓSTICO ENTREGAVA TOKEN DE SESSÃO SEM PEDIR NADA · E CONTATOS USAVA A PLANILHA REAL EM HOMOLOGAÇÃO
 
 02/12/2026, do achado deixado em aberto no item 76.
