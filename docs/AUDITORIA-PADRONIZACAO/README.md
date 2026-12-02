@@ -66,7 +66,7 @@ Inventário completo: `inventario-arquivos.csv` (271 linhas) e `inventario-funco
 ## Achados de padronização
 
 - **Design System** existe (`OficiosStyles.html`), adoção parcial: 60/97 arquivos usam `var(--navy)`, mas há 447 cores hex distintas, navy `#001f4d` literal 311x, 3.196 `style=""` (1.157 gerados dentro de strings JS, 2.039 na marcação), 1.269 `!important`, breakpoints de 600 a 1280px. Pior caso: Parque do China (17,1 por 100 linhas).
-- **JavaScript do front**: predominantemente `var` (5.990; `let` 0, `const` 2), mas com 304 template literals, então não é ES5 puro. 1.089 `onclick` inline, 957 `innerHTML`. Escape de HTML copiado em 42 arquivos (3 nomes), quase sempre como função local; colisão real só em 2 nomes na página principal (ver revisão). 330 diálogos nativos (`alert` 176, `confirm` 111, `prompt` 43) contra a regra do CLAUDE.md. `google.script.run`: 588 chamadas, 543 com handler de falha.
+- **JavaScript do front**: praticamente ES5 (`var` 5.990; `let` 0, `const` 2; pelo parser só 9 template literals reais, 3 `async`, 1 arrow). Os 304 acentos graves que contei antes estavam em comentários e strings. 1.089 `onclick` inline, 957 `innerHTML`. Escape de HTML copiado em 42 arquivos (3 nomes), quase sempre como função local; colisão real só em 2 nomes na página principal (ver revisão). 330 diálogos nativos (`alert` 176, `confirm` 111, `prompt` 43) contra a regra do CLAUDE.md. `google.script.run`: 588 chamadas, 543 com handler de falha.
 - **Contrato de retorno** do back-end em 3 formatos: `{ok:` 1.815, `{sucesso:` 139, `{status:` 28; `throw` em 479 pontos.
 - **Dados**: 102 de 174 `.gs` acessam planilha direto; 302 `openById`; `PLANILHA_ID` 299 usos; 43 constantes `ABA_*`; só 2 módulos com *Repository*. 7 normalizadores globais de CPF no `.gs`, todos com a mesma lógica (`replace(/\D/g,'')`; 4 grafias de corpo, mesmo resultado). Validadores não foram comparados. 6 formatos de data.
 - **Serviços**: e-mail por `MailApp` (43) + `GmailApp.sendEmail` (17) + rascunho (3), apesar de `EmailCore.gs`; PDF em 24 `.gs`, sem gerador único.
@@ -125,12 +125,21 @@ Cada achado crítico foi reconferido por mais de um método (regex, parser acorn
 | Nenhuma função global duplicada por nome | AST: 0; var/const global colidindo com função: 0 | **confirmado** |
 | "Funções duplicadas no HTML" (156 nomes) | meu regex pegou funções locais de IIFE. Com AST e só o escopo global: 73 arquivos entram na página principal; **2 colisões reais** (`escapeHtml` em `Scripts_Recibos`/`Helpers`; `esc` em `CobrancaAdmin`/`CompassoInscricoes`), com corpo diferente: o último a carregar vence. | **rebaixado**: risco real, pequeno |
 | 282 funções públicas sem sinal de auth | meu regex contava `tokenSessao` como parâmetro. Pelo AST, com lista fixa de guardas e fecho transitivo: 313 sem guarda; medição do projeto: 204. Os três números dependem da definição de "guarda". | **sem número firme**: faixa 204-313, a lista de guardas precisa ser definida e revisada à mão |
-| C1 (ID de produção no código) | grep, AST e `git blame` confirmam as 4 linhas; severidade condicional | **confirmado, condicional** |
+| C1 (ID de produção no código) | grep, parser (literal string em 174 `.gs`) e `git grep` dão os mesmos 8 pontos (3 em `SistemaConfig.gs`, legítimos, e as 4 linhas fora dele, `Teste.gs` com 2); `git blame` dá a origem. Severidade condicional. | **confirmado por 3 métodos; condicional** |
+| Diálogos nativos 176/111/43 | parser, chamadas reais: 168/104/45 (2 scripts não parseiam; `onclick="alert()"` em atributo não entra). Ordem de grandeza igual. | **confirmado, valor aproximado (~170/105/45)** |
+| `!important` 1.269, cores hex 447, `onclick` | `!important` e hex iguais em 2 métodos; `onclick` 1.047 a 1.089 conforme o critério | **confirmado** |
 | (novo) 4 constantes globais definidas em 2 arquivos | `Oficios.gs:16-22` e `SistemaConfig.gs:609-616` definem `PASTA_OFICIOS_ID`, `..._DESFILIACAO_ID`, `..._TAXA_NEGOCIAL_ID` e `LIMITE_ASSOCIADOS`. Os literais de `Oficios.gs` são iguais aos IDs de produção de `PASTAS`; quem vale depende da ordem de carga do Apps Script, que o repositório não fixa (sem `filePushOrder`). Em homologação, `Despesas.gs:831` e `Juridico.gs:165` usam `PASTA_OFICIOS_ID` como pasta-mãe e podem criar "Despesas"/"Juridico" dentro da pasta de produção. Nenhum teste cita `PASTA_OFICIOS_ID`. | **confirmado no código; efeito não testado; toca Ofícios (em uso)** |
 | 11 normalizadores de CPF | AST: 7 globais, lógica idêntica | **rebaixado**: duplicação, não divergência |
 | 3.196 estilos inline | 1.157 estão dentro de strings JS | **qualificado** |
-| ES5 uniforme | 304 template literals no HTML; `.gs` usa `let/const` 1.837x e `var` 10.723x | **corrigido** |
+| ES5 uniforme | revisão intermediária disse "304 template literals": **erro meu** (eram crases em comentário/string). Pelo parser: 9 template literals reais em 105 scripts. `.gs` usa `let/const` 1.837x e `var` 10.723x | **confirmado no HTML (ES5), `.gs` é misto** |
 | 17 módulos testados | Oftalmologia e Visitas: 0 funções citadas em teste | **corrigido** |
 | Matriz: Dados "Parcial" para Eventos e Financeiro | esse rótulo foi atribuído por mim, sem medida. Financeiro tem 114 acessos diretos a planilha | **retratado**: tratar ambos como "Não padronizado" na coluna Dados |
 
 Limites que continuam: 2 scripts HTML (`EventosIngressoTemplate`, `PortalAssociado`) não parseiam no acorn (provável scriptlet dentro do script; `t46` os aceita); o agrupamento por módulo é por prefixo de nome e "Núcleo/Infra/Config" é um balde grande; as notas da matriz usam limiares escolhidos por mim.
+
+### Quantas vezes cada número foi conferido (honesto)
+
+- **3 métodos:** 975 públicas; ID de produção no código (8 pontos); `!important` e cores hex (2 métodos iguais + recontagem).
+- **2 métodos:** 2.521 funções globais; 0 duplicadas por nome; colisões de função no HTML; constantes de pasta definidas em dois arquivos; diálogos nativos; ES5.
+- **1 método só (não confirmado de forma independente):** 7 normalizadores de CPF iguais; 1.157 estilos em strings JS; 15 de 17 módulos com teste; contagens de integração (DriveApp, LockService etc.); 1.014 `Logger.log`; contratos de retorno (`{ok:` etc.); 102 `.gs` com acesso direto a planilha; 24 `.gs` com PDF; contagem de gatilhos.
+- **Sem número firme:** funções públicas sem guarda (204, 282 e 313 conforme a definição).
