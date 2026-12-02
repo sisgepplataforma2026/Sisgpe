@@ -13,9 +13,10 @@
  *
  * A DECISÃO DE DESENHO (e o que ela custa)
  *
- * O ID de homologação dos contatos NÃO é conhecido deste repositório — não foi
- * inventado. Então, em homologação, enquanto ele não for configurado, o acesso
- * é BLOQUEADO (o mesmo comportamento da trava de pastas). Para configurar:
+ * Não existe planilha de contatos de homologação (confirmado pelo usuário em
+ * 02/12/2026: a do código é a de produção). Então, em homologação, o acesso é
+ * BLOQUEADO por desenho (o mesmo comportamento da trava de pastas). Se um dia
+ * ela for criada, configura-se:
  *
  *   - PLANILHAS.CONTATOS_HOMOLOGACAO em SistemaConfig.gs, ou
  *   - a Script Property SISGEP_PLANILHA_CONTATOS (vence, e dispensa mexer em

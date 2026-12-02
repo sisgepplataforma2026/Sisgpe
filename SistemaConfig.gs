@@ -53,10 +53,12 @@ var PLANILHAS_PADRAO = {
   PRODUCAO: "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E",
   HOMOLOGACAO: "1OGtjryOUagEgKMHjFaluiEgLnzZ11Ydc-PB-IdrHLMk",
   CONTATOS: "1IT02LHH8tO3A-RZW6Pu-tIWASawdxIAJgV9UwEaOOx0",
-  /* Planilha de contatos da HOMOLOGACAO. Vazio de proposito: o ID nao e conhecido
-     aqui e nao foi inventado. Enquanto vazio, em homologacao o acesso a Contatos
-     e BLOQUEADO (getPlanilhaContatosId_), em vez de abrir a de producao. Pode
-     ser definido aqui ou na Script Property SISGEP_PLANILHA_CONTATOS (vence). */
+  /* Planilha de contatos da HOMOLOGACAO. Vazio de proposito: ela NAO EXISTE
+     (confirmado pelo usuario em 02/12/2026 — CONTATOS acima e a planilha de
+     producao). Vazio, em homologacao o acesso a Contatos e BLOQUEADO
+     (getPlanilhaContatosId_), em vez de abrir a de producao. Se um dia uma
+     planilha de contatos de homologacao for criada, o ID entra aqui ou na
+     Script Property SISGEP_PLANILHA_CONTATOS (vence). */
   CONTATOS_HOMOLOGACAO: "",
   ABAS: {
     REGISTRO: "Controle",

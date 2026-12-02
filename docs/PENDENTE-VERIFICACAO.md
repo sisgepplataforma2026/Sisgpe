@@ -144,12 +144,14 @@ configurar a planilha de contatos de homologação; sem isso o acesso é
 Drive). O ID de homologação não é conhecido do repositório e **não foi
 inventado**. **Teste:** `t152`. 12 falhas antes, 18 passam depois.
 
-**⚠️ AÇÃO SUA, para Contatos voltar a funcionar em HOMOLOGAÇÃO:** informar o ID
-da planilha de contatos de homologação, de um destes dois jeitos:
-- Script Property `SISGEP_PLANILHA_CONTATOS` no projeto de homologação (vence), ou
-- `CONTATOS_HOMOLOGACAO` em `PLANILHAS` (`SistemaConfig.gs`).
-Hoje nenhum `.html` nem teste usa as funções de Contatos, então o bloqueio deve
-ter efeito pequeno; mas isso foi medido só no código.
+**Sem ação sua.** O usuário confirmou em 02/12/2026 que a planilha de contatos
+do código **é a de produção** e que não existe uma de homologação. Portanto o
+bloqueio em homologação é o comportamento certo, por desenho: em homologação o
+módulo de Contatos fica indisponível, e isso não é pendência. Se um dia for
+criada uma planilha de contatos de homologação, o ID entra em
+`PLANILHAS.CONTATOS_HOMOLOGACAO` (`SistemaConfig.gs`) ou na Script Property
+`SISGEP_PLANILHA_CONTATOS`. Hoje nenhum `.html` nem teste usa as funções de
+Contatos, e elas exigem administrador (item 3 abaixo).
 
 **O QUE AINDA É "NÃO TESTADO" (REGRA Nº -1):** `t151` e `t152` rodam no
 emulador, com as identidades do Google modeladas (visitante anônimo = e-mail
@@ -159,7 +161,7 @@ vazio). Não provam o Apps Script no ar.
 |---|---|
 | 🟡 diagnóstico fechado | Abrir o app **sem login** ou em outra conta Google e chamar `google.script.run.gerarDiagnosticoSISGEP()` pelo console do navegador: deve vir erro "Sessão inválida", nunca dado |
 | 🟡 dono no editor | No editor do Apps Script, como dono, rodar `gerarDiagnosticoSISGEP`: deve continuar funcionando, sem `SESSAO_SISGEP_*` na saída |
-| 🟡 Contatos na homologação | Antes de configurar: qualquer função de Contatos deve falhar com "BLOQUEADO". Depois de configurar o ID: deve abrir a planilha de homologação |
+| 🟡 Contatos na homologação | Qualquer função de Contatos, mesmo como administrador, deve falhar com "BLOQUEADO" (não existe planilha de homologação) |
 | 🟡 produção intacta | Na produção, uma busca em Contatos deve abrir a mesma planilha de antes |
 
 **3. Módulo de Contatos fechado (02/12/2026, decisão do usuário: "não está em

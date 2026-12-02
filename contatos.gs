@@ -37,8 +37,10 @@ const CABECALHO_CONTATOS_SISGEP = [
  *   PLANILHAS.CONTATOS_HOMOLOGACAO (SistemaConfig.gs). Sem nenhum dos dois, ou
  *   se o configurado for o de producao, LANCA ERRO — a mesma trava de
  *   getRecursoId_ (AmbienteRecursos.gs): falha alto e diz o que configurar, em
- *   vez de gravar no acervo real em silencio. O ID de homologacao nao e
- *   conhecido deste repositorio e nao foi inventado.
+ *   vez de gravar no acervo real em silencio. Nao existe planilha de contatos
+ *   de homologacao (confirmado pelo usuario em 02/12/2026): o ID de CONTATOS e
+ *   o de producao, e em homologacao o modulo fica bloqueado por desenho. O
+ *   modulo tambem nao esta em uso e as funcoes publicas exigem administrador.
  */
 function getPlanilhaContatosId_() {
   var cfg = getPlanilhasConfig_();
