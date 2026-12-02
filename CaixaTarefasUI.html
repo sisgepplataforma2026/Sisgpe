@@ -64,7 +64,7 @@
   }
   function abrir(id) { el(id).classList.add("on"); }
   function fechar(id) { el(id).classList.remove("on"); }
-  function opcoesTarefa(sel) { return Object.keys(TAREFAS).map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + TAREFAS[k] + "</option>"; }).join(""); }
+  function opcoesTarefa(sel) { return Object.keys(TAREFAS).filter(function (k) { return k !== "AUTOMATICO" || sel === k; }).map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + TAREFAS[k] + "</option>"; }).join(""); }
   function opcoesSub(sel) { return Object.keys(SUBS).map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + SUBS[k] + "</option>"; }).join(""); }
 
   /* ── Minha fila de hoje ── */
@@ -80,7 +80,7 @@
       if (!r.cards.length) h = "<div class='cxt-pq'>Nada a tratar agora. ✔</div>";
       if (r.revisar.length) h += "<div class='cxt-rev'><div class='h'>⚠ Para revisar — o robô prefere perguntar a errar</div>" + r.revisar.map(function (x) {
         return "<div class='it' data-id='" + esc(x.id) + "'><div class='tx'><b>" + esc(x.nome || x.para) + "</b> · " + esc(x.assunto) + "<div class='cxt-pq'>" + esc(x.motivo || "") + "</div></div>" +
-          "<select class='cxt-sel' data-k='tarefa'>" + opcoesTarefa("") + "</select><select class='cxt-sel' data-k='sub' style='display:none'>" + opcoesSub("NEGOCIAL") + "</select><button type='button' class='cxt-b o' data-cxt='corrigir' data-arg='" + esc(x.id) + "'>Confirmar</button></div>";
+          "<select class='cxt-sel' data-k='tarefa'><option value=''>— o que é este e-mail? —</option>" + opcoesTarefa("") + "</select><select class='cxt-sel' data-k='sub' style='display:none'>" + opcoesSub("NEGOCIAL") + "</select><button type='button' class='cxt-b o' data-cxt='corrigir' data-arg='" + esc(x.id) + "'>Confirmar</button></div>";
       }).join("") + "</div>";
       el("cxtFilaCorpo").innerHTML = h;
     });
