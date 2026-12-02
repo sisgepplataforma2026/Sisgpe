@@ -118,6 +118,34 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 75. 🔴 A TELA DAS FICHAS DIZIA "OFÍCIO REENVIADO" QUANDO O REENVIO FALHAVA
+
+02/12/2026, achado da auditoria de padronização. `reenviarOficio` falha com
+`{ erro:true, mensagem }` (13 caminhos) e nunca devolve `ok`. A tela das Fichas
+(`fsaReenviarOficio`, `FichasSindicaisAdmin.html`) só olhava `r.ok === false`:
+a falha caía no caminho de sucesso, mostrava o toast verde "Ofício N reenviado
+— mesmo número." e recarregava a fila. A tela principal de Ofícios
+(`OficiosScripts.html`) já tratava certo (`!r.erro`).
+
+**Corrigido:** a tela passa a tratar como falha `!r`, `r.erro` ou `r.ok === false`.
+**Teste:** `t149` monta a tela num DOM real, liga o `google.script.run` no
+backend real e aperta "Reenviar". Rodado antes da correção: 7 asserções
+falharam, reproduzindo o defeito (a tela avisou "sucesso" com o servidor
+respondendo "Aba de registro não encontrada."). Depois: 17 passam. Suíte
+inteira verde.
+
+**O QUE AINDA É "NÃO TESTADO" (REGRA Nº -1):** o t149 prova a lógica da tela em
+jsdom, não o navegador nem o Apps Script no ar.
+
+| | Como conferir no sistema no ar |
+|---|---|
+| 🟡 a falha aparece como erro | Fichas → ficha com ofício → **Reenviar** com um ofício cujo registro/PDF não exista (ou sem rede para o Gmail): o toast deve ser vermelho, com a mensagem, e a fila **não** recarrega |
+| 🟡 o sucesso continua igual | **Reenviar** num ofício normal: toast verde, "mesmo número", fila recarrega, e-mail sai |
+
+Pendência vizinha, não corrigida: outras telas que consomem funções com formato
+`{erro:true}` podem ter o mesmo desencontro. A varredura automática achou só
+este (os outros 5 apontados eram falso positivo, `vadOk` em Visitas).
+
 ### 74. 🔴 O DETECTOR DE BOUNCE ESTAVA DESFAZENDO O REENVIO
 
 08/09/2026. O usuário mandou o print da caixa de entrada: o **mesmo** alerta
