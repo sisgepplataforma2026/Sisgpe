@@ -230,7 +230,7 @@
 .cert-lote-res b { display: block; font-size: 24px; line-height: 1.1; }
 .cert-lote-aviso { border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #1565C0; color: #1e3a8a; }
 .cert-lote-aviso.alerta { background: #fef3c7; border-color: #fde68a; border-left-color: #d97706; color: #78350f; }
-/* Janela de envio em lote (02/12/2026): id próprio + estilo de cabeçalho/rodapé que ela não recebia; compacta. Regras novas. */
+/* janela de lote: id próprio + estilo compacto */
 #certLoteEnvBox .cert-modal-head { padding: 12px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
 #certLoteEnvBox .cert-modal-head-l { display: flex; align-items: center; gap: 10px; }
 #certLoteEnvBox .cert-modal-ico { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #0b3b75, #1565C0); display: flex; align-items: center; justify-content: center; font-size: 16px; }
@@ -253,6 +253,14 @@
   #certLoteEnvBox .cert-modal-foot .cert-btn { flex: 1 1 auto; }
   #certLoteEnvBox .cert-lote-famh { flex-direction: column; align-items: flex-start; }
 }
+#certLoteEnvBox .cert-lote-mail{padding:4px 11px 10px;border-top:1px solid #f1f5f9}
+#certLoteEnvBox .cert-lote-lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#94a3b8;margin:7px 0 3px}
+#certLoteEnvBox .cert-lote-mail input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:7px 10px;font-size:12px;font-family:inherit;margin-bottom:3px}
+#certLoteEnvBox .cert-lote-mail input:disabled{background:#f8fafc;color:#94a3b8}
+#certLoteEnvBox .cert-lote-addrow{display:flex;gap:6px;margin:3px 0 6px}#certLoteEnvBox .cert-lote-addrow input{margin:0}
+#certLoteEnvBox .cert-lote-add{border:1.5px solid #bcd3f5;background:#fff;color:#1565C0;border-radius:9px;padding:0 12px;font-weight:700;font-size:12px;cursor:pointer}
+#certLoteEnvBox .cert-lote-chip{display:inline-block;background:#e8f0fe;color:#1565C0;border-radius:14px;padding:3px 9px;font-size:11px;margin:2px 4px 2px 0}
+#certLoteEnvBox .cert-lote-chip b{cursor:pointer;margin-left:4px}
 #certLoteEnvBox .cert-env-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #334155; cursor: pointer; }
 #certLoteEnvBox .cert-env-check input { accent-color: #1565C0; width: 15px; height: 15px; }
 .cert-lote-fam{border:1.5px solid #cbd5e1;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff}
@@ -452,7 +460,7 @@
 #secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-acao{grid-area:aca;margin-top:6px}
 #secCertificadoAdmin .cert-acao-prim{padding:11px 24px;font-size:13px}
 #secCertificadoAdmin .cert-tabela tbody tr.cert-irmao{border-left:4px solid #8b5cf6}}
-/* Tabela adaptativa (02/12/2026): reage à largura do contêiner — média: compacta, ação fixa à direita; estreita: cartões. Só regras novas. */
+/* tabela adaptativa ao contêiner */
 #secCertificadoAdmin .cert-tabela-wrap{container-type:inline-size;container-name:certtab}
 @container certtab (max-width:1240px){
 #secCertificadoAdmin .cert-tabela th{padding:10px 8px;font-size:10px;letter-spacing:.05em}
@@ -1156,7 +1164,7 @@
       <button class="cert-modal-close" id="certLoteEnvFechar">✕</button>
     </div>
     <div class="cert-modal-body" style="overflow:auto;">
-      <label class="cert-env-check" style="margin:0 0 10px;">
+      <label class="cert-env-check" style="margin:0 0 10px;display:none;">
         <input type="checkbox" id="certLoteEnvCopia">
         Enviar cópia para a instituição de ensino
         <span class="cert-lote-peq">— só para quem tem e-mail da instituição; quem não tiver fica de fora até você preencher</span>
@@ -2212,9 +2220,8 @@ function loteEnviarConferir(protos){
 
 function loteEnviarPintar_(){
   if(!_loteEnv) return;
-  var copia = g('certLoteEnvCopia').checked;
   var linhas = _loteEnv.linhas, E = cert_escHtml;
-  /* Janela por família (01/12/2026): mesma regra de quem sai junto (titular + e-mail); só muda a apresentação. */
+  /* janela por família */
   var fams = [], porGrupo = {}, falta = [];
   linhas.forEach(function(l, i){
     if(!l.podeEnviar || !l.grupo){ falta.push(i); return; }
@@ -2231,24 +2238,30 @@ function loteEnviarPintar_(){
       + '<span class="cert-lote-ok">' + (f.idx.length > 1 ? '✔ ' + f.idx.length + ' certificados num e-mail só' : '✔ 1 certificado') + '</span></div>';
     f.idx.forEach(function(i){
       var l = linhas[i];
-      var semInst = copia && !l.emailInstituicao;
       var proprio = String(l.tipoBeneficiario || '').toUpperCase() === 'TITULAR' || !l.beneficiario;
       var detalhe = [l.curso, l.periodo].filter(Boolean).join(' · ');
       html += '<div class="cert-lote-lin">'
-        + (semInst ? '<span class="cert-lote-semchk" title="sem e-mail da instituição">—</span>'
-                   : '<input type="checkbox" class="cert-lote-chk" data-i="' + i + '"' + (l.marcado ? ' checked' : '') + '>')
+        + '<input type="checkbox" class="cert-lote-chk" data-i="' + i + '"' + (l.marcado ? ' checked' : '') + '>'
         + '<div style="flex:1;min-width:0;"><strong>' + E(proprio ? (l.nome || '—') : l.beneficiario) + '</strong>'
         + (proprio ? ' <span class="cert-lote-peq">(o próprio titular)</span>' : '') + (detalhe ? ' · ' + E(detalhe) : '')
         + '<div class="cert-lote-peq">' + E(l.protocolo) + '</div>'
-        + (copia ? '<div class="cert-lote-peq">' + (l.emailInstituicao
-            ? 'Cópia para a instituição: ' + E(l.emailInstituicao) + ' (' + (l.origemEmailInstituicao === 'CADASTRO' ? 'do cadastro — confira' : 'da solicitação') + ')'
-            : '<span class="cert-lote-sit SEM_EMAIL">sem e-mail da instituição — fica de fora</span>') + '</div>' : '')
         + '</div></div>';
     });
     if(jaEnv.length) html += '<div class="cert-lote-av">⚠ <strong>Já enviado:</strong> ' + jaEnv.map(function(i){
         return E(linhas[i].protocolo) + (linhas[i].jaEnviadoEm ? ' em ' + E(linhas[i].jaEnviadoEm) : '');
       }).join('; ') + '. Quem já recebeu vem desmarcado: se marcar, o associado recebe <strong>mais um e-mail</strong>.</div>';
     if(outros.length) html += '<div class="cert-lote-av">⚠ Este titular tem outro certificado indo para <strong>outro e-mail</strong> (' + outros.map(function(x){ return E(linhas[x.idx[0]].para); }).join(', ') + ') — sai separado.</div>';
+    var gid = p.grupo, inst = '', org = '';
+    f.idx.some(function(i){ if(linhas[i].emailInstituicao){ inst = linhas[i].emailInstituicao; org = linhas[i].origemEmailInstituicao; return true; } return false; });
+    html += '<div class="cert-lote-mail"><div class="cert-lote-lbl">Para (associado)</div>'
+      + '<input class="cert-lote-para" data-g="' + gid + '" data-orig="' + E(p.para) + '" value="' + E(p.para) + '" placeholder="e-mail do associado">'
+      + '<div class="cert-lote-peq">da solicitação — pode trocar. Mais de um: separe por vírgula.</div>'
+      + '<div class="cert-lote-chips" data-g="' + gid + '"></div>'
+      + '<div class="cert-lote-addrow"><input class="cert-lote-extra" data-g="' + gid + '" placeholder="＋ incluir outro e-mail"><button type="button" class="cert-lote-add" data-g="' + gid + '">Incluir</button></div>'
+      + '<label class="cert-env-check"><input type="checkbox" class="cert-lote-copia" data-g="' + gid + '"> Enviar cópia para a instituição de ensino</label>'
+      + '<input class="cert-lote-copiaemail" data-g="' + gid + '" value="' + E(inst) + '" placeholder="e-mail da instituição" disabled>'
+      + '<div class="cert-lote-peq">' + (inst ? (org === 'CADASTRO' ? 'do cadastro — confira' : 'digitado na solicitação') + ' — pode trocar' : 'sem e-mail da instituição: digite um para enviar cópia') + '. Nada vai à escola sem marcar.</div>'
+      + '<label class="cert-env-check"><input type="checkbox" class="cert-lote-anexo" data-g="' + gid + '" checked> Anexar os PDFs à mensagem</label></div>';
     html += '</div>';
   });
   if(falta.length){
@@ -2278,33 +2291,34 @@ function loteEnviarMarcados_(){
   return out;
 }
 
+function loteEmails_(t){ return String(t||'').split(/[;,\s]+/).filter(Boolean); }
+function loteEmailOk_(e){ return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(e); }
+function loteFam_(gid){
+  var q = function(c){ return document.querySelector('#certLoteEnvLista .' + c + '[data-g="' + gid + '"]'); };
+  var par = q('cert-lote-para'); if(!par) return null;
+  var extras = [].map.call(document.querySelectorAll('#certLoteEnvLista .cert-lote-chips[data-g="' + gid + '"] [data-e]'), function(c){ return c.getAttribute('data-e'); });
+  var base = loteEmails_(par.value);
+  return { para: base.concat(extras), mudou: extras.length > 0 || base.join(',').toLowerCase() !== loteEmails_(par.getAttribute('data-orig')).join(',').toLowerCase(),
+    copia: q('cert-lote-copia').checked, copiaEmail: String(q('cert-lote-copiaemail').value || '').trim(), anexo: q('cert-lote-anexo').checked };
+}
 function loteEnviarResumo_(){
   if(!_loteEnv) return;
-  var marc = loteEnviarMarcados_();
-  var n = marc.length;
-  var fora = _loteEnv.linhas.length - n;
-  var cabem = _loteEnv.cota.disponivel;
-  var porEnvio = g('certLoteEnvCopia').checked ? 2 : 1;
-  /* e-mails de verdade: a família marcada junta conta UM */
-  var gruposVistos = {}, nEmails = 0, destinos = {};
+  var marc = loteEnviarMarcados_(), n = marc.length, E = cert_escHtml;
+  var cabem = _loteEnv.cota.disponivel, fams = {}, nEmails = 0, usa = 0, dest = {};
   marc.forEach(function(pr){
     var l = _loteEnv.linhas.filter(function(x){ return x.protocolo === pr; })[0];
-    var k = (l && l.grupo) ? 'g' + l.grupo : 'p' + pr;
-    if(!gruposVistos[k]){ gruposVistos[k] = true; nEmails++; }
-    if(l && l.para) destinos[l.para] = true;
+    var k = (l && l.grupo) ? l.grupo : 'p' + pr;
+    if(fams[k]) return;
+    var d = l && l.grupo ? loteFam_(l.grupo) : null;
+    fams[k] = 1; nEmails++; usa += 1 + (d && d.copia ? 1 : 0);
+    ((d && d.para) || [l.para]).forEach(function(e){ dest[e] = 1; });
   });
-  var hoje = Math.min(nEmails, Math.floor(cabem / porEnvio));
-  var E = cert_escHtml, dest = Object.keys(destinos);
-  var txt;
-  if(!n) txt = 'Marque ao menos um certificado para enviar.';
-  else if(nEmails === 1) txt = '✉ Vai sair <strong>1 e-mail</strong>' + (dest.length === 1 ? ' para <strong>' + E(dest[0]) + '</strong>' : '') + ' com <strong>' + n + ' certificado' + (n === 1 ? '' : 's') + '</strong> anexado' + (n === 1 ? '' : 's') + '.';
-  else txt = '✉ Vão sair <strong>' + nEmails + ' e-mails</strong> com <strong>' + n + ' certificados</strong> (irmãos do mesmo titular e e-mail saem juntos).';
-  if(n){
-    txt += nEmails > hoje
-      ? ' <strong>' + hoje + ' saem hoje</strong> e ' + (nEmails - hoje) + ' saem <strong>amanhã de manhã, sozinhos</strong> — para não tirar e-mail dos ofícios.'
-      : ' Tudo sai agora ✓ (cabem ' + cabem + ' hoje).';
-  }
-  if(fora > 0 && n) txt += ' ' + fora + ' ficam de fora (motivo na lista).';
+  var fora = _loteEnv.linhas.length - n, ds = Object.keys(dest);
+  var txt = !n ? 'Marque ao menos um certificado para enviar.'
+    : '✉ ' + (nEmails === 1 ? 'Vai sair <strong>1 e-mail</strong>' : 'Vão sair <strong>' + nEmails + ' e-mails</strong>') + (ds.length && ds.length <= 3 ? ' para <strong>' + E(ds.join(', ')) + '</strong>' : '')
+      + ' com <strong>' + n + ' certificado' + (n === 1 ? '' : 's') + '</strong> (irmãos do mesmo titular saem juntos).'
+      + (usa > cabem ? ' <strong>A cota de hoje (' + cabem + ') não cobre ' + usa + ' envio(s)</strong> — desmarque algum ou envie amanhã.' : ' Tudo sai agora ✓ (cabem ' + cabem + ' hoje).')
+      + (fora > 0 ? ' ' + fora + ' ficam de fora (motivo na lista).' : '');
   g('certLoteEnvResumo').innerHTML = txt;
   var btn = g('certLoteEnvConfirmar');
   btn.disabled = n === 0;
@@ -2314,28 +2328,70 @@ function loteEnviarResumo_(){
 function loteEnviarExecutar(){
   var protos = loteEnviarMarcados_();
   if(!protos.length){ cert_msg('Nenhum certificado marcado.','warn'); return; }
-  var btn = g('certLoteEnvConfirmar');
-  setBtnLoad(btn,'Enviando...');
-  google.script.run
-    .withSuccessHandler(function(r){
-      cert_resetBtn(btn);
-      if(!r || !r.ok){ cert_msg((r && r.mensagem) || 'Erro no envio em lote.','erro'); return; }
-      var html = '<div class="cert-lote-aviso">✅ ' + cert_escHtml(r.mensagem) + '</div>';
-      if(r.pulados && r.pulados.length){
-        html += '<div class="cert-lote-aviso alerta">' + r.pulados.map(function(x){
-          return '<strong>' + cert_escHtml(x.protocolo) + '</strong> · ' + cert_escHtml(x.motivo);
-        }).join('<br>') + '</div>';
-      }
-      g('certLoteEnvLista').innerHTML = html;
-      g('certLoteEnvResumo').textContent = '';
-      btn.style.display = 'none';
-      cert_msg('✅ ' + r.mensagem, 'ok');
-      limparSelecao();
-      cert_carregarLista();
-    })
-    .withFailureHandler(function(err){ cert_resetBtn(btn); cert_msg('Erro: '+((err&&err.message)||''),'erro'); })
-    .voucherEnvioLoteExecutar(protos, { copiaInstituicao: g('certLoteEnvCopia').checked }, certToken());
+  var porFam = {}, simples = [], fila = [], erro = '', usa = 0;
+  protos.forEach(function(pr){
+    var l = _loteEnv.linhas.filter(function(x){ return x.protocolo === pr; })[0];
+    var k = l.grupo ? l.grupo : 'p' + pr;
+    (porFam[k] = porFam[k] || { gid: l.grupo, protos: [] }).protos.push(pr);
+  });
+  Object.keys(porFam).forEach(function(k){
+    var f = porFam[k], d = f.gid ? loteFam_(f.gid) : null;
+    if(!d){ simples = simples.concat(f.protos); return; }
+    if(!d.para.length || !d.para.every(loteEmailOk_)){ erro = erro || 'Confira o e-mail do associado (' + f.protos[0] + '): ' + (d.para.filter(function(e){ return !loteEmailOk_(e); })[0] || 'vazio') + '.'; return; }
+    if(d.copia && !loteEmailOk_(d.copiaEmail)){ erro = erro || 'A cópia para a instituição está marcada, mas o e-mail não parece válido (' + f.protos[0] + ').'; return; }
+    if(!d.mudou && !d.copia && d.anexo){ simples = simples.concat(f.protos); return; }
+    var copias = {}; if(d.copia) f.protos.forEach(function(pr){ copias[pr] = d.copiaEmail; });
+    usa += 1 + (d.copia ? 1 : 0);
+    fila.push({ protos: f.protos, op: { para: d.para.join(', '), enviarInstituicao: !!d.copia, copias: copias, anexarPdf: d.anexo, campanhaCota: 'VOUCHER' } });
+  });
+  if(erro){ cert_msg(erro, 'warn'); return; }
+  if(usa > _loteEnv.cota.disponivel){ cert_msg('A cota de e-mail de hoje não cobre estes envios com e-mail alterado. Desmarque algum ou envie amanhã.', 'warn'); return; }
+  if(simples.length) fila.unshift({ protos: simples, lote: true });
+  var btn = g('certLoteEnvConfirmar'), msgs = [], pulados = [];
+  setBtnLoad(btn, 'Enviando...');
+  function fim(){
+    cert_resetBtn(btn);
+    var tudoOk = msgs.every(function(m){ return m.ok; });
+    var html = msgs.map(function(m){ return '<div class="cert-lote-aviso' + (m.ok ? '' : ' alerta') + '">' + (m.ok ? '✅ ' : '⚠ ') + cert_escHtml(m.t) + '</div>'; }).join('');
+    if(pulados.length) html += '<div class="cert-lote-aviso alerta">' + pulados.map(function(x){ return '<strong>' + cert_escHtml(x.protocolo) + '</strong> · ' + cert_escHtml(x.motivo); }).join('<br>') + '</div>';
+    g('certLoteEnvLista').innerHTML = html; g('certLoteEnvResumo').textContent = ''; btn.style.display = 'none';
+    cert_msg(tudoOk ? '✅ Envio concluído.' : 'Envio concluído com avisos — veja a lista.', tudoOk ? 'ok' : 'warn');
+    limparSelecao(); cert_carregarLista();
+  }
+  function prox(){
+    var it = fila.shift(); if(!it) return fim();
+    var ok = function(r){ if(r && r.ok){ msgs.push({ ok: true, t: r.mensagem || 'Enviado.' }); (r.pulados || []).forEach(function(x){ pulados.push(x); }); } else msgs.push({ ok: false, t: (r && r.mensagem) || 'Não enviou.' }); prox(); };
+    var er = function(e){ msgs.push({ ok: false, t: 'Erro: ' + ((e && e.message) || '') }); prox(); };
+    var run = google.script.run.withSuccessHandler(ok).withFailureHandler(er);
+    if(it.lote) run.voucherEnvioLoteExecutar(it.protos, { copiaInstituicao: false }, certToken());
+    else run.voucherEnviarFamiliaPorEmail(it.protos, it.op, certToken());
+  }
+  prox();
 }
+
+(function(){
+  function lig(){
+    var L = document.getElementById('certLoteEnvLista'); if(!L || L._lm) return; L._lm = 1;
+    function inc(gid){
+      var i = L.querySelector('.cert-lote-extra[data-g="' + gid + '"]'), e = String(i.value || '').trim().toLowerCase();
+      if(!e) return; if(!loteEmailOk_(e)){ cert_msg('E-mail inválido: ' + e, 'warn'); return; }
+      L.querySelector('.cert-lote-chips[data-g="' + gid + '"]').insertAdjacentHTML('beforeend', '<span class="cert-lote-chip" data-e="' + cert_escHtml(e) + '">' + cert_escHtml(e) + ' <b>✕</b></span>');
+      i.value = ''; loteEnviarResumo_();
+    }
+    L.addEventListener('click', function(ev){
+      var t = ev.target; if(!t || !t.classList) return;
+      if(t.classList.contains('cert-lote-add')) inc(t.getAttribute('data-g'));
+      else if(t.tagName === 'B' && t.parentNode.classList.contains('cert-lote-chip')){ t.parentNode.remove(); loteEnviarResumo_(); }
+    });
+    L.addEventListener('keydown', function(ev){ if(ev.key === 'Enter' && ev.target.classList.contains('cert-lote-extra')){ ev.preventDefault(); inc(ev.target.getAttribute('data-g')); } });
+    L.addEventListener('input', function(ev){ if(ev.target.classList.contains('cert-lote-para') || ev.target.classList.contains('cert-lote-copiaemail')) loteEnviarResumo_(); });
+    L.addEventListener('change', function(ev){
+      var t = ev.target; if(!t.classList.contains('cert-lote-copia')) return;
+      L.querySelector('.cert-lote-copiaemail[data-g="' + t.getAttribute('data-g') + '"]').disabled = !t.checked; loteEnviarResumo_();
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lig); else lig();
+})();
 
 /* FILTROS ATIVOS (26/11/2026): uma etiqueta com ✕ para cada filtro em uso; o ✕ limpa só aquele filtro. */
 var CERT_FILTROS_ROTULO = [['certBusca','Busca'],['certFiltroDataDe','De'],['certFiltroDataAte','Até'],['certFiltroEmissao','Emissão'],['certFiltroProtocolo','Nº da bolsa'],['certFiltroSolicitante','Funcionário'],['certFiltroEscola','Escola'],['certFiltroCurso','Curso'],
@@ -4998,7 +5054,7 @@ function nvBuscarAssociado(){
     .voucherBuscarAssociado(termo, certToken());
 }
 
-/* Busca por nome de quem já teve voucher (01/12/2026): 2ª lista sob a de associados; escolher preenche o titular, filiação conferida como antes. Servidor: voucherBuscarPessoasHistorico. */
+/* busca no histórico de vouchers (voucherBuscarPessoasHistorico) */
 var _nvHistSeq = 0, _nvHistTimer = null;
 function nvHistBuscar(){
   var inp = document.getElementById('certNvBusca'), lista = document.getElementById('certNvListaHist');
@@ -5045,7 +5101,7 @@ function nvHistBuscar(){
     .withFailureHandler(function(){ lista.classList.remove('ativo'); })
     .voucherBuscarPessoasHistorico(termo, certToken());
 }
-/* Desce a lista do histórico abaixo da de associados quando ela está aberta. */
+/* desce abaixo da lista de associados */
 function nvHistPosicionar(){
   var h = document.getElementById('certNvListaHist'), a = document.getElementById('certNvListaAssoc');
   if(!h || !a) return;
@@ -5062,7 +5118,7 @@ function nvHistPosicionar(){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
 
-/* Data de nascimento no lugar da idade (01/12/2026): a idade da regra (campo oculto) é calculada na data do pedido; alerta aos 23 e 24, recusa a partir de 25 (regra da convenção, inalterada). */
+/* data de nascimento → idade na data do pedido; alerta aos 23/24, recusa ≥25 (regra inalterada) */
 function nvNascPartes_(iso){
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'')); if(!m) return null;
   return { a:Number(m[1]), m:Number(m[2]), d:Number(m[3]) };
@@ -5092,7 +5148,7 @@ function nvNascCalcular(){
   msg.className = 'cert-nv-nasc-msg' + (cls ? ' '+cls : '');
   msg.textContent = txt;
   msg.style.display = txt ? '' : 'none';
-  /* a regra e a sugestão escutam o campo de idade: avisa quando o valor mudou */
+  /* avisa a regra quando a idade muda */
   if(String(antes) !== out.value) out.dispatchEvent(new Event('change', { bubbles:true }));
 }
 (function(){

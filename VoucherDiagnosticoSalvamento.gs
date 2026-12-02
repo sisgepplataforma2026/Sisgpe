@@ -1,15 +1,4 @@
-/**
- * DIAGNÓSTICO DO SALVAMENTO DO VOUCHER — "por que demora a salvar". SOMENTE LEITURA (01/12/2026).
- *
- * O usuário: "está demorando a salvar" os vouchers (Nova solicitação). Medido no emulador: o salvamento não envia e-mail, não usa Drive nem rede — o tempo é todo de LEITURA E GRAVAÇÃO DA
- * PLANILHA, e um pedido com 3 dependentes faz ~42 leituras (a regra de 24/11, "o dependente puxa a escola do titular", relê a aba Associados por dependente; e duas rotinas leem a aba
- * Voucher_Solicitacoes INTEIRA por dependente). O emulador conta leituras; só a produção diz quantos SEGUNDOS elas custam — por isso esta função.
- *
- * COMO USAR: no editor do Apps Script de PRODUÇÃO, executar `diagnosticoSalvamentoVoucherSISGEP` e abrir Execuções → Registro.
- *
- * LÊ as mesmas coisas que o salvamento lê e cronometra cada leitura. NÃO GRAVA, NÃO ENVIA, NÃO CRIA aba, NÃO usa o lock, e NÃO imprime nome, CPF nem e-mail — só tamanhos e tempos.
- * Não devolve nada (só escreve no Registro): quem chamar de fora não recebe conteúdo. Pode ser apagada a qualquer momento.
- */
+/** Diagnóstico do salvamento do voucher (01/12/2026) — SOMENTE LEITURA. Rodar `diagnosticoSalvamentoVoucherSISGEP` no editor e abrir Execuções → Registro. Cronometra as leituras do salvamento; não grava, não envia, não imprime dado pessoal. Pode ser apagada. */
 function diagnosticoSalvamentoVoucherSISGEP() {
   var L = [], tz = "America/Sao_Paulo", ss = SpreadsheetApp.openById(PLANILHA_ID);
   L.push("═══ DIAGNÓSTICO DO SALVAMENTO DO VOUCHER — " + Utilities.formatDate(new Date(), tz, "dd/MM/yyyy HH:mm") + " ═══");

@@ -1,38 +1,8 @@
-// ============================================================================
-// ARQUIVO: NegociacaoPisos.gs
-// MÓDULO: Negociação Coletiva — Simulador de Novos Pisos Salariais (27–30/11/2026)
-//
-// PARA QUÊ: a diretoria prepara e apresenta propostas de novos pisos na assembleia da próxima
-// negociação coletiva. É SIMULAÇÃO — não altera nenhum valor da CCT, não mexe em salário de
-// ninguém. O valor vigente da CCT é a base de comparação, sempre à vista.
-//
-// BASE: CCT 2026/2027, SindEducação-ES x Sinepe-ES, registro MTE ES000256/2026 (registrada em
-// 16/06/2026, solicitação MR030902/2026), cláusula TERCEIRA (numeração do MTE; no texto negociado
-// que o CCTCore.gs resume é a "04"). Pisos válidos a partir de 01/05/2026.
-//
-// OS 35 ENQUADRAMENTOS saíram do PDF do instrumento registrado (cópia do Drive do Financeiro e
-// cópia enviada pelo usuário — a cláusula é idêntica, palavra por palavra), inciso por inciso. O
-// resumo de CCTCore.gs tem 31 linhas e NÃO é a fonte desta tabela: ele omite A.II (cursos
-// técnicos, fundido em A.I), E.II, F.II e I.II (R$ 1.849,33). NegociacaoColetiva.gs (a conferência
-// de piso em uso) não foi tocada — REGRA Nº -3. O teste t313 confere cada valor contra o trecho
-// guardado em tests/fixtures/cct-2026-2027-clausula-terceira.txt.
-//
-// REGRAS DO CÁLCULO (negpiso_calcular_):
-//   • Reajuste geral acumulado = (1 + INPC) × (1 + ganho real) − 1.
-//   • Prioridade: ajuste da LINHA (R$ vale mais que %) → ajuste do GRUPO (alínea) → geral.
-//   • Piso mínimo reivindicado: só COMPLETA as linhas calculadas por grupo/geral que ficaram
-//     abaixo dele. Valor digitado à mão numa linha prevalece e ganha aviso se ficar abaixo.
-//   • O piso proposto é arredondado para centavos ANTES da diferença em reais.
-//   • Abaixo do piso vigente = "redução", destacada.
-//   • Proporcionalidade de jornada reduzida NÃO é automática: o parágrafo único diz "ocupações
-//     abaixo" sem dizer quais. Cada linha mostra a jornada de referência; G.I e I.I levam o
-//     aviso "conferir".
-//   • Coordenador Chefe de Turno (D2): gratificação mínima de 15% sobre os pisos D, à parte.
-//
-// ACESSO: módulo "negociacao" (mesmo da conferência de piso). Uma ÚNICA função pública
-// (negpisoApi) — as ações são despachadas por nome; todas exigem sessão e módulo.
-// CENÁRIOS ficam na aba Negociacao_Cenarios; "excluir" só marca (nada é apagado).
-// ============================================================================
+// NegociacaoPisos.gs — Negociação Coletiva: Simulador de Novos Pisos Salariais (27–30/11/2026).
+// SIMULAÇÃO: não altera valor da CCT nem salário. Base: CCT 2026/2027, registro MTE ES000256/2026 (16/06/2026, MR030902/2026), cláusula TERCEIRA (numeração do MTE; no texto negociado de CCTCore.gs é a "04").
+// Os 35 enquadramentos vêm do PDF do instrumento registrado (t313 confere cada valor com tests/fixtures/cct-2026-2027-clausula-terceira.txt); o resumo de CCTCore.gs (31 linhas) NÃO é a fonte.
+// NegociacaoColetiva.gs (conferência de piso em uso) não foi tocada — REGRA Nº -3.
+// Cálculo (negpiso_calcular_): reajuste geral = (1+INPC)×(1+ganho real)−1; prioridade: ajuste da LINHA → do GRUPO → geral.
 
 var NEGPISO_CCT = {
   versao: "CCT 2026/2027 — SindEducação-ES x Sinepe-ES",

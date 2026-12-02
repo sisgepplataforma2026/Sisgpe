@@ -84,12 +84,9 @@ const visivel = id => el(id) && el(id).style.display !== "none";
   b.ok(/Enviar 3 e-mails \(3 certificados\)/.test(el("certLoteEnvConfirmar").textContent), "o botão diz quantos e-mails e quantos certificados vão sair",
     el("certLoteEnvConfirmar").textContent);
 
-  b.passo("4. Marcar a cópia tira da lista quem não tem e-mail da instituição");
-  t.marcar("#certLoteEnvCopia", true);
-  await t.assentar(30);
-  b.igual(doc.querySelectorAll("#certLoteEnvLista .cert-lote-chk").length, 2, "o Bruno perde a caixa de marcar");
-  b.ok(/sem e-mail da institui/i.test(t.texto("#certLoteEnvLista") || ""), "e aparece 'sem e-mail da instituição'");
-  t.marcar("#certLoteEnvCopia", false);
+  b.passo("4. A cópia para a instituição agora é POR FAMÍLIA, desmarcada, e o e-mail é editável (Bruno não perde a caixa de marcar)");
+  b.igual(doc.querySelectorAll("#certLoteEnvLista .cert-lote-chk").length, 3, "as três linhas continuam marcáveis");
+  b.ok(Array.from(doc.querySelectorAll("#certLoteEnvLista .cert-lote-copia")).every((c) => !c.checked), "nenhuma cópia para a escola vem marcada");
   await t.assentar(30);
 
   b.passo("5. Desmarcar um e enviar: só os marcados saem, para quem solicitou");

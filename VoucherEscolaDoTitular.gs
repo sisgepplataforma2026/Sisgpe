@@ -47,7 +47,7 @@ function voucherEscolaNomeNoCadastro_(cpf11) {
   return nome;
 }
 
-/* Cache de 10 min da coluna de CPF (01/12/2026, pedido do usuário): atravessa os salvamentos. O CPF achado é conferido na célula (aba mudou de lugar → refaz); ausente só relê com cache > 60 s; falha cai no corpo original. */
+/* Cache de 10 min da coluna de CPF (pedido do usuário): confere a célula; aba mudou → refaz; falha → corpo original. */
 var VOUCHER_ESC_CPFS_CACHE_S_ = 600;
 var VOUCHER_ESC_CPFS_PEDACO_ = 1500;
 function voucherEscolaCpfsMontar_(sh, cache) {

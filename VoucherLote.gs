@@ -243,7 +243,7 @@ function voucherEnvioLotePreparar(protocolos, tokenSessao) {
         origemEmailInstituicao: d.ok ? d.origemEmailInstituicao : "",
         situacao: s.situacao, motivo: s.motivo, marcado: s.marcado,
         podeEnviar: s.situacao === "PRONTO" || s.situacao === "JA_ENVIADO",
-        /* 01/12/2026, janela de conferência mais clara (desenho aprovado): quem é o beneficiário e o que ele estuda, e quando o certificado já saiu. Só leitura, dados que voucherDadosEnvio_ já devolvia. */
+        /* leitura para a janela de conferência */
         beneficiario: d.ok ? d.beneficiario : "", tipoBeneficiario: d.ok ? d.tipoBeneficiario : "",
         curso: d.ok ? d.curso : "", periodo: d.ok ? d.periodo : "", periodoRotulo: d.ok ? d.periodoRotulo : "",
         jaEnviadoEm: (d.ok && s.situacao === "JA_ENVIADO") ? String(((d.envios || []).filter(function (e) { return /ENVIAR_EMAIL/.test(String(e.canal || "")); })[0] || {}).quando || "") : ""

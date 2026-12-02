@@ -1,33 +1,6 @@
-// ============================================================================
-// ARQUIVO: VoucherInstituicaoBusca.gs
-// BUSCA DA "INSTITUIÇÃO DE ENSINO" (onde o beneficiário ESTUDA) — 01/12/2026
-//
-// PEDIDO DO USUÁRIO: "Quando um funcionário trabalha num CNPJ e seu filho estudará em outro CNPJ
-// do mesmo grupo, os dados da escola onde ele estuda não estão buscando automaticamente." E, sobre
-// o desenho: "quando buscasse o nome da escola deveria aparecer a relação nominal e o
-// autopreenchimento" — aprovado em 01/12/2026.
-//
-// O QUE FALTAVA: o campo principal só consultava a MEMÓRIA de instituições já usadas
-// (voucherInstituicoesSugerir) e o campo do cartão do DEPENDENTE nem tinha busca. Uma escola que
-// existe no cadastro de Escolas (as ~679) mas nunca foi usada como instituição não aparecia, e
-// nome, CNPJ e e-mail ficavam em branco.
-//
-// O QUE ESTA FUNÇÃO FAZ: junta três fontes, nesta ordem, cada item com a sua origem à vista —
-//   GRUPO    escolas do cadastro com a MESMA RAIZ DE CNPJ (8 primeiros dígitos) da escola onde o
-//            titular trabalha, mas CNPJ DIFERENTE (outra unidade do grupo);
-//   CADASTRO as demais escolas do cadastro de Escolas que casam com o texto;
-//   MEMORIA  instituições já usadas em bolsas anteriores (as que o cadastro não trouxe).
-// NADA é preenchido sozinho: a tela lista, a pessoa escolhe e confere (REGRA Nº 0.6). A decisão de
-// 24/09/2026 continua valendo — onde trabalha e onde estuda são lugares diferentes, e o certificado
-// continua mostrando a escola do titular (decisão de 01/12/2026: "deixa como está").
-//
-// "Mesmo grupo" = mesma raiz de CNPJ, o mesmo critério que VoucherEscolaDoTitular.gs já usa para o
-// aviso de "mesma rede". O cadastro de Escolas não tem campo de grupo; unidades de raízes
-// diferentes aparecem normalmente em CADASTRO, só sem o destaque.
-//
-// Função NOVA: voucherInstituicoesSugerir (em uso) e voucherBuscarEscola (em uso) NÃO foram
-// alteradas — REGRA Nº -3. Aqui elas só são chamadas.
-// ============================================================================
+// VoucherInstituicaoBusca.gs — busca da "instituição de ensino" (onde o beneficiário ESTUDA), 01/12/2026, desenho aprovado pelo usuário.
+// Junta GRUPO (mesma raiz de CNPJ da escola do titular, CNPJ diferente), CADASTRO (Escolas) e MEMORIA (já usadas), cada item com a origem à vista. Nada é preenchido sozinho.
+// O certificado continua mostrando a escola do titular ("deixa como está"). Função nova: voucherInstituicoesSugerir e voucherBuscarEscola não foram alteradas.
 
 function voucherInstRaizCnpj_(cnpj) {
   var d = String(cnpj || "").replace(/\D/g, "");
