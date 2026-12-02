@@ -1,6 +1,7 @@
 function gerarDiagnosticoSISGEP() {
-  var PLANILHA_ID_DIAG = "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E";
-  var ss = SpreadsheetApp.openById(PLANILHA_ID_DIAG);
+  /* Planilha do ambiente configurado (PlanilhaSisgep.gs). Antes era o ID de
+     producao escrito aqui, que ignorava a chave de ambiente. */
+  var ss = planilhaSisgep_();
 
   var resultado = {
     geradoEm: new Date(),

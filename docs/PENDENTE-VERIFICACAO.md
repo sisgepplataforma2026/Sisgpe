@@ -118,6 +118,39 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 76. 🔴 QUATRO ARQUIVOS ABRIAM A PLANILHA DE PRODUÇÃO MESMO EM HOMOLOGAÇÃO
+
+02/12/2026, achado da auditoria de padronização. `PlanilhaSisgep.gs` já fixa a
+regra ("nenhum arquivo abre planilha por conta própria") desde que 14
+ocorrências do ID de produção foram removidas de 9 arquivos. Quatro voltaram a
+ter o ID escrito: `CentralEmailIA.gs` (`obterPlanilhaSISGEP_`),
+`Reservaparquechina.gs` (`pcAbrirPlanilha_`), `DiagnosticoSISGEP.gs` e
+`Teste.gs` (duas funções `_TEMP`). Em homologação, as cinco funções abriam a
+planilha de **produção**.
+
+**Corrigido:** as cinco passam a usar `planilhaSisgep_()`. A ordem de escolha foi
+mantida (planilha ativa primeiro, depois a do ambiente). Em produção nada muda:
+`getAmbienteAtual()` só devolve homologação se `SISGEP_AMBIENTE` for exatamente
+`"homologacao"`; sem isso, o ID resolvido é o mesmo que estava escrito.
+**Teste:** `t150`. Antes da correção: 12 falhas (5 ocorrências do ID fora de
+`SistemaConfig.gs` e as 5 funções abrindo produção em homologação). Depois: 26
+passam. Suíte inteira verde (154 arquivos). Ele também vigia o repositório: o
+quinto arquivo com o ID escrito reprova o teste.
+
+**O QUE AINDA É "NÃO TESTADO" (REGRA Nº -1):** o t150 roda num emulador em
+memória; simula o web app avulso e a propriedade de ambiente. Não prova o Apps
+Script no ar.
+
+| | Como conferir no sistema no ar |
+|---|---|
+| 🟡 produção intacta | Na produção, abrir a Central de E-mails e listar e-mails adiados; abrir a reserva do Parque do China. Nada deve mudar |
+| 🟡 homologação isolada | Na homologação, rodar `gerarDiagnosticoSISGEP` no editor: o log deve mostrar o nome/ID da planilha de **homologação** (`1OGtjryO…`), não `1QPpsx19…` |
+
+**Não corrigido, vizinho:** `gerarDiagnosticoSISGEP`, `listarColunasAssociados_TEMP`
+e `verFiliado_TEMP` são funções públicas sem checagem de sessão (chamáveis por
+`google.script.run`). `Teste.gs` continua no projeto de produção. A planilha de
+Contatos tem um único ID para os dois ambientes (`getPlanilhasConfig_().CONTATOS`).
+
 ### 75. 🔴 A TELA DAS FICHAS DIZIA "OFÍCIO REENVIADO" QUANDO O REENVIO FALHAVA
 
 02/12/2026, achado da auditoria de padronização. `reenviarOficio` falha com
