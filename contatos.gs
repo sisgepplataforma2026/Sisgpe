@@ -72,6 +72,24 @@ function getPlanilhaContatosId_() {
   return id;
 }
 
+/**
+ * Porta unica do modulo de Contatos: so ADMINISTRADOR com sessao, ou o dono do
+ * projeto rodando no editor (sem token).
+ *
+ * As funcoes publicas deste arquivo eram alcancaveis por google.script.run e
+ * nenhuma checava sessao: qualquer chamada gravava ou lia nome, telefone,
+ * e-mail, escola e notas (t153 mostrou uma chamada anonima gravando um contato).
+ * O modulo nao esta em uso (confirmado pelo usuario em 02/12/2026) e por isso
+ * ficou no projeto, fechado, em vez de apagado. Menor privilegio: quando
+ * alguem voltar a usa-lo, abrir a porta e uma decisao, nao um acidente.
+ *
+ * Chamar ANTES do try de cada funcao: dentro dele a recusa seria capturada e
+ * viraria um retorno qualquer em vez de um erro.
+ */
+function contatosExigirAdmin_(tokenSessao, rotulo) {
+  exigirAdminOuSessao_(tokenSessao, "comunicacao", "Contatos - " + rotulo, true);
+}
+
 function abrirPlanilhaContatos_() {
   return SpreadsheetApp.openById(getPlanilhaContatosId_());
 }
@@ -284,7 +302,8 @@ function localizarLinhaContato_(dadosPlanilha, indices, dadosBusca) {
  * CONTATOS
  * ================================================================ */
 
-function adicionarContato(dados) {
+function adicionarContato(dados, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "adicionarContato");
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -356,7 +375,8 @@ function adicionarContato(dados) {
   }
 }
 
-function excluirContato(dados) {
+function excluirContato(dados, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "excluirContato");
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -390,7 +410,8 @@ function excluirContato(dados) {
   }
 }
 
-function atualizarContato(dados) {
+function atualizarContato(dados, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "atualizarContato");
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -467,7 +488,13 @@ function atualizarContato(dados) {
   }
 }
 
-function buscarContatos() {
+function buscarContatos(tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "buscarContatos");
+  return contatosListarTodos_();
+}
+
+/** Corpo de buscarContatos, sem a porta: quem chama aqui ja passou por uma. */
+function contatosListarTodos_() {
   try {
     const aba = obterAbaContatos_();
 
@@ -507,7 +534,8 @@ function buscarContatos() {
  * EXTRAS PARA A NOVA TELA DE COMUNICAÇÃO
  * ================================================================ */
 
-function buscarContatosFiltrados(filtros) {
+function buscarContatosFiltrados(filtros, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "buscarContatosFiltrados");
   try {
     filtros = filtros || {};
 
@@ -516,7 +544,7 @@ function buscarContatosFiltrados(filtros) {
     const status = String(filtros.status || "").trim().toUpperCase();
     const tag = String(filtros.tag || "").trim().toLowerCase();
 
-    let contatos = buscarContatos();
+    let contatos = contatosListarTodos_();
 
     contatos = contatos.filter(function(c) {
       let ok = true;
@@ -573,9 +601,10 @@ function buscarContatosFiltrados(filtros) {
   }
 }
 
-function obterDashboardContatos() {
+function obterDashboardContatos(tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "obterDashboardContatos");
   try {
-    const contatos = buscarContatos();
+    const contatos = contatosListarTodos_();
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
 
@@ -617,14 +646,15 @@ function obterDashboardContatos() {
   }
 }
 
-function obterContatoPorId(id) {
+function obterContatoPorId(id, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "obterContatoPorId");
   try {
     const idBusca = String(id || "").trim();
     if (!idBusca) {
       return { erro: true, mensagem: "ID não informado." };
     }
 
-    const contatos = buscarContatos();
+    const contatos = contatosListarTodos_();
     const contato = contatos.find(function(c) {
       return String(c.id || "").trim() === idBusca;
     });
@@ -676,7 +706,8 @@ function contatosGuardarNaLixeira_(aba, linhasRemovidas) {
   return paraGravar.length;
 }
 
-function excluirContatos(ids) {
+function excluirContatos(ids, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "excluirContatos");
   try {
     ids = Array.isArray(ids) ? ids.map(function(id) {
       return String(id || "").trim();
@@ -776,7 +807,8 @@ function excluirContatos(ids) {
  * LISTAS DE TRANSMISSÃO
  * ================================================================ */
 
-function listarListasTransmissao() {
+function listarListasTransmissao(tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "listarListasTransmissao");
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -811,7 +843,8 @@ function listarListasTransmissao() {
   }
 }
 
-function listarListasTransmissaoDisponiveis() {
+function listarListasTransmissaoDisponiveis(tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "listarListasTransmissaoDisponiveis");
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -878,7 +911,8 @@ function listarListasTransmissaoDisponiveis() {
   }
 }
 
-function organizarListasWhatsApp() {
+function organizarListasWhatsApp(tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "organizarListasWhatsApp");
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const abaContatos = obterAbaContatos_();
@@ -965,7 +999,8 @@ function organizarListasWhatsApp() {
   }
 }
 
-function buscarListaWhatsApp(nomeLista) {
+function buscarListaWhatsApp(nomeLista, tokenSessao) {
+  contatosExigirAdmin_(tokenSessao, "buscarListaWhatsApp");
   const aba = SpreadsheetApp.openById(getPlanilhaContatosId_()).getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
 
   if (!aba) {

@@ -162,12 +162,33 @@ vazio). Não provam o Apps Script no ar.
 | 🟡 Contatos na homologação | Antes de configurar: qualquer função de Contatos deve falhar com "BLOQUEADO". Depois de configurar o ID: deve abrir a planilha de homologação |
 | 🟡 produção intacta | Na produção, uma busca em Contatos deve abrir a mesma planilha de antes |
 
-**ACHADO NOVO, NÃO CORRIGIDO:** `contatos.gs` tem 11 funções públicas
+**3. Módulo de Contatos fechado (02/12/2026, decisão do usuário: "não está em
+uso, pode proteger").** `contatos.gs` tinha **12** funções públicas
 (`adicionarContato`, `excluirContato`, `atualizarContato`, `excluirContatos`,
-`buscarContatos`, `obterDashboardContatos`, `organizarListasWhatsApp` etc.) **sem
-nenhuma checagem de sessão**; nenhuma tela nem teste as usa. Dados de nome,
-telefone, e-mail, escola e notas. Provável módulo não ligado. Pela REGRA Nº 1
-não se apaga sem os 5 passos; proteger exige decidir se o módulo vive.
+`buscarContatos`, `buscarContatosFiltrados`, `obterContatoPorId`,
+`obterDashboardContatos`, `listarListasTransmissao`,
+`listarListasTransmissaoDisponiveis`, `organizarListasWhatsApp`,
+`buscarListaWhatsApp`) sem nenhuma checagem de sessão; guardam nome, telefone,
+e-mail, escola e notas. **Medido pelo teste antes da correção:** uma chamada
+anônima de `adicionarContato` **gravou** um contato, e `organizarListasWhatsApp`
+anônima gerou as listas. Verificado antes de mexer (REGRA Nº 1): nenhuma tela,
+gatilho, rota ou outro `.gs` as chama; só `buscarContatos` era usada por três
+funções do próprio arquivo.
+**Corrigido:** as 12 exigem administrador com sessão, ou o dono no editor. A
+guarda fica antes do `try`, para a recusa ser erro e não retorno silencioso.
+`buscarContatos` virou porta pública mais o auxiliar interno
+`contatosListarTodos_`, que as três chamadas internas usam. **Nada foi apagado.**
+**Teste:** `t153`. 48 falhas antes, 91 asserções passam depois, e inclui o
+**primeiro fluxo completo do módulo** (adicionar, buscar, filtrar, dashboard,
+atualizar, excluir, listas de WhatsApp) como administrador: ninguém o tinha
+rodado. A exposição medida pelo projeto caiu de 204 para **196**, e o teto em
+`exposicao-teto.json` foi baixado para 196, como a regra do arquivo manda.
+
+| | Como conferir no sistema no ar |
+|---|---|
+| 🟡 Contatos fechado | Sem login ou em outra conta Google, no console do navegador: `google.script.run.buscarContatos()` deve dar erro de sessão, nunca a lista |
+| 🟡 dono no editor | No editor, como dono, rodar `buscarContatos`: deve continuar funcionando |
+| 🟡 sem efeito colateral | Nenhuma tela do sistema deve ter mudado: o módulo não tinha tela. Se alguma pessoa reclamar de Contatos, é sinal de que ele estava em uso |
 
 ### 76. 🔴 QUATRO ARQUIVOS ABRIAM A PLANILHA DE PRODUÇÃO MESMO EM HOMOLOGAÇÃO
 
