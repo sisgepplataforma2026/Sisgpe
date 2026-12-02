@@ -91,6 +91,12 @@ function abertos(ambiente, fn) {
   const propAntes = props.getProperty("SISGEP_AMBIENTE");
   const idAntes = g.PLANILHA_ID;
 
+  /* Quem roda é o DONO do projeto no editor — o uso legítimo das funções de
+     diagnóstico, que passaram a exigir identidade (t151). O que este teste mede
+     é QUAL planilha elas abrem, não quem pode chamá-las. */
+  const ativoAntes = g.__usuarioAtivoEmail;
+  g.__usuarioAtivoEmail = g.__donoDoProjetoEmail;
+
   props.setProperty("SISGEP_AMBIENTE", ambiente);
   if (g.getAmbienteAtual) g.getAmbienteAtual._cache = undefined;
   /* Uma execução nova do Apps Script reavalia o `var PLANILHA_ID` global
@@ -107,6 +113,7 @@ function abertos(ambiente, fn) {
   SS.openById = origOpen;
   SS.getActiveSpreadsheet = origAtiva;
   SS.getActive = origAtiva2;
+  g.__usuarioAtivoEmail = ativoAntes;
   if (propAntes === null || propAntes === undefined) props.deleteProperty("SISGEP_AMBIENTE");
   else props.setProperty("SISGEP_AMBIENTE", propAntes);
   if (g.getAmbienteAtual) g.getAmbienteAtual._cache = undefined;

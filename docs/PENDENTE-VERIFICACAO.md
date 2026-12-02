@@ -118,6 +118,57 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 77. 🔴 O DIAGNÓSTICO ENTREGAVA TOKEN DE SESSÃO SEM PEDIR NADA · E CONTATOS USAVA A PLANILHA REAL EM HOMOLOGAÇÃO
+
+02/12/2026, do achado deixado em aberto no item 76.
+
+**1. Diagnóstico.** `gerarDiagnosticoSISGEP` (e as duas funções `_TEMP` de
+`Teste.gs`) eram públicas e não pediam nada. A primeira devolve o nome e os
+cabeçalhos de todas as abas (inclusive `USUARIO,SENHA,NOME,EMAIL`), os gatilhos
+e as propriedades do script. As sessões ficam em `SESSAO_SISGEP_<token>`, com o
+token no NOME, e a máscara só escondia o valor. **Medido por execução:** uma
+chamada sem credencial devolveu o token de sessão de um usuário comum.
+**Corrigido:** as três exigem administrador com sessão, ou o dono do projeto no
+editor (sem token). A recusa vem antes de abrir qualquer planilha. E, mesmo para
+quem pode, o diagnóstico não lista propriedade com token no nome (sessão, UUID
+ou sufixo longo): só diz quantas sessões há. Valores com SENHA, PASSWORD, HMAC,
+SALT, PRIVATE ou CREDENCIAL também são mascarados.
+**Teste:** `t151`. 16 falhas antes, 26 passam depois. A medição de exposição do
+projeto confirmou: `protegidas` 688→691 e `inconclusivas` 83→80, as três
+funções que saíram do ponto cego dela.
+
+**2. Contatos.** A planilha de contatos tinha um ID só, o de produção, nos dois
+ambientes. **Corrigido:** em produção, o ID de sempre. Em homologação, é preciso
+configurar a planilha de contatos de homologação; sem isso o acesso é
+**BLOQUEADO** com mensagem que diz o que fazer (a mesma trava das pastas do
+Drive). O ID de homologação não é conhecido do repositório e **não foi
+inventado**. **Teste:** `t152`. 12 falhas antes, 18 passam depois.
+
+**⚠️ AÇÃO SUA, para Contatos voltar a funcionar em HOMOLOGAÇÃO:** informar o ID
+da planilha de contatos de homologação, de um destes dois jeitos:
+- Script Property `SISGEP_PLANILHA_CONTATOS` no projeto de homologação (vence), ou
+- `CONTATOS_HOMOLOGACAO` em `PLANILHAS` (`SistemaConfig.gs`).
+Hoje nenhum `.html` nem teste usa as funções de Contatos, então o bloqueio deve
+ter efeito pequeno; mas isso foi medido só no código.
+
+**O QUE AINDA É "NÃO TESTADO" (REGRA Nº -1):** `t151` e `t152` rodam no
+emulador, com as identidades do Google modeladas (visitante anônimo = e-mail
+vazio). Não provam o Apps Script no ar.
+
+| | Como conferir no sistema no ar |
+|---|---|
+| 🟡 diagnóstico fechado | Abrir o app **sem login** ou em outra conta Google e chamar `google.script.run.gerarDiagnosticoSISGEP()` pelo console do navegador: deve vir erro "Sessão inválida", nunca dado |
+| 🟡 dono no editor | No editor do Apps Script, como dono, rodar `gerarDiagnosticoSISGEP`: deve continuar funcionando, sem `SESSAO_SISGEP_*` na saída |
+| 🟡 Contatos na homologação | Antes de configurar: qualquer função de Contatos deve falhar com "BLOQUEADO". Depois de configurar o ID: deve abrir a planilha de homologação |
+| 🟡 produção intacta | Na produção, uma busca em Contatos deve abrir a mesma planilha de antes |
+
+**ACHADO NOVO, NÃO CORRIGIDO:** `contatos.gs` tem 11 funções públicas
+(`adicionarContato`, `excluirContato`, `atualizarContato`, `excluirContatos`,
+`buscarContatos`, `obterDashboardContatos`, `organizarListasWhatsApp` etc.) **sem
+nenhuma checagem de sessão**; nenhuma tela nem teste as usa. Dados de nome,
+telefone, e-mail, escola e notas. Provável módulo não ligado. Pela REGRA Nº 1
+não se apaga sem os 5 passos; proteger exige decidir se o módulo vive.
+
 ### 76. 🔴 QUATRO ARQUIVOS ABRIAM A PLANILHA DE PRODUÇÃO MESMO EM HOMOLOGAÇÃO
 
 02/12/2026, achado da auditoria de padronização. `PlanilhaSisgep.gs` já fixa a

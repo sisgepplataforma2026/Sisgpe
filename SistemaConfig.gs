@@ -53,6 +53,11 @@ var PLANILHAS_PADRAO = {
   PRODUCAO: "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E",
   HOMOLOGACAO: "1OGtjryOUagEgKMHjFaluiEgLnzZ11Ydc-PB-IdrHLMk",
   CONTATOS: "1IT02LHH8tO3A-RZW6Pu-tIWASawdxIAJgV9UwEaOOx0",
+  /* Planilha de contatos da HOMOLOGACAO. Vazio de proposito: o ID nao e conhecido
+     aqui e nao foi inventado. Enquanto vazio, em homologacao o acesso a Contatos
+     e BLOQUEADO (getPlanilhaContatosId_), em vez de abrir a de producao. Pode
+     ser definido aqui ou na Script Property SISGEP_PLANILHA_CONTATOS (vence). */
+  CONTATOS_HOMOLOGACAO: "",
   ABAS: {
     REGISTRO: "Controle",
     ESCOLAS: "Escolas",
@@ -84,6 +89,7 @@ function getPlanilhasConfig_() {
     PRODUCAO: "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E",
     HOMOLOGACAO: "1OGtjryOUagEgKMHjFaluiEgLnzZ11Ydc-PB-IdrHLMk",
     CONTATOS: "1IT02LHH8tO3A-RZW6Pu-tIWASawdxIAJgV9UwEaOOx0",
+    CONTATOS_HOMOLOGACAO: "",
     ABAS: {
       REGISTRO: "Controle",
       ESCOLAS: "Escolas",
@@ -97,6 +103,7 @@ function getPlanilhasConfig_() {
   cfg.PRODUCAO = cfg.PRODUCAO || fallback.PRODUCAO;
   cfg.HOMOLOGACAO = cfg.HOMOLOGACAO || fallback.HOMOLOGACAO;
   cfg.CONTATOS = cfg.CONTATOS || fallback.CONTATOS;
+  cfg.CONTATOS_HOMOLOGACAO = cfg.CONTATOS_HOMOLOGACAO || fallback.CONTATOS_HOMOLOGACAO;
   cfg.ABAS = cfg.ABAS || {};
   Object.keys(fallback.ABAS).forEach(function(k) {
     cfg.ABAS[k] = cfg.ABAS[k] || fallback.ABAS[k];

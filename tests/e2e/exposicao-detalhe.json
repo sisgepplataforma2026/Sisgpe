@@ -1,7 +1,7 @@
 {
-  "medidoEm": "2026-09-08",
+  "medidoEm": "2026-12-02",
   "totalPublicas": 975,
-  "protegidas": 688,
+  "protegidas": 691,
   "expostas": [
     {
       "nome": "validarCPF",
@@ -1024,5 +1024,5 @@
       "escreve": false
     }
   ],
-  "inconclusivas": 83
+  "inconclusivas": 80
 }

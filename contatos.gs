@@ -25,8 +25,51 @@ const CABECALHO_CONTATOS_SISGEP = [
  * HELPERS
  * ================================================================ */
 
+/**
+ * Planilha de contatos DO AMBIENTE.
+ *
+ * Antes devolvia sempre o mesmo ID (o de producao), nos dois ambientes: em
+ * homologacao, ler e gravar contatos mexia na planilha real. A planilha
+ * principal e as pastas do Drive ja trocam por ambiente; esta ficou de fora.
+ *
+ * Producao: o ID de sempre (PLANILHAS.CONTATOS).
+ * Homologacao: SISGEP_PLANILHA_CONTATOS (Script Property) ou
+ *   PLANILHAS.CONTATOS_HOMOLOGACAO (SistemaConfig.gs). Sem nenhum dos dois, ou
+ *   se o configurado for o de producao, LANCA ERRO — a mesma trava de
+ *   getRecursoId_ (AmbienteRecursos.gs): falha alto e diz o que configurar, em
+ *   vez de gravar no acervo real em silencio. O ID de homologacao nao e
+ *   conhecido deste repositorio e nao foi inventado.
+ */
 function getPlanilhaContatosId_() {
-  return getPlanilhasConfig_().CONTATOS;
+  var cfg = getPlanilhasConfig_();
+  var producao = String(cfg.CONTATOS || "").trim();
+
+  var ambiente = "producao";
+  try {
+    if (typeof getAmbienteAtual === "function") {
+      ambiente = String(getAmbienteAtual() || "producao").toLowerCase();
+    }
+  } catch (e) {}
+  if (ambiente !== "homologacao") return producao;
+
+  var porPropriedade = "";
+  try {
+    porPropriedade = String(
+      PropertiesService.getScriptProperties().getProperty("SISGEP_PLANILHA_CONTATOS") || ""
+    ).trim();
+  } catch (e2) {}
+  var id = porPropriedade || String(cfg.CONTATOS_HOMOLOGACAO || "").trim();
+
+  if (!id || id === producao) {
+    throw new Error(
+      "Contatos: BLOQUEADO. O ambiente e HOMOLOGACAO, mas a planilha de contatos " +
+      (id ? "configurada e a de PRODUCAO" : "de homologacao nao esta configurada") + ". " +
+      "Abrir a de producao mexeria nos contatos reais do sindicato. " +
+      "Configure PLANILHAS.CONTATOS_HOMOLOGACAO (SistemaConfig.gs) ou a Script " +
+      "Property SISGEP_PLANILHA_CONTATOS com o ID da planilha de contatos de homologacao."
+    );
+  }
+  return id;
 }
 
 function abrirPlanilhaContatos_() {
