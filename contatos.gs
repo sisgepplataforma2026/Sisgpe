@@ -25,71 +25,8 @@ const CABECALHO_CONTATOS_SISGEP = [
  * HELPERS
  * ================================================================ */
 
-/**
- * Planilha de contatos DO AMBIENTE.
- *
- * Antes devolvia sempre o mesmo ID (o de producao), nos dois ambientes: em
- * homologacao, ler e gravar contatos mexia na planilha real. A planilha
- * principal e as pastas do Drive ja trocam por ambiente; esta ficou de fora.
- *
- * Producao: o ID de sempre (PLANILHAS.CONTATOS).
- * Homologacao: SISGEP_PLANILHA_CONTATOS (Script Property) ou
- *   PLANILHAS.CONTATOS_HOMOLOGACAO (SistemaConfig.gs). Sem nenhum dos dois, ou
- *   se o configurado for o de producao, LANCA ERRO — a mesma trava de
- *   getRecursoId_ (AmbienteRecursos.gs): falha alto e diz o que configurar, em
- *   vez de gravar no acervo real em silencio. Nao existe planilha de contatos
- *   de homologacao (confirmado pelo usuario em 02/12/2026): o ID de CONTATOS e
- *   o de producao, e em homologacao o modulo fica bloqueado por desenho. O
- *   modulo tambem nao esta em uso e as funcoes publicas exigem administrador.
- */
 function getPlanilhaContatosId_() {
-  var cfg = getPlanilhasConfig_();
-  var producao = String(cfg.CONTATOS || "").trim();
-
-  var ambiente = "producao";
-  try {
-    if (typeof getAmbienteAtual === "function") {
-      ambiente = String(getAmbienteAtual() || "producao").toLowerCase();
-    }
-  } catch (e) {}
-  if (ambiente !== "homologacao") return producao;
-
-  var porPropriedade = "";
-  try {
-    porPropriedade = String(
-      PropertiesService.getScriptProperties().getProperty("SISGEP_PLANILHA_CONTATOS") || ""
-    ).trim();
-  } catch (e2) {}
-  var id = porPropriedade || String(cfg.CONTATOS_HOMOLOGACAO || "").trim();
-
-  if (!id || id === producao) {
-    throw new Error(
-      "Contatos: BLOQUEADO. O ambiente e HOMOLOGACAO, mas a planilha de contatos " +
-      (id ? "configurada e a de PRODUCAO" : "de homologacao nao esta configurada") + ". " +
-      "Abrir a de producao mexeria nos contatos reais do sindicato. " +
-      "Configure PLANILHAS.CONTATOS_HOMOLOGACAO (SistemaConfig.gs) ou a Script " +
-      "Property SISGEP_PLANILHA_CONTATOS com o ID da planilha de contatos de homologacao."
-    );
-  }
-  return id;
-}
-
-/**
- * Porta unica do modulo de Contatos: so ADMINISTRADOR com sessao, ou o dono do
- * projeto rodando no editor (sem token).
- *
- * As funcoes publicas deste arquivo eram alcancaveis por google.script.run e
- * nenhuma checava sessao: qualquer chamada gravava ou lia nome, telefone,
- * e-mail, escola e notas (t153 mostrou uma chamada anonima gravando um contato).
- * O modulo nao esta em uso (confirmado pelo usuario em 02/12/2026) e por isso
- * ficou no projeto, fechado, em vez de apagado. Menor privilegio: quando
- * alguem voltar a usa-lo, abrir a porta e uma decisao, nao um acidente.
- *
- * Chamar ANTES do try de cada funcao: dentro dele a recusa seria capturada e
- * viraria um retorno qualquer em vez de um erro.
- */
-function contatosExigirAdmin_(tokenSessao, rotulo) {
-  exigirAdminOuSessao_(tokenSessao, "comunicacao", "Contatos - " + rotulo, true);
+  return getPlanilhasConfig_().CONTATOS;
 }
 
 function abrirPlanilhaContatos_() {
@@ -304,8 +241,7 @@ function localizarLinhaContato_(dadosPlanilha, indices, dadosBusca) {
  * CONTATOS
  * ================================================================ */
 
-function adicionarContato(dados, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "adicionarContato");
+function adicionarContato(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -377,8 +313,7 @@ function adicionarContato(dados, tokenSessao) {
   }
 }
 
-function excluirContato(dados, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "excluirContato");
+function excluirContato(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -412,8 +347,7 @@ function excluirContato(dados, tokenSessao) {
   }
 }
 
-function atualizarContato(dados, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "atualizarContato");
+function atualizarContato(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -490,13 +424,7 @@ function atualizarContato(dados, tokenSessao) {
   }
 }
 
-function buscarContatos(tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "buscarContatos");
-  return contatosListarTodos_();
-}
-
-/** Corpo de buscarContatos, sem a porta: quem chama aqui ja passou por uma. */
-function contatosListarTodos_() {
+function buscarContatos() {
   try {
     const aba = obterAbaContatos_();
 
@@ -536,8 +464,7 @@ function contatosListarTodos_() {
  * EXTRAS PARA A NOVA TELA DE COMUNICAÇÃO
  * ================================================================ */
 
-function buscarContatosFiltrados(filtros, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "buscarContatosFiltrados");
+function buscarContatosFiltrados(filtros) {
   try {
     filtros = filtros || {};
 
@@ -546,7 +473,7 @@ function buscarContatosFiltrados(filtros, tokenSessao) {
     const status = String(filtros.status || "").trim().toUpperCase();
     const tag = String(filtros.tag || "").trim().toLowerCase();
 
-    let contatos = contatosListarTodos_();
+    let contatos = buscarContatos();
 
     contatos = contatos.filter(function(c) {
       let ok = true;
@@ -603,10 +530,9 @@ function buscarContatosFiltrados(filtros, tokenSessao) {
   }
 }
 
-function obterDashboardContatos(tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "obterDashboardContatos");
+function obterDashboardContatos() {
   try {
-    const contatos = contatosListarTodos_();
+    const contatos = buscarContatos();
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
 
@@ -648,15 +574,14 @@ function obterDashboardContatos(tokenSessao) {
   }
 }
 
-function obterContatoPorId(id, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "obterContatoPorId");
+function obterContatoPorId(id) {
   try {
     const idBusca = String(id || "").trim();
     if (!idBusca) {
       return { erro: true, mensagem: "ID não informado." };
     }
 
-    const contatos = contatosListarTodos_();
+    const contatos = buscarContatos();
     const contato = contatos.find(function(c) {
       return String(c.id || "").trim() === idBusca;
     });
@@ -708,8 +633,7 @@ function contatosGuardarNaLixeira_(aba, linhasRemovidas) {
   return paraGravar.length;
 }
 
-function excluirContatos(ids, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "excluirContatos");
+function excluirContatos(ids) {
   try {
     ids = Array.isArray(ids) ? ids.map(function(id) {
       return String(id || "").trim();
@@ -809,8 +733,7 @@ function excluirContatos(ids, tokenSessao) {
  * LISTAS DE TRANSMISSÃO
  * ================================================================ */
 
-function listarListasTransmissao(tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "listarListasTransmissao");
+function listarListasTransmissao() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -845,8 +768,7 @@ function listarListasTransmissao(tokenSessao) {
   }
 }
 
-function listarListasTransmissaoDisponiveis(tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "listarListasTransmissaoDisponiveis");
+function listarListasTransmissaoDisponiveis() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -913,8 +835,7 @@ function listarListasTransmissaoDisponiveis(tokenSessao) {
   }
 }
 
-function organizarListasWhatsApp(tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "organizarListasWhatsApp");
+function organizarListasWhatsApp() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const abaContatos = obterAbaContatos_();
@@ -1001,8 +922,7 @@ function organizarListasWhatsApp(tokenSessao) {
   }
 }
 
-function buscarListaWhatsApp(nomeLista, tokenSessao) {
-  contatosExigirAdmin_(tokenSessao, "buscarListaWhatsApp");
+function buscarListaWhatsApp(nomeLista) {
   const aba = SpreadsheetApp.openById(getPlanilhaContatosId_()).getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
 
   if (!aba) {

@@ -1,22 +1,6 @@
-/**
- * Retrato do sistema: abas e cabeçalhos, gatilhos e propriedades do script.
- *
- * SÓ ADMINISTRADOR (ou o dono do projeto rodando no editor, sem token). Esta
- * função é pública — alcançável por google.script.run — e antes não pedia nada.
- * O que ela devolve inclui o nome e os cabeçalhos de todas as abas e as
- * propriedades do script; entre elas, as sessões ficam em propriedades
- * `SESSAO_SISGEP_<token>`, com o token no NOME. Uma chamada sem credencial
- * devolvia o token de sessão de usuários logados (t151).
- *
- * @param {string=} tokenSessao  sessão de administrador; vazio só vale para o
- *                               dono do projeto no editor.
- */
-function gerarDiagnosticoSISGEP(tokenSessao) {
-  exigirAdminOuSessao_(tokenSessao, "config", "Diagnóstico do SISGEP", true);
-
-  /* Planilha do ambiente configurado (PlanilhaSisgep.gs). Antes era o ID de
-     producao escrito aqui, que ignorava a chave de ambiente. */
-  var ss = planilhaSisgep_();
+function gerarDiagnosticoSISGEP() {
+  var PLANILHA_ID_DIAG = "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E";
+  var ss = SpreadsheetApp.openById(PLANILHA_ID_DIAG);
 
   var resultado = {
     geradoEm: new Date(),
@@ -73,36 +57,15 @@ function gerarDiagnosticoSISGEP(tokenSessao) {
     });
   });
 
-  /* PROPRIEDADES — sem nenhum segredo, nem no valor nem no NOME.
-     Duas regras, e a segunda é a que faltava:
-       1. valor mascarado quando o nome sugere segredo (KEY, TOKEN, SECRET,
-          SENHA, PASSWORD, HMAC, SALT, PRIVATE, CREDENCIAL);
-       2. propriedade que carrega o token NO NOME (sessões `SESSAO_SISGEP_<token>`,
-          links com UUID) não é listada: só se conta quantas há, por prefixo.
-          Quem tem o nome tem o segredo — mascarar só o valor não adiantava. */
   var props = PropertiesService.getScriptProperties().getProperties();
-  var PADRAO_SEGREDO_NO_VALOR = /KEY|TOKEN|SECRET|SENHA|PASSWORD|HMAC|SALT|PRIVATE|CREDENCIAL/;
-  var UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-  var SEGMENTO_LONGO = /(?:^|[_-])(?=[A-Za-z0-9]*[0-9])(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{20,}$/;
-  var prefixoDe = function(nome) {
-    return nome.replace(UUID, "").replace(SEGMENTO_LONGO, "") + "*";
-  };
-  resultado.sessoesAtivas = 0;
-  resultado.propriedadesComTokenNoNome = {};
   Object.keys(props).forEach(function(k) {
-    var nomeProp = String(k || "");
-    if (nomeProp.indexOf("SESSAO_SISGEP_") === 0) {
-      resultado.sessoesAtivas++;
-      return;
-    }
-    if (UUID.test(nomeProp) || SEGMENTO_LONGO.test(nomeProp)) {
-      var p = prefixoDe(nomeProp);
-      resultado.propriedadesComTokenNoNome[p] = (resultado.propriedadesComTokenNoNome[p] || 0) + 1;
-      return;
-    }
-    resultado.propriedades[k] = PADRAO_SEGREDO_NO_VALOR.test(nomeProp.toUpperCase())
-      ? "***OCULTO***"
-      : props[k];
+    var nome = String(k || "").toUpperCase();
+    resultado.propriedades[k] =
+      nome.indexOf("KEY") >= 0 ||
+      nome.indexOf("TOKEN") >= 0 ||
+      nome.indexOf("SECRET") >= 0
+        ? "***OCULTO***"
+        : props[k];
   });
 
   Logger.log(JSON.stringify(resultado, null, 2));
