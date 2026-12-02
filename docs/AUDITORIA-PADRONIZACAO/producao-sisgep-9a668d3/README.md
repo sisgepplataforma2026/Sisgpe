@@ -13,7 +13,7 @@
 | Funções globais | **3.237** (1.140 públicas) |
 | Gatilhos | 20 handlers |
 | Testes | 328 arquivos `tN-*.js` |
-| Suíte da base pura | ver §8 |
+| Suíte da base pura | **verde**: 326 arquivos, 10.723 asserções (§8) |
 
 Cada métrica tem definição, instrumento (parser acorn sobre o AST, em `../instrumentos/`) e **validação**:
 - os totais do parser batem com a contagem independente por tokens do código real: `getSheetByName` 434=434, `setProperty` 84=84, `formatDate` 301=301, `fetch` 26=26; `openById` 350 de 357 e `sendEmail` 44 de 45 (a diferença são chamadas fora de função); os 224 `.gs` parseiam;
@@ -74,7 +74,7 @@ O `t45` mede o tamanho do que o `clasp push` envia. Na base pura a **folga é de
 
 ## 8. Suíte de testes da base pura
 
-Rodada em andamento no momento da escrita (relançada após o reinício do ambiente). Resultado em `PENDENTE`/mensagem final. Sinal parcial: numa rodada anterior da base **com** as minhas correções, 331 de 332 arquivos passaram; o único vermelho foi o `t45`, causado pelas minhas correções (+7.331 bytes), e na base pura o `t45` passa (6/0).
+**Verde: 326 arquivos, 10.723 asserções, nenhuma falha** (executada em 02/12/2026 sobre `9a668d3`, sem nenhuma mudança minha). O `t45` (tamanho do projeto) passa com folga de 418 bytes. Numa rodada com as minhas correções aplicadas, o único arquivo vermelho foi o `t45` (+7.331 bytes das correções).
 
 ## 9. O que NÃO foi refeito nesta base (continua aberto)
 
