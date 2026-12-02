@@ -1,6 +1,6 @@
 /**
  * Diagnóstico do envio de voucher (01/12/2026) — SOMENTE LEITURA. Rodar `diagnosticoEnvioVoucherSISGEP` no editor e abrir Execuções → Registro.
- * Mostra ambiente, leitor da Secretaria, cota, fila do lote e o Voucher_Historico. Não grava, não envia, não imprime e-mail (só o domínio). Pode ser apagada a qualquer momento.
+ * Ambiente, leitor, cota, fila e Voucher_Historico. Não grava nem envia; só o domínio dos e-mails. Pode ser apagada.
  */
 
 function diagnosticoEnvioVoucherSISGEP() {
@@ -22,7 +22,7 @@ function diagnosticoEnvioVoucherSISGEP() {
       cxgApi_("marcadores", {});
       L.push("   Leitor RESPONDE: sim (" + (Date.now() - t0) + " ms)");
     } catch (e2) {
-      L.push("   ⚠ Leitor NÃO respondeu: " + mascara(e2.message) + "   → com ele fora, o envio pela Secretaria FALHA e não cai para o Financeiro (de propósito, para não duplicar)");
+      L.push("   ⚠ Leitor NÃO respondeu: " + mascara(e2.message) + "   → o envio pela Secretaria FALHA (não cai para o Financeiro)");
     }
   }
 

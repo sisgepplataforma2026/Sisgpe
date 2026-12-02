@@ -202,6 +202,8 @@ function voucherIrmaosProntosParaEnvio(protocolo, tokenSessao) {
     var protos = sh.getRange(2, iP + 1, sh.getLastRow() - 1, 1).getValues()
       .map(function (r) { return String(r[0] || "").trim(); })
       .filter(function (p, i, a) { return p && p !== String(protocolo).trim() && a.indexOf(p) === i; });
+    var cpfDe = voucherIrmaosCpfs_(ss);   // 02/12/2026: só confere os do MESMO titular
+    protos = protos.filter(function (p) { return !cpfDe[p] || cpfDe[p] === d.cpf; });
     var irmaos = [];
     protos.forEach(function (p) {
       var x = voucherDadosEnvio_(p);
@@ -216,6 +218,16 @@ function voucherIrmaosProntosParaEnvio(protocolo, tokenSessao) {
     Logger.log("voucherIrmaosProntosParaEnvio: " + e.message);
     return { ok: false, mensagem: e.message, irmaos: [] };
   }
+}
+
+/** CPF do titular de cada protocolo (1 leitura; apoio de voucherIrmaosProntosParaEnvio). */
+function voucherIrmaosCpfs_(ss) {
+  var sh = ss.getSheetByName(VOUCHER_ABA_SOLICITACOES), m = {};
+  if (!sh || sh.getLastRow() < 2) return m;
+  var v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues(), c = v[0].map(String);
+  var ip = c.indexOf("PROTOCOLO") > -1 ? c.indexOf("PROTOCOLO") : c.indexOf("NUMERO_PROTOCOLO"), ic = c.indexOf("CPF_SOLICITANTE");
+  if (ip > -1 && ic > -1) for (var i = 1; i < v.length; i++) m[String(v[i][ip]).trim()] = voucherCpf11_(v[i][ic]);
+  return m;
 }
 
 /** O corpo do e-mail único: uma tabela com cada beneficiário. Mesmo casco e mesma assinatura do e-mail individual. */

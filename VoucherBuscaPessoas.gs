@@ -1,6 +1,4 @@
-// VoucherBuscaPessoas.gs — busca por nome de quem já teve voucher (01/12/2026, desenho aprovado: docs/mock-busca-pessoas-voucher.png).
-// Lê Voucher_Solicitacoes (titular E beneficiário) e devolve TITULAR (não está em Associados) ou DEPENDENTE (com o titular). Só leitura; função nova — as buscas atuais não foram alteradas (REGRA Nº -3).
-
+// VoucherBuscaPessoas.gs — busca por nome de quem já teve voucher (01/12/2026). Só leitura; função nova (as buscas atuais não foram alteradas).
 function voucherBuscaPessoasCpf11_(v) {
   var d = String(v || "").replace(/\D/g, "");
   return d && d.length < 11 ? ("00" + d).slice(-11) : d;
