@@ -1,4 +1,4 @@
-/** Diagnóstico do salvamento do voucher (01/12/2026) — SOMENTE LEITURA. Rodar `diagnosticoSalvamentoVoucherSISGEP` no editor e abrir Execuções → Registro. Cronometra as leituras do salvamento; não grava, não envia, não imprime dado pessoal. Pode ser apagada. */
+/* Diagnóstico do salvamento do voucher (01/12/2026) — SOMENTE LEITURA. */
 function diagnosticoSalvamentoVoucherSISGEP() {
   var L = [], tz = "America/Sao_Paulo", ss = SpreadsheetApp.openById(PLANILHA_ID);
   L.push("═══ DIAGNÓSTICO DO SALVAMENTO DO VOUCHER — " + Utilities.formatDate(new Date(), tz, "dd/MM/yyyy HH:mm") + " ═══");

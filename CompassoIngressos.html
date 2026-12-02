@@ -298,6 +298,7 @@
     var pdf=l.pdfDrive?'<a class="ci-btn ci-ol" target="_blank" rel="noopener" href="'+esc(l.pdfDrive)+'">📎 PDF</a>'
       :(l.urlIngresso?'<a class="ci-btn ci-ol" target="_blank" rel="noopener" href="'+esc(l.urlIngresso)+'">🎟️ Ingresso</a>':'<span></span>');
     var itens='';
+    if(!l.enviado&&!bloqueado) itens+='<button class="ci-btn ci-ol" style="border-color:#86efac;color:#0f8a5f;background:#ecfdf5" data-ci="marcarEnv" data-arg="'+esc(l.codigo)+'">✔ Marcar como enviado</button>';
     if(l.pdfDrive&&l.urlIngresso) itens+='<a class="ci-btn ci-ol" target="_blank" rel="noopener" href="'+esc(l.urlIngresso)+'">🎟️ Abrir no TickOne</a>';
     if(ex&&ex.status==='PEDIDO') itens+='<button class="ci-btn ci-ol" data-ci="cancExcl" data-arg="'+esc(ex.pedido)+'">Cancelar pedido de exclusão</button>';
     else if(!ex||ex.status==='FALHOU') itens+='<button class="ci-btn ci-ol" style="border-color:#dc2626;color:#dc2626" data-ci="excl" data-arg="'+esc(l.codigo)+'">🗑 Excluir ingresso</button>';
@@ -337,6 +338,13 @@
     rodar('compassoIngressos_registrarEnvio',[cod],function(r){
       if(!r.ok){ aviso(r.mensagem,true); return; }
       var l=achar(cod); if(l) l.enviado=r.enviado; desenhar(); desenharPessoas(); estado();
+    });
+  }
+  function marcarManual(cod){
+    MENU=null;
+    rodar('compassoIngressos_marcarEnviado',[cod],function(r){
+      if(!r.ok){ aviso(r.mensagem,true); return; }
+      var l=achar(cod); if(l) l.enviado=r.enviado; desenhar(); desenharPessoas(); estado(); aviso('Marcado como enviado.');
     });
   }
   function abriuZap(cod,abriu,url){
@@ -561,7 +569,7 @@
   /* ══ eventos ══ */
   /* AÇÕES QUE FALAM COM O SERVIDOR: o botão trava no 1º toque, mostra "⏳ …" na hora e ignora toques repetidos
      (antes, tocar 2 ou 3 vezes parecia gerar 2 ou 3 pedidos). Destrava quando a resposta chega, certa ou errada. */
-  var OCUPADAS={emisPedir:'Pedindo…',exclPedir:'Pedindo…',conferir:'Pesquisando…',gerar:'Gerando…',zap:'Abrindo…',confirmar:'Registrando…',cancEmis:'Cancelando…',cancExcl:'Cancelando…',lerPlan:'Lendo…',lerZap:'Organizando…'};
+  var OCUPADAS={emisPedir:'Pedindo…',exclPedir:'Pedindo…',conferir:'Pesquisando…',gerar:'Gerando…',zap:'Abrindo…',marcarEnv:'Registrando…',confirmar:'Registrando…',cancEmis:'Cancelando…',cancExcl:'Cancelando…',lerPlan:'Lendo…',lerZap:'Organizando…'};
   document.getElementById('compassoIngressos').addEventListener('click',function(ev){
     var t=ev.target.closest('[data-ci]'); if(!t) return; var a=t.getAttribute('data-ci'), arg=t.getAttribute('data-arg');
     if(t.disabled) return;
@@ -583,7 +591,7 @@
     else if(a==='menu'){ MENU=(MENU===arg?null:arg); desenhar(); }
     else if(a==='excl') excl(arg); else if(a==='exclVoltar'){ EXCL=null; g('ciExcl').hidden=true; }
     else if(a==='exclPedir') exclPedir(); else if(a==='cancExcl') cancExcl(arg);
-    else if(a==='zap') zap(arg); else if(a==='confirmar') confirmar(arg);
+    else if(a==='zap') zap(arg); else if(a==='marcarEnv') marcarManual(arg); else if(a==='confirmar') confirmar(arg);
     else if(a==='abriuLink'){ setTimeout(function(){ delete WALINK[arg]; marcarEnviado(arg); },400); }
     else if(a==='addPessoa') addPessoa(); else if(a==='addApos') addPessoa(Number(arg)); else if(a==='delPessoa') tirarPessoa(Number(arg));
     else if(a==='togPlan'){ var bx=g('ciBoxPlan'); bx.hidden=!bx.hidden; }

@@ -1,6 +1,5 @@
 // VoucherBuscaPessoas.gs — busca por nome de quem já teve voucher (01/12/2026, desenho aprovado: docs/mock-busca-pessoas-voucher.png).
 // Lê Voucher_Solicitacoes (titular E beneficiário) e devolve TITULAR (não está em Associados) ou DEPENDENTE (com o titular). Só leitura; função nova — as buscas atuais não foram alteradas (REGRA Nº -3).
-// A filiação continua conferida: escolher alguém aqui não libera nada.
 
 function voucherBuscaPessoasCpf11_(v) {
   var d = String(v || "").replace(/\D/g, "");
@@ -59,7 +58,6 @@ function voucherBuscarPessoasHistorico(termo, tokenSessao) {
     }
     if (!ordem.length) return { ok: true, itens: [] };
 
-    /* Quem já está na base de Associados aparece na busca de sempre: aqui só entra como titular se NÃO estiver lá. */
     var noAssoc = {};
     var sa = ss.getSheetByName("Associados");
     if (sa && sa.getLastRow() > 1) {

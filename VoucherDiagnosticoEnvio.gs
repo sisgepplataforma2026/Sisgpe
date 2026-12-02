@@ -69,7 +69,6 @@ function diagnosticoEnvioVoucherSISGEP() {
     }
   } catch (e5) { L.push("4. Histórico: ERRO " + e5.message); }
 
-  L.push("5. Leitura: (a) se o leitor não responde, é ele; (b) se há fila sem gatilho, o gatilho morreu; (c) se a cota não cabe, espera amanhã 08h; (d) se o histórico tem EMAIL_SAIU mas não há o e-mail em nenhuma caixa,");
-  L.push("   o problema é depois do envio (leitor/Gmail); (e) se não há NENHUM registro e a tela disse 'enviado', o registro não foi gravado — me mande este Registro inteiro.");
+  L.push("5. Leitura: leitor fora → falha o envio pela Secretaria; fila sem gatilho → nada sai; cota → espera amanhã 08h; EMAIL_SAIU sem e-mail em caixa → problema após o envio.");
   Logger.log(L.join("\n"));
 }

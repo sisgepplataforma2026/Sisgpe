@@ -1,7 +1,4 @@
 // VoucherInstituicaoBusca.gs — busca da "instituição de ensino" (onde o beneficiário ESTUDA), 01/12/2026, desenho aprovado pelo usuário.
-// Junta GRUPO (mesma raiz de CNPJ da escola do titular, CNPJ diferente), CADASTRO (Escolas) e MEMORIA (já usadas), cada item com a origem à vista. Nada é preenchido sozinho.
-// O certificado continua mostrando a escola do titular ("deixa como está"). Função nova: voucherInstituicoesSugerir e voucherBuscarEscola não foram alteradas.
-
 function voucherInstRaizCnpj_(cnpj) {
   var d = String(cnpj || "").replace(/\D/g, "");
   return d.length >= 14 ? d.slice(0, 8) : "";
@@ -20,11 +17,7 @@ function voucherInstEscolaResumo_(e) {
   };
 }
 
-/**
- * termo: o que a pessoa digitou. cnpjTrabalho: CNPJ da escola onde o TITULAR trabalha (pode vir
- * vazio — então não há destaque de grupo). Devolve { ok, temGrupo, itens: [...] }, cada item com
- * `fonte` = "GRUPO" | "CADASTRO" | "MEMORIA".
- */
+/* termo: o que a pessoa digitou. cnpjTrabalho: */
 function voucherInstituicaoBuscar(termo, cnpjTrabalho, tokenSessao) {
   exigirModulo_(tokenSessao, "beneficios", false);
   try {

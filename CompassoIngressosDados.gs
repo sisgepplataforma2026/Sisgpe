@@ -356,6 +356,22 @@ function compassoIngressos_registrarEnvio(codigo, tokenSessao) {
   }
 }
 
+/** "Marcar como enviado" (02/12/2026): só grava no SISGEP (canal "Manual"); não envia nada. */
+function compassoIngressos_marcarEnviado(codigo, tokenSessao) {
+  try {
+    var sessao = exigirModulo_(tokenSessao, "eventos", false), base = cingLerBase_();
+    var l = base && base.linhas.filter(function (x) { return x.codigo === String(codigo); })[0];
+    if (!l) return { ok: false, mensagem: "Ingresso não encontrado na base." };
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(15000)) return { ok: false, mensagem: "Outra pessoa está registrando agora. Tente de novo." };
+    try { if (!cingEnvios_()[l.codigo]) cingAbaEnvios_().appendRow([l.codigo, l.nome, cingFone_(l.tel), "Manual", new Date(), cingQuem_(sessao)]); } finally { lock.releaseLock(); }
+    var e = cingEnvios_()[l.codigo];
+    return { ok: true, enviado: { quando: e.quando, quem: e.quem, vezes: e.vezes } };
+  } catch (e) {
+    return { ok: false, mensagem: e.message };
+  }
+}
+
 /**
  * PESQUISAR ANTES DE SOLICITAR. Recebe a lista (planilha ou pessoa a pessoa) e,
  * para cada linha, diz se é NOVO, se JÁ TEM ingresso (com o código) ou se precisa

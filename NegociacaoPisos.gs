@@ -1,9 +1,4 @@
 // NegociacaoPisos.gs — Negociação Coletiva: Simulador de Novos Pisos Salariais (27–30/11/2026).
-// SIMULAÇÃO: não altera valor da CCT nem salário. Base: CCT 2026/2027, registro MTE ES000256/2026 (16/06/2026, MR030902/2026), cláusula TERCEIRA (numeração do MTE; no texto negociado de CCTCore.gs é a "04").
-// Os 35 enquadramentos vêm do PDF do instrumento registrado (t313 confere cada valor com tests/fixtures/cct-2026-2027-clausula-terceira.txt); o resumo de CCTCore.gs (31 linhas) NÃO é a fonte.
-// NegociacaoColetiva.gs (conferência de piso em uso) não foi tocada — REGRA Nº -3.
-// Cálculo (negpiso_calcular_): reajuste geral = (1+INPC)×(1+ganho real)−1; prioridade: ajuste da LINHA → do GRUPO → geral.
-
 var NEGPISO_CCT = {
   versao: "CCT 2026/2027 — SindEducação-ES x Sinepe-ES",
   registro: "ES000256/2026",
@@ -82,9 +77,7 @@ var NEGPISO_BASE = [
   { id: "Q.VI",  grupo: "Q", inciso: "VI",  funcao: "Berçarista / Educador técnico-administrativo de Creche", segmento: "Só educação infantil", jornada: "44 h/sem", valor: 1841.13, ancora: "1.841,13" }
 ];
 
-/* ==========================================================================
- * CÁLCULO — função pura (a tela tem uma cópia idêntica, provada igual pelo t313)
- * ========================================================================== */
+/* ========================================================================== CÁLCULO — função pura (a tela tem uma cópia idêntica, provada igual pelo t313) ====== */
 
 function negpiso_centavos_(v) { return Math.round((Number(v) + 1e-9) * 100); }
 function negpiso_reais_(c) { return Math.round(c) / 100; }
