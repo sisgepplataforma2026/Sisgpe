@@ -47,11 +47,7 @@ function voucherEscolaNomeNoCadastro_(cpf11) {
   return nome;
 }
 
-/* CACHE DE 10 MINUTOS DA COLUNA DE CPF — 01/12/2026, pedido do usuário ("guardar a lista de CPFs de Associados por 10 minutos, de modo que só o primeiro salvar do período pague os 1,4 s";
-   medido em produção: ler a coluna de CPF das ~8.000 linhas leva 1,4 s). A memória acima vale uma execução só; esta atravessa os salvamentos. Guarda, em CacheService, só a coluna de CPF
-   (11 dígitos, em pedaços de 1.500) e o endereço das colunas; a ESCOLA continua sendo lida da célula na hora. NÃO muda o resultado: (1) o CPF achado é CONFERIDO na célula antes de
-   servir — se a aba mudou de lugar (linha inserida, ordenação) o cache é descartado e a leitura é refeita; (2) CPF que não está na lista só refaz a leitura se o cache tem mais de 60 s
-   (quem entrou há instantes aparece em até 1 min); (3) qualquer falha cai no corpo ORIGINAL (voucherEscolaNomeNoCadastroLer_, intacto). */
+/* Cache de 10 min da coluna de CPF (01/12/2026, pedido do usuário): atravessa os salvamentos. O CPF achado é conferido na célula (aba mudou de lugar → refaz); ausente só relê com cache > 60 s; falha cai no corpo original. */
 var VOUCHER_ESC_CPFS_CACHE_S_ = 600;
 var VOUCHER_ESC_CPFS_PEDACO_ = 1500;
 function voucherEscolaCpfsMontar_(sh, cache) {

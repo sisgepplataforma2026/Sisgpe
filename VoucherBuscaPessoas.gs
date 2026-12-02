@@ -1,21 +1,6 @@
-// ============================================================================
-// ARQUIVO: VoucherBuscaPessoas.gs
-// BUSCA POR NOME DE QUEM JÁ TEVE VOUCHER — 01/12/2026 (desenho aprovado: docs/mock-busca-pessoas-voucher.png)
-//
-// PEDIDO DO USUÁRIO: "quando eu for fazer uma nova solicitação, quando digitar o nome da pessoa, ele automaticamente vai buscar nos cadastros
-// que foram realizados nas solicitações anteriores?" Hoje a busca por nome (voucherBuscarAssociado) olha só a base de Associados; quem já teve
-// voucher e não está lá (dependente, pessoa não sindicalizada) só aparecia pelo CPF completo do titular (voucherMemoriaAssociado).
-//
-// O QUE FAZ: lê Voucher_Solicitacoes (cada linha guarda titular E beneficiário) e devolve, para o texto digitado, pessoas das solicitações
-// anteriores — SOMENTE LEITURA, nada é gravado. Dois tipos de achado:
-//   TITULAR     o nome casa com o solicitante, e o CPF dele NÃO está na base de Associados (quem está lá já aparece na busca de sempre — sem duplicar);
-//   DEPENDENTE  o nome casa com o beneficiário (filho, enteado, cônjuge…) de um titular; entra mesmo se o titular é associado, porque o
-//               dependente não está na base de Associados.
-// Cada item traz o TITULAR (CPF, nome, contato, escola) — escolher na tela preenche o titular e o fluxo que já existe (voucherMemoriaAssociado)
-// oferece a família para renovar. A origem fica à vista na tela. A filiação continua conferida como sempre: escolher alguém aqui NÃO libera nada.
-//
-// Função NOVA. voucherBuscarAssociado, voucherMemoriaAssociado e as funções de salvar NÃO foram alteradas — REGRA Nº -3.
-// ============================================================================
+// VoucherBuscaPessoas.gs — busca por nome de quem já teve voucher (01/12/2026, desenho aprovado: docs/mock-busca-pessoas-voucher.png).
+// Lê Voucher_Solicitacoes (titular E beneficiário) e devolve TITULAR (não está em Associados) ou DEPENDENTE (com o titular). Só leitura; função nova — as buscas atuais não foram alteradas (REGRA Nº -3).
+// A filiação continua conferida: escolher alguém aqui não libera nada.
 
 function voucherBuscaPessoasCpf11_(v) {
   var d = String(v || "").replace(/\D/g, "");

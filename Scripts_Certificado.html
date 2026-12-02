@@ -230,8 +230,7 @@
 .cert-lote-res b { display: block; font-size: 24px; line-height: 1.1; }
 .cert-lote-aviso { border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #1565C0; color: #1e3a8a; }
 .cert-lote-aviso.alerta { background: #fef3c7; border-color: #fde68a; border-left-color: #d97706; color: #78350f; }
-/* JANELA DE ENVIO EM LOTE (02/12/2026): ela não estava na lista de janelas que recebem o estilo de cabeçalho/título/rodapé (só #certModalBox, #certEnvioBox, #certNovaBox, #certExcluirBox, #certLoteAprBox e #certEditBox),
-   então o título e o subtítulo saíam quase brancos sobre branco e a janela ocupava 980px. Regras novas só para #certLoteEnvBox, mais compactas — as regras acima não foram alteradas. */
+/* Janela de envio em lote (02/12/2026): id próprio + estilo de cabeçalho/rodapé que ela não recebia; compacta. Regras novas. */
 #certLoteEnvBox .cert-modal-head { padding: 12px 18px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
 #certLoteEnvBox .cert-modal-head-l { display: flex; align-items: center; gap: 10px; }
 #certLoteEnvBox .cert-modal-ico { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #0b3b75, #1565C0); display: flex; align-items: center; justify-content: center; font-size: 16px; }
@@ -450,6 +449,32 @@
 #secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-emi{grid-area:emi;text-align:right}
 #secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-emi::before{content:"Emitido";display:block;font-size:9px;font-weight:800;text-transform:uppercase;color:#94a3b8}
 #secCertificadoAdmin .cert-pf-l1{flex-wrap:wrap}#secCertificadoAdmin .cert-pf-l2{grid-template-columns:1fr 1fr}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-acao{grid-area:aca;margin-top:6px}
+#secCertificadoAdmin .cert-acao-prim{padding:11px 24px;font-size:13px}
+#secCertificadoAdmin .cert-tabela tbody tr.cert-irmao{border-left:4px solid #8b5cf6}}
+/* Tabela adaptativa (02/12/2026): reage à largura do contêiner — média: compacta, ação fixa à direita; estreita: cartões. Só regras novas. */
+#secCertificadoAdmin .cert-tabela-wrap{container-type:inline-size;container-name:certtab}
+@container certtab (max-width:1240px){
+#secCertificadoAdmin .cert-tabela th{padding:10px 8px;font-size:10px;letter-spacing:.05em}
+#secCertificadoAdmin .cert-tabela td{padding:8px 8px;font-size:12px}
+#secCertificadoAdmin .cert-escola-nome,#secCertificadoAdmin .cert-curso-sub{max-width:170px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#secCertificadoAdmin .cert-tabela td.c-acao{min-width:0;position:sticky;right:0;background:#fff;box-shadow:-8px 0 10px -8px rgba(0,31,77,.22)}
+#secCertificadoAdmin .cert-tabela thead th:last-child{position:sticky;right:0;z-index:1}
+#secCertificadoAdmin .cert-acoes{flex-wrap:wrap;justify-content:flex-end;max-width:150px;margin-left:auto}
+}
+@container certtab (max-width:900px){#secCertificadoAdmin .cert-tabela,#secCertificadoAdmin .cert-tabela thead,#secCertificadoAdmin .cert-tabela tbody{display:block;width:100%}
+#secCertificadoAdmin .cert-tabela thead tr:first-child{display:none}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot]{display:grid;grid-template-columns:28px 1fr auto;grid-template-areas:"chk sol sit" "ben ben ben" "esc esc esc" "niv niv emi" "per per emi" "aca aca aca";gap:4px 8px;background:#fff;border:1px solid #e8edf4;border-radius:14px;margin:10px 8px;padding:12px;box-shadow:0 2px 10px rgba(15,35,80,.07)}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td{display:block;border:0;padding:0;background:transparent !important;box-shadow:none !important}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td:nth-child(1){grid-area:chk}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-sol{grid-area:sol}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-sit{grid-area:sit;text-align:right}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-benef{grid-area:ben;min-width:0;margin-top:6px}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-escola{grid-area:esc}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-nivel{grid-area:niv}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-per{grid-area:per}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-emi{grid-area:emi;text-align:right}
+#secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-emi::before{content:"Emitido";display:block;font-size:9px;font-weight:800;text-transform:uppercase;color:#94a3b8}
 #secCertificadoAdmin .cert-tabela tbody tr[data-prot] td.c-acao{grid-area:aca;margin-top:6px}
 #secCertificadoAdmin .cert-acao-prim{padding:11px 24px;font-size:13px}
 #secCertificadoAdmin .cert-tabela tbody tr.cert-irmao{border-left:4px solid #8b5cf6}}
@@ -2189,8 +2214,7 @@ function loteEnviarPintar_(){
   if(!_loteEnv) return;
   var copia = g('certLoteEnvCopia').checked;
   var linhas = _loteEnv.linhas, E = cert_escHtml;
-  /* JANELA POR FAMÍLIA (01/12/2026, desenho aprovado: docs/mock-envio-lote-intuitivo.png): o titular aparece uma vez, com o e-mail de destino; os certificados ficam embaixo dele. A regra
-     de quem sai junto é a de sempre (mesmo titular + mesmo e-mail = um e-mail só); o que mudou foi só a apresentação. */
+  /* Janela por família (01/12/2026): mesma regra de quem sai junto (titular + e-mail); só muda a apresentação. */
   var fams = [], porGrupo = {}, falta = [];
   linhas.forEach(function(l, i){
     if(!l.podeEnviar || !l.grupo){ falta.push(i); return; }
@@ -4974,9 +4998,7 @@ function nvBuscarAssociado(){
     .voucherBuscarAssociado(termo, certToken());
 }
 
-/* BUSCA POR NOME DE QUEM JÁ TEVE VOUCHER (01/12/2026, desenho aprovado pelo usuário: docs/mock-busca-pessoas-voucher.png). Segunda lista, logo abaixo da de associados, com as pessoas das
-   solicitações anteriores que a base de Associados não tem (dependentes e não sindicalizados). Ao escolher, preenche o TITULAR (o fluxo de sempre oferece a família para renovar) com a origem
-   à vista; a filiação continua conferida como antes. Código novo: nvBuscarAssociado e voucherBuscarAssociado não foram alterados. Servidor: voucherBuscarPessoasHistorico. */
+/* Busca por nome de quem já teve voucher (01/12/2026): 2ª lista sob a de associados; escolher preenche o titular, filiação conferida como antes. Servidor: voucherBuscarPessoasHistorico. */
 var _nvHistSeq = 0, _nvHistTimer = null;
 function nvHistBuscar(){
   var inp = document.getElementById('certNvBusca'), lista = document.getElementById('certNvListaHist');
@@ -5023,7 +5045,7 @@ function nvHistBuscar(){
     .withFailureHandler(function(){ lista.classList.remove('ativo'); })
     .voucherBuscarPessoasHistorico(termo, certToken());
 }
-/* As duas listas ficam sobrepostas (posi\u00e7\u00e3o absoluta): esta desce o tamanho da de associados quando ela est\u00e1 aberta. */
+/* Desce a lista do histórico abaixo da de associados quando ela está aberta. */
 function nvHistPosicionar(){
   var h = document.getElementById('certNvListaHist'), a = document.getElementById('certNvListaAssoc');
   if(!h || !a) return;
@@ -5040,9 +5062,7 @@ function nvHistPosicionar(){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar();
 })();
 
-/* DATA DE NASCIMENTO NO LUGAR DA IDADE (01/12/2026, pedido e desenho aprovados pelo usuário: docs/mock-data-nascimento-alerta-voucher.png). A idade que a regra da convenção lê
-   (campo oculto certNvIdade) passa a ser CALCULADA pela data, na data do pedido (certNvDataPedido; hoje se vazio). Limite da convenção: 24 anos, recusa a partir de 25 (calcularRegraVoucher_,
-   inalterada); a pedido do usuário, ALERTA aos 23 (e 24): "perde o direito em dd/mm/aaaa" (data em que completa 25). A data é gravada em DATA_NASCIMENTO_BENEFICIARIO (o servidor já aceitava). */
+/* Data de nascimento no lugar da idade (01/12/2026): a idade da regra (campo oculto) é calculada na data do pedido; alerta aos 23 e 24, recusa a partir de 25 (regra da convenção, inalterada). */
 function nvNascPartes_(iso){
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'')); if(!m) return null;
   return { a:Number(m[1]), m:Number(m[2]), d:Number(m[3]) };

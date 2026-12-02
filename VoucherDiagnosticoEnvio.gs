@@ -1,14 +1,8 @@
 /**
- * DIAGNÓSTICO DO ENVIO DE VOUCHER — "por que os certificados não saem (nem na Secretaria, nem no Financeiro)". SOMENTE LEITURA (01/12/2026).
- *
- * O usuário: os vouchers foram programados para sair pela Secretaria, mas não aparecem nos Itens enviados de nenhuma das duas contas. A produção não é legível daqui.
- *
- * COMO USAR: no editor do Apps Script de PRODUÇÃO, executar `diagnosticoEnvioVoucherSISGEP` e abrir Execuções → Registro.
- *
- * LÊ: ambiente, se o leitor da Secretaria está ligado e se ele RESPONDE (uma consulta de leitura, a mesma das marcações — não envia nada), cota de e-mail, a fila do envio
- * programado (só quantidades) e o Voucher_Historico dos últimos dias (ações EMAIL_*, ENVIO_*). NÃO GRAVA, NÃO ENVIA, NÃO CRIA nada, e não imprime endereço de e-mail
- * (só o domínio) nem nome. Não devolve nada: quem chamar de fora não recebe conteúdo. Pode ser apagada a qualquer momento.
+ * Diagnóstico do envio de voucher (01/12/2026) — SOMENTE LEITURA. Rodar `diagnosticoEnvioVoucherSISGEP` no editor e abrir Execuções → Registro.
+ * Mostra ambiente, leitor da Secretaria, cota, fila do lote e o Voucher_Historico. Não grava, não envia, não imprime e-mail (só o domínio). Pode ser apagada a qualquer momento.
  */
+
 function diagnosticoEnvioVoucherSISGEP() {
   var L = [], tz = "America/Sao_Paulo", DIAS = 7;
   function mascara(t) { return String(t || "").replace(/[A-Za-z0-9._%+\-]+@([A-Za-z0-9.\-]+)/g, "***@$1"); }
