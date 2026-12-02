@@ -181,3 +181,38 @@ Outros achados da leitura:
 ### O que continua com um só método (não confirmado)
 
 Acesso direto a planilha (102 `.gs`), contratos de retorno, integrações, 24 `.gs` com PDF, formatos de data, comparação de validadores de CPF, módulos sem teste (Oftalmologia, Visitas).
+
+
+## Revisão 3 — camadas de Dados e de Serviços (02/12/2026)
+
+Método: cada métrica tem definição, instrumento (AST com acorn, em `instrumentos/`), **validação por leitura de amostra** e só então resultado. Os instrumentos foram conferidos contra uma contagem independente por tokens do código (sem comentários): `getSheetByName` 365 = 365, `sendEmail` 54 = 54, `setProperty` 60 = 60, `formatDate` 232 = 232, `fetch` 30 = 30; `openById` 294 de 301 (7 estão fora de função).
+
+### Números anteriores corrigidos por esta rodada
+
+| Antes | Agora (instrumento validado) |
+|---|---|
+| 102 `.gs` com acesso direto a planilha | **98 de 174 arquivos; 350 de 2.521 funções (14%)** |
+| `PLANILHA_ID` 299 usos (apresentado como problema) | 249 de 308 pontos de abertura passam por **um único caminho** (`PLANILHA_ID` resolvido por ambiente): é um ponto de troca, não dispersão. O limite comercial é ser um singleton (uma organização). |
+| e-mail: 43 + 17 + 3 | **54 chamadas `sendEmail` no código real** (o resto eram menções em comentário): 52 funções enviam direto e 17 chamam o gateway `enviarEmailSISGEP_` |
+| 24 `.gs` gerando PDF | **15 funções em 12 arquivos** (14 chamadas `getAs`, todas PDF). Há 2 construtores compartilhados (`gerarPDFUniversal_`, 3 chamadores de Ofícios/Financeiro; `oficios_converterHtmlParaPdf_`, Ofícios/Parque do China) |
+| "teste da política HML nunca roda" (afirmei por engano numa conferência) | roda no CI, no workflow `validate-documentos-hml.yml`; **não** roda no `npm test` (nome fora do filtro `t\d+`) |
+
+### Dados
+
+- **Posse das abas:** 86 abas resolvidas (91% das 365 referências; o resto é parâmetro/dinâmico). **77 são tocadas por um só módulo**, 5 por dois, 4 por três ou mais (`Escolas`, `Associados`, `Controle`, `CONFIG`). Predomina leitura entre módulos.
+- **Escritas entre módulos verificadas por leitura:** `Reservaparquechina.gs:1555` (`pcAtualizarRegistroOficioAutorizacao_`) grava na aba `Controle`, o registro de ofícios; `Sindicalizacaoadmin.gs:872` (`prepararAbaAssociadosParaSindicalizacao`) **acrescenta colunas** na aba `Associados`, que é compartilhada. O critério automático "escrita quase certa" acertou 2 de 3 (`prepararFilaTaxaAssistencial` só lê `Escolas`).
+- **Mapa central de nomes de aba** (`getNomeAba`) cobre **6** das 86 abas; as demais vêm de constantes `ABA_*` ou literais.
+- **Três maneiras de escolher o ambiente da planilha:** `getPlanilhaId()` (central), resolução própria em `AgendOftalm.gs:26` (`getPlanilhaOftalmoId_`) e **planilha de Contatos com ID único para os dois ambientes** (`getPlanilhasConfig_().CONTATOS`, sem variante de homologação; `AmbienteRecursos.gs` não a cobre). O que há na planilha de Contatos e se a homologação a escreve: não verificado.
+- **Planilha dona dos associados:** Sindicalização usa `planilhaSisgep_()` (a mesma planilha principal). Fonte única confirmada por leitura; a duplicidade de cadastros na base continua não validável.
+
+### Serviços
+
+- **Contrato front/back:** 546 chamadas do front; 323 analisáveis (servidor devolve objeto literal e o handler lê o resultado). 221 são `ok`/`ok`, 27 `sucesso`/`sucesso`, 16 `ok+erro`, 14 `erro`/`erro`: consistentes. O instrumento acusou 6 desencontros: **5 eram falso positivo** (Visitas usa o auxiliar `vadOk`, que aceita `sucesso` e `ok`) e **1 é defeito real**: `FichasSindicaisAdmin.html:1061` só reage a `r.ok === false`, mas `reenviarOficio` falha com `{erro:true, mensagem}` (13 caminhos); **a falha de reenvio aparece como "Ofício reenviado"**. A tela principal de Ofícios (`OficiosScripts.html:4021`) trata certo (`!r.erro`). Verificado por leitura dos dois lados; o comportamento no navegador não foi executado, e os testes (t134, t144) conferem que a tela chama a função (por regex no fonte) mas não exercitam o tratamento da falha.
+- **E-mail em homologação:** a política de bloqueio existe **só em `EmailOficios.gs`** (decisão documentada em `docs/HML_DOCUMENTOS_EMAIL_TESTE.md`) e o teste dela confere **texto do fonte**, não comportamento. Dos 52 envios diretos, **38 não têm teste de ambiente na cadeia de chamadas** (Financeiro 10, Voucher/Benefícios 8, Parque do China 7, Recibos 5, outros 8). Os 3 que li mandam para endereço vindo de payload ou de planilha. Se a planilha de homologação tem endereços reais: não verificado.
+- **Trilha de auditoria:** 208 funções públicas gravam direto (planilha, Drive ou e-mail); **59 (28%) chegam a um sumidouro de auditoria, 149 não, e 79 dessas são chamadas por tela**. Instrumento validado em ambos os sentidos: pegou `incAvancar` e `cadastrarEscola` (auditam, via `auditar_`) e `acessoDefinirModulos` registra só em `Logger.log` (log de execução, sem trilha durável). A lista de 19 sumidouros tem 2 itens duvidosos (`protegerLogSistema_`, `exportarAuditoriaLog`), então o 28% é levemente otimista.
+- **Concorrência:** 97 funções gravam usando `getLastRow`; 60 sem trava; destas, só **6 derivam posição ou número da última linha** (`salvarColaboradorRH`, `salvarEventoAgenda`, `salvarRubricaRH`, `alternarRubricaRH`, `alternarRubricaFixaColaboradorRH`, `verbAlternarDiretor`). Verificadas 2: `salvarColaboradorRH` calcula `novaLinha = getLastRow() + 1` sem trava (risco de sobrescrita em salvamento simultâneo); `salvarEventoAgenda` usa `appendRow` (falso positivo). Efeito real não testado.
+- **Configuração obrigatória à mão:** 25 propriedades do script são lidas e nunca escritas pelo código, entre elas `SISGEP_AMBIENTE`, `PLANILHA_ID`, `ANTHROPIC_API_KEY`, `DATAJUD_API_KEY`, `FIREBASE_WEB_CONFIG`, `EMAIL_SECRETARIA_SINDICALIZACAO` e 12 de `COMPASSO_*`; mais 42 leituras com chave dinâmica. Se existe documento que as liste: não verificado.
+
+### Ainda sem validar (um método só, ou não medido)
+
+Padronização de data/competência por valor armazenado, validadores de CPF e CNPJ (comparação de corpo), duplicidade de cadastros, cabeçalho/rodapé dos documentos gerados, e se os módulos de Eventos acessam planilha por fora do repositório.
