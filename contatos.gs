@@ -25,10 +25,9 @@ const CABECALHO_CONTATOS_SISGEP = [
  * HELPERS
  * ================================================================ */
 
-/* Privadas (sufixo _) desde 02/12/2026: modulo sem uso e sem tela, e as funcoes
-   publicas nao checavam sessao. Nao ha planilha de contatos de homologacao. */
+/* Funcoes privadas (_) desde 02/12/2026: modulo sem uso e sem tela. */
 function getPlanilhaContatosId_() {
-  if (getAmbienteAtual() === "homologacao") throw new Error("Contatos: bloqueado em homologacao (nao ha planilha de contatos de homologacao).");
+  if (getAmbienteAtual() === "homologacao") throw new Error("Contatos: bloqueado em homologacao.");
   return getPlanilhasConfig_().CONTATOS;
 }
 

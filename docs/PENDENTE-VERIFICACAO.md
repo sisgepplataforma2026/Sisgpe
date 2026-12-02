@@ -179,7 +179,7 @@ fora). Também abertos: o gatilho de `verificarEEnviarLembretesGuias` aponta par
 função que não existe; 31 de 43 envios de e-mail diretos sem teste de ambiente
 (só os Ofícios têm política de homologação); 27% das funções que gravam chegam a
 uma trilha de auditoria; `SistemaConfig.gs` com texto corrompido (mojibake).
-**Risco de tamanho:** a folga sob o limite do `clasp push` é de 294 bytes (era
+**Risco de tamanho:** a folga sob o limite do `clasp push` é de 428 bytes (era
 418). `.claspignore` não exclui `docs/**`: os 6 `docs/mock-*.html` (66 KB) só
 ficam fora se a negação `!*.html` não valer em subpasta — **não confirmado**.
 **Para decidir (usuário):** liberar espaço, por exemplo `ComprovantesNF.html`
@@ -215,8 +215,9 @@ emulador:
   (`FichasSindicaisAdmin.html` só olhava `ok===false`; o servidor devolve
   `{erro:true}`). **t149.**
 
-Custo em tamanho: **+124 bytes** líquidos (folga 418→294); tirar os IDs escritos
-no código compensou parte do que a proteção custa.
+Custo em tamanho: **−10 bytes** líquidos (o projeto fica 10 bytes MENOR que o
+que está no ar; folga 418→428): tirar os IDs escritos no código compensou o que
+a proteção custa, então o PR não pode causar recusa do `clasp push` por tamanho.
 
 **NÃO TESTADO (REGRA Nº -1):** tudo roda no emulador/jsdom; não prova o Apps
 Script no ar nem a publicação real do app (restrito ao dono ou aberto).

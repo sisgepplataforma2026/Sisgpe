@@ -84,7 +84,7 @@ Matriz de padronização por módulo; posse das abas e escritas entre módulos; 
 
 ## 10. Correções aplicadas na homologação (`07a171f` + estas mudanças)
 
-Cada uma com teste que **falha na base original e passa depois** (t149 a t153). Folga de tamanho: 418 → **294 bytes** (+124 bytes líquidos; remover os IDs escritos no código compensou parte do custo). A suíte inteira da homologação com as correções, **antes** da reversão do Recibo abaixo, foi verde (333 arquivos, 10.845 asserções).
+Cada uma com teste que **falha na base original e passa depois** (t149 a t153). Folga de tamanho: 418 → **428 bytes** (**−10 bytes** líquidos: o projeto fica menor que o que está no ar; remover os IDs escritos no código compensou o custo da proteção). A suíte inteira da homologação com as correções, **antes** da reversão do Recibo abaixo, foi verde (333 arquivos, 10.845 asserções).
 
 | Achado | Correção |
 |---|---|
