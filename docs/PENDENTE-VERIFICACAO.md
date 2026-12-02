@@ -160,6 +160,64 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 137. 🔴 AUDITORIA DE PADRONIZAÇÃO — O QUE FICOU ABERTO (02/12/2026)
+
+Relatório em `docs/AUDITORIA-PADRONIZACAO/producao-sisgep-9a668d3/README.md`
+(base `producao/sisgep`, hoje idêntica à homologação). Provado por execução,
+**não corrigido**: `gerarDiagnosticoSISGEP` era o pior e foi corrigido (item
+136); restam públicas e sem guarda, **lidas, não executadas até o fim**:
+`copiarUsuariosParaHomologacao` (copia a tabela de usuários de produção para
+outra planilha), `gerarMatriculasEmLote`, `gerarPDFFichaSindicalizacao`,
+`registrarOuAtualizarCadastroVoucher`, `importarHistoricoParqueChina`; e os
+diagnósticos `pingSISGEP`, `diagnosticoLatenciaSISGEP`,
+`diagnosticoCaminhosSISGEP`, `diagnosticoFilaOficiosSISGEP` (devolvem estado
+interno sem credencial). O teste de exposição do projeto não vê as que falham no
+emulador (foi assim que `gerarPDFRecibo` e `gerarDiagnosticoSISGEP` ficaram de
+fora). Também abertos: o gatilho de `verificarEEnviarLembretesGuias` aponta para
+função que não existe; 31 de 43 envios de e-mail diretos sem teste de ambiente
+(só os Ofícios têm política de homologação); 27% das funções que gravam chegam a
+uma trilha de auditoria; `SistemaConfig.gs` com texto corrompido (mojibake).
+**Risco de tamanho:** a folga sob o limite do `clasp push` é de 289 bytes (era
+418). `.claspignore` não exclui `docs/**`: os 6 `docs/mock-*.html` (66 KB) só
+ficam fora se a negação `!*.html` não valer em subpasta — **não confirmado**.
+**Para decidir (usuário):** liberar espaço, por exemplo `ComprovantesNF.html`
+(72 KB, cópia declarada de `Comprovantes.gs`; exige os 5 passos da REGRA Nº 1).
+
+### 136. 🔴 AUDITORIA DE PADRONIZAÇÃO — CORREÇÕES (02/12/2026)
+
+Cinco defeitos, cada um com teste que **falha na base original e passa depois**.
+Provados por execução como visitante anônimo, no emulador:
+
+- `gerarDiagnosticoSISGEP` devolvia o retrato do sistema **com o token de sessão
+  de usuário comum** (`SESSAO_SISGEP_<token>`). Agora exige administrador (ou o
+  dono no editor) e oculta propriedade com token no nome. **t151.**
+- `gerarNumeroReciboSeguro` e `gerarPDFRecibo` (públicas) **queimavam número
+  oficial de recibo** (SEQ_RECIBO 41→42). Viraram privadas; seus chamadores já
+  exigem sessão. **t154.**
+- 4 arquivos abriam a planilha de **produção** mesmo em homologação
+  (`CentralEmailIA.gs`, `Reservaparquechina.gs`, `DiagnosticoSISGEP.gs`,
+  `Teste.gs`): passam a usar `planilhaSisgep_()`. O ID de produção só pode
+  morar em `SistemaConfig.gs`, e o t150 vigia o repositório. **t150.**
+- `contatos.gs` (módulo sem uso e sem tela, confirmado pelo usuário): 12 funções
+  públicas sem guarda (uma chamada anônima **gravou** contato). Viraram
+  privadas, nada apagado; em homologação a planilha de contatos (que é a de
+  produção) fica bloqueada. **t152, t153.**
+- Tela das Fichas dizia "Ofício reenviado" quando o reenvio falhava
+  (`FichasSindicaisAdmin.html` só olhava `ok===false`; o servidor devolve
+  `{erro:true}`). **t149.**
+
+Custo em tamanho: **+129 bytes** líquidos (folga 418→289); tirar os IDs escritos
+no código compensou parte do que a proteção custa.
+
+**NÃO TESTADO (REGRA Nº -1):** tudo roda no emulador/jsdom; não prova o Apps
+Script no ar nem a publicação real do app (restrito ao dono ou aberto).
+**Conferir no ar, na homologação:** (1) sem login, no console:
+`google.script.run.gerarDiagnosticoSISGEP()` deve dar erro de sessão; como dono,
+no editor, deve funcionar e não listar `SESSAO_SISGEP_*`; (2) emitir um recibo
+normal: a numeração segue de um em um; (3) Fichas: reenviar um ofício sem
+registro/PDF mostra erro vermelho, e um normal mostra o verde; (4) nada em
+Contatos, que não tem tela.
+
 ### 135. 🔴 AUDITORIA "TODA FUNÇÃO CHAMADA EXISTE?" — O QUE ELA CORRIGIU (10/11/2026)
 
 t250 (estático, na suíte). Corrigido e testado no emulador/jsdom:
