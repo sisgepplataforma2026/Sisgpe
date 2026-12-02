@@ -52,14 +52,5 @@ b.passo("3. A função da escola no cadastro devolve o mesmo que o corpo origina
 b.igual(g.voucherEscolaNomeNoCadastro_("52998224725"), g.voucherEscolaNomeNoCadastroLer_("52998224725"), "com memória ou sem, a resposta é a mesma");
 b.igual(g.voucherEscolaNomeNoCadastro_("00000000191"), "", "CPF que não está no cadastro: vazio (e a ausência também fica guardada)");
 
-b.passo("4. O diagnóstico novo: só leitura, sem dado pessoal, sem devolver conteúdo");
-const antes = ss.getSheetByName("Voucher_Solicitacoes").getLastRow(), abasAntes = ss.getSheets().length;
-const logs = []; const logOrig = g.Logger.log; g.Logger.log = function (t) { logs.push(String(t)); };
-const ret = g.diagnosticoSalvamentoVoucherSISGEP();
-g.Logger.log = logOrig;
-const texto = logs.join("\n");
-b.ok(ret === undefined, "não devolve nada a quem chama (o resultado só vai para o Registro)");
-b.ok(ss.getSheetByName("Voucher_Solicitacoes").getLastRow() === antes && ss.getSheets().length === abasAntes, "não gravou linha nem criou aba");
-b.ok(/Voucher_Solicitacoes: \d+ × \d+/.test(texto) && /Associados: \d+ × \d+/.test(texto) && /INTEIRA/.test(texto), "mede o tamanho das abas e a leitura inteira da aba de solicitações", texto.slice(0, 200));
-b.ok(!/PAI UM|PAI DOIS|52998224725|11144477735|@/.test(texto), "não imprime nome, CPF nem e-mail");
+/* O diagnóstico do salvamento (diagnosticoSalvamentoVoucherSISGEP) foi retirado em 02/12/2026, a pedido do usuário, depois de cumprir o papel; o passo que o testava saiu junto. */
 b.resumo(); process.exit(process.exitCode || 0);
