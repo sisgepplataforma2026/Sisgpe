@@ -13,7 +13,7 @@ comportamento, o veredito é "não validado".
 | Controle | Total | Examinado | Testado |
 |---|---|---|---|
 | Arquivos (`.gs` 174 + `.html` 97) | 271 | 271 (100% estático) | 271 carregados pela suíte (`.gs`); `.html` só têm sintaxe/estrutura validada (t46) |
-| Módulos (agrupamento por prefixo, ver CSV) | 17 | 17 | 17 com ao menos 1 teste citando |
+| Módulos (agrupamento por prefixo, ver CSV) | 17 | 17 | 15 com ao menos 1 função citada em teste; **Oftalmologia e Visitas: 0** |
 | Submódulos | não medido de forma confiável (depende de decisão de arquitetura, não de arquivo) | — | — |
 | Funções globais | 2.521 (975 públicas, 1.546 privadas) | 2.521 (100% estático) | 632 (25%) com nome citado em teste — **citar não é executar** |
 | Componentes visuais | ~326 modais, 73 tabelas, 1.049 campos, 1.365 botões (contagem de marcação) | 100% por contagem | `t46` valida só estrutura; comportamento de UI = não testado |
@@ -65,10 +65,10 @@ Inventário completo: `inventario-arquivos.csv` (271 linhas) e `inventario-funco
 
 ## Achados de padronização
 
-- **Design System** existe (`OficiosStyles.html`), adoção parcial: 60/97 arquivos usam `var(--navy)`, mas há 447 cores hex distintas, navy `#001f4d` literal 311x, 3.196 `style=""`, 1.269 `!important`, breakpoints de 600 a 1280px. Pior caso: Parque do China (17,1 por 100 linhas).
-- **JavaScript do front**: ES5 uniforme (`var` 5.990, `let` 0, `const` 2), 1.089 `onclick` inline, 957 `innerHTML`, escape de HTML reescrito em 42 arquivos (3 nomes), 330 diálogos nativos (`alert` 176, `confirm` 111, `prompt` 43) contra a regra do CLAUDE.md. `google.script.run`: 588 chamadas, 543 com handler de falha.
+- **Design System** existe (`OficiosStyles.html`), adoção parcial: 60/97 arquivos usam `var(--navy)`, mas há 447 cores hex distintas, navy `#001f4d` literal 311x, 3.196 `style=""` (1.157 gerados dentro de strings JS, 2.039 na marcação), 1.269 `!important`, breakpoints de 600 a 1280px. Pior caso: Parque do China (17,1 por 100 linhas).
+- **JavaScript do front**: predominantemente `var` (5.990; `let` 0, `const` 2), mas com 304 template literals, então não é ES5 puro. 1.089 `onclick` inline, 957 `innerHTML`. Escape de HTML copiado em 42 arquivos (3 nomes), quase sempre como função local; colisão real só em 2 nomes na página principal (ver revisão). 330 diálogos nativos (`alert` 176, `confirm` 111, `prompt` 43) contra a regra do CLAUDE.md. `google.script.run`: 588 chamadas, 543 com handler de falha.
 - **Contrato de retorno** do back-end em 3 formatos: `{ok:` 1.815, `{sucesso:` 139, `{status:` 28; `throw` em 479 pontos.
-- **Dados**: 102 de 174 `.gs` acessam planilha direto; 302 `openById`; `PLANILHA_ID` 299 usos; 43 constantes `ABA_*`; só 2 módulos com *Repository*. 11 normalizadores e ~9 validadores de CPF. 6 formatos de data.
+- **Dados**: 102 de 174 `.gs` acessam planilha direto; 302 `openById`; `PLANILHA_ID` 299 usos; 43 constantes `ABA_*`; só 2 módulos com *Repository*. 7 normalizadores globais de CPF no `.gs`, todos com a mesma lógica (`replace(/\D/g,'')`; 4 grafias de corpo, mesmo resultado). Validadores não foram comparados. 6 formatos de data.
 - **Serviços**: e-mail por `MailApp` (43) + `GmailApp.sendEmail` (17) + rascunho (3), apesar de `EmailCore.gs`; PDF em 24 `.gs`, sem gerador único.
 - **Funções globais duplicadas por nome: 0.** Duplicação existe na lógica, não no nome.
 - **Estrutura**: 271 arquivos numa raiz plana; caixa inconsistente (`Aprovacaocadastro.html` x `AprovacaoCadastro.gs`); versões paralelas (`Eventos*V2.gs` x7, `ReciboDiversosNovo.html`); código de teste junto da produção (`Teste.gs`, `IA_TESTES.gs`, `Recibo_Testes.gs`, `TaxaNegocialSmokeTest.gs`, `DiagnosticoSISGEP.gs`).
@@ -114,3 +114,23 @@ Inventário completo: `inventario-arquivos.csv` (271 linhas) e `inventario-funco
 ## Fora do escopo desta etapa (continua aberto)
 
 Teste funcional integrado (instituição → guia → conciliação), duplicidade de cadastros na base real, confiabilidade das 18 automações, comparação de cabeçalho/rodapé dos documentos gerados, e confirmação dos candidatos da seção de abandonados.
+
+## Revisão da própria análise (02/12/2026)
+
+Cada achado crítico foi reconferido por mais de um método (regex, parser acorn sobre o AST, git/leitura direta). O que não se sustentou foi corrigido acima ou rebaixado aqui.
+
+| Afirmação anterior | Reconferência | Veredito |
+|---|---|---|
+| 2.521 funções globais, 975 públicas | regex e AST (acorn, 174/174 `.gs` parseados) coincidem; a medição do projeto também dá 975 | **confirmado por 3 métodos** |
+| Nenhuma função global duplicada por nome | AST: 0; var/const global colidindo com função: 0 | **confirmado** |
+| "Funções duplicadas no HTML" (156 nomes) | meu regex pegou funções locais de IIFE. Com AST e só o escopo global: 73 arquivos entram na página principal; **2 colisões reais** (`escapeHtml` em `Scripts_Recibos`/`Helpers`; `esc` em `CobrancaAdmin`/`CompassoInscricoes`), com corpo diferente: o último a carregar vence. | **rebaixado**: risco real, pequeno |
+| 282 funções públicas sem sinal de auth | meu regex contava `tokenSessao` como parâmetro. Pelo AST, com lista fixa de guardas e fecho transitivo: 313 sem guarda; medição do projeto: 204. Os três números dependem da definição de "guarda". | **sem número firme**: faixa 204-313, a lista de guardas precisa ser definida e revisada à mão |
+| C1 (ID de produção no código) | grep, AST e `git blame` confirmam as 4 linhas; severidade condicional | **confirmado, condicional** |
+| (novo) 4 constantes globais definidas em 2 arquivos | `Oficios.gs:16-22` e `SistemaConfig.gs:609-616` definem `PASTA_OFICIOS_ID`, `..._DESFILIACAO_ID`, `..._TAXA_NEGOCIAL_ID` e `LIMITE_ASSOCIADOS`. Os literais de `Oficios.gs` são iguais aos IDs de produção de `PASTAS`; quem vale depende da ordem de carga do Apps Script, que o repositório não fixa (sem `filePushOrder`). Em homologação, `Despesas.gs:831` e `Juridico.gs:165` usam `PASTA_OFICIOS_ID` como pasta-mãe e podem criar "Despesas"/"Juridico" dentro da pasta de produção. Nenhum teste cita `PASTA_OFICIOS_ID`. | **confirmado no código; efeito não testado; toca Ofícios (em uso)** |
+| 11 normalizadores de CPF | AST: 7 globais, lógica idêntica | **rebaixado**: duplicação, não divergência |
+| 3.196 estilos inline | 1.157 estão dentro de strings JS | **qualificado** |
+| ES5 uniforme | 304 template literals no HTML; `.gs` usa `let/const` 1.837x e `var` 10.723x | **corrigido** |
+| 17 módulos testados | Oftalmologia e Visitas: 0 funções citadas em teste | **corrigido** |
+| Matriz: Dados "Parcial" para Eventos e Financeiro | esse rótulo foi atribuído por mim, sem medida. Financeiro tem 114 acessos diretos a planilha | **retratado**: tratar ambos como "Não padronizado" na coluna Dados |
+
+Limites que continuam: 2 scripts HTML (`EventosIngressoTemplate`, `PortalAssociado`) não parseiam no acorn (provável scriptlet dentro do script; `t46` os aceita); o agrupamento por módulo é por prefixo de nome e "Núcleo/Infra/Config" é um balde grande; as notas da matriz usam limiares escolhidos por mim.
