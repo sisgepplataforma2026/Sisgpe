@@ -1,0 +1,116 @@
+# Auditoria de padronização, integração e consistência — SISGEP
+
+> **Descreve o repositório (branch `claude/busy-newton-ifxzlp`, 02/12/2026), não necessariamente o que está no ar.**
+> Etapa de diagnóstico: nenhum arquivo do sistema foi alterado.
+> Régua: o padrão global em 5 camadas definido pelo usuário — Design System → Apresentação → Aplicação → Serviços compartilhados → Dados.
+
+## Como ler a cobertura (item 18)
+
+Cobertura **total** em análise estática automatizada: **todo** arquivo e **toda** função global foi varrido por script
+(`gerar-inventario.js`, reexecutável). Isso NÃO é leitura linha a linha: é medição por padrão. Onde o padrão não prova
+comportamento, o veredito é "não validado".
+
+| Controle | Total | Examinado | Testado |
+|---|---|---|---|
+| Arquivos (`.gs` 174 + `.html` 97) | 271 | 271 (100% estático) | 271 carregados pela suíte (`.gs`); `.html` só têm sintaxe/estrutura validada (t46) |
+| Módulos (agrupamento por prefixo, ver CSV) | 17 | 17 | 17 com ao menos 1 teste citando |
+| Submódulos | não medido de forma confiável (depende de decisão de arquitetura, não de arquivo) | — | — |
+| Funções globais | 2.521 (975 públicas, 1.546 privadas) | 2.521 (100% estático) | 632 (25%) com nome citado em teste — **citar não é executar** |
+| Componentes visuais | ~326 modais, 73 tabelas, 1.049 campos, 1.365 botões (contagem de marcação) | 100% por contagem | `t46` valida só estrutura; comportamento de UI = não testado |
+| Integrações (arquivos `.gs`) | DriveApp 38, LockService 53, PropertiesService 53, Firestore 22, UrlFetch 21, MailApp 22, GmailApp 14 | contagem | e-mail/Drive/UrlFetch só registrados no emulador |
+| Automações (gatilhos) | 18 handlers distintos em 16 arquivos | inventariadas; confiabilidade **não** auditada | sem teste em ambiente real |
+| Suíte de testes | 152 arquivos, 5.255 asserções, **0 falhas** (executada em 02/12/2026) | — | — |
+| `t46` integridade | 10 passaram, 0 falharam | — | — |
+| Fluxo integrado entre módulos (item 11) | — | — | **não testado** |
+
+Percentuais: estática **100%** · funcional por função **25%** (citação em teste) · integrado **0% medido**.
+Não se declara cobertura integral de comportamento.
+
+## Matriz de padronização por módulo (item 17)
+
+Critérios objetivos: **Seg.** = % das funções públicas com sinal de checagem de acesso (portais públicos de propósito, ex.: Voucher, Parque do China, Oftalmologia, baixam esse número); **CSS** = `style=""` + `!important` por 100 linhas de HTML; **Dados** = acesso direto a planilha (`getSheetByName`/`openById`) sem repositório; **Testes** = % das funções com nome citado em algum teste; **Doc.** = `.gs` com comentário de cabeçalho. Limites: ≥90/70 (Seg.), <1/<5 (CSS), ≥60/25 (Testes), ≥90/60 (Doc.). Linguagem, Integração e Reutilização: ver parecer (todos Apps Script/ES5; integração **não validada**).
+
+| Módulo | Arq .gs/.html | Linhas | Funções | Públicas | Seg. (públicas com sinal de auth) | CSS (inline+!important por 100 lin.) | JS (diálogo nativo + onclick) | Dados (acesso direto a planilha) | Testes (funções citadas em teste) | Doc. (.gs com cabeçalho) | Sem referência | Recomendação |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Financeiro | 24/20 | 27203 | 451 | 175 | Não padronizado (55%) | Parcial (3.1) | 221 | Parcial (114) | Não padronizado (9%) | Padronizado (100%) | 55 | Corrigir |
+| Ofícios | 14/5 | 18495 | 223 | 60 | Padronizado (93%) | Parcial (2.8) | 77 | Não padronizado (113) | Parcial (48%) | Padronizado (93%) | 26 | Corrigir |
+| Núcleo/Infra/Config | 18/10 | 16202 | 214 | 91 | Não padronizado (34%) | Parcial (3.2) | 180 | Não padronizado (42) | Não padronizado (23%) | Parcial (89%) | 37 | Refatorar |
+| Recibos | 5/6 | 12853 | 113 | 62 | Não padronizado (68%) | Parcial (2.8) | 40 | Não padronizado (80) | Não padronizado (4%) | Parcial (80%) | 24 | Refatorar |
+| Voucher/Benefícios | 17/3 | 12440 | 210 | 71 | Não padronizado (62%) | Padronizado (0.3) | 50 | Não padronizado (97) | Parcial (34%) | Padronizado (94%) | 19 | Corrigir |
+| Eventos/Compasso | 25/9 | 11610 | 245 | 97 | Padronizado (95%) | Padronizado (0.8) | 140 | Parcial (16) | Parcial (58%) | Padronizado (100%) | 34 | Manter |
+| IA/Sofia/Central e-mail | 11/4 | 9320 | 133 | 71 | Não padronizado (63%) | Parcial (3.6) | 121 | Não padronizado (21) | Não padronizado (11%) | Parcial (64%) | 12 | Refatorar |
+| Auditoria/Governança/LGPD/Relatórios | 14/15 | 8939 | 113 | 29 | Parcial (79%) | Parcial (2) | 16 | Não padronizado (15) | Parcial (47%) | Padronizado (100%) | 10 | Corrigir |
+| Escolas | 7/2 | 8652 | 149 | 53 | Parcial (89%) | Parcial (1.4) | 36 | Não padronizado (76) | Parcial (37%) | Padronizado (100%) | 5 | Corrigir |
+| Sindicalização/Fichas | 5/2 | 5833 | 95 | 33 | Não padronizado (39%) | Parcial (1.1) | 60 | Não padronizado (11) | Não padronizado (17%) | Padronizado (100%) | 11 | Refatorar |
+| Jurídico/Negociação/Assembleias | 5/3 | 5461 | 88 | 43 | Padronizado (93%) | Parcial (1.9) | 112 | Não padronizado (4) | Não padronizado (19%) | Padronizado (100%) | 2 | Corrigir |
+| Parque do China | 3/3 | 5322 | 148 | 50 | Parcial (88%) | Não padronizado (17.1) | 133 | Não padronizado (27) | Não padronizado (7%) | Padronizado (100%) | 14 | Refatorar |
+| RH/Patrimônio | 7/3 | 5178 | 114 | 44 | Padronizado (98%) | Parcial (1.4) | 75 | Não padronizado (19) | Não padronizado (2%) | Padronizado (100%) | 2 | Corrigir |
+| Oftalmologia | 1/3 | 4077 | 26 | 16 | Não padronizado (63%) | Parcial (4.3) | 47 | Não padronizado (8) | Não padronizado (0%) | Padronizado (100%) | 1 | Refatorar |
+| Associados/Portal | 6/3 | 3655 | 60 | 25 | Parcial (76%) | Parcial (1.4) | 46 | Não padronizado (19) | Não padronizado (20%) | Padronizado (100%) | 6 | Corrigir |
+| Visitas | 1/2 | 3596 | 61 | 27 | Parcial (89%) | Parcial (1.7) | 41 | Não padronizado (5) | Não padronizado (0%) | Padronizado (100%) | 7 | Corrigir |
+| Bingo | 11/4 | 2430 | 78 | 28 | Parcial (82%) | Padronizado (0.8) | 32 | Padronizado (0) | Parcial (45%) | Padronizado (100%) | 6 | Manter |
+
+Inventário completo: `inventario-arquivos.csv` (271 linhas) e `inventario-funcoes.csv` (2.521 linhas, com visibilidade, sinal de auth, referências e citação em teste).
+
+## Achados críticos (com evidência)
+
+| # | Achado | Evidência | Situação |
+|---|---|---|---|
+| C1 | **ID da planilha de PRODUÇÃO escrito direto em 4 arquivos**, fora do isolamento de ambiente (`AmbienteRecursos`/`SistemaConfig`). Em homologação, esses pontos abrem produção. | `CentralEmailIA.gs:1334`, `DiagnosticoSISGEP.gs:2`, `Reservaparquechina.gs:1965`, `Teste.gs:3,13` | Confirmado no código; efeito real **não testado** |
+| C2 | Falha aberta: sem a função `usuarioAutorizado`, a Central de E-mails libera todos. | `CentralEmailIA.gs:758-761` | Confirmado no código |
+| C3 | Falha aberta deliberada: coluna `MODULOS` vazia = acesso a TODOS os módulos. | `AcessoModulos.gs` (cabeçalho) | Documentado; risco aceito, a reavaliar antes de comercializar |
+| C4 | 282 funções públicas sem sinal de checagem de acesso (medição do projeto: 204 expostas, teto em `tests/e2e/exposicao-teto.json`). 181 coincidem; 101 só nesta medição, 23 só na do projeto. Triagem, não veredito. | `inventario-funcoes.csv` (auth = sem-sinal) | Revisar a diferença de critério antes de agir |
+| C5 | `ComprovantesNF.html` (1.611 linhas) é cópia do código de `Comprovantes.gs` num `.html`, não executa e ninguém o inclui (declarado no próprio cabeçalho). | `ComprovantesNF.html:1-6` | Candidato a remoção **não confirmado** (passos 1–5 da REGRA Nº 1 pendentes) |
+| C6 | Publicação: `appsscript.json` do repositório diz `access: MYSELF`; os portais públicos exigem acesso aberto. | `appsscript.json` | Real configuração **não validada** |
+
+## Achados de padronização
+
+- **Design System** existe (`OficiosStyles.html`), adoção parcial: 60/97 arquivos usam `var(--navy)`, mas há 447 cores hex distintas, navy `#001f4d` literal 311x, 3.196 `style=""`, 1.269 `!important`, breakpoints de 600 a 1280px. Pior caso: Parque do China (17,1 por 100 linhas).
+- **JavaScript do front**: ES5 uniforme (`var` 5.990, `let` 0, `const` 2), 1.089 `onclick` inline, 957 `innerHTML`, escape de HTML reescrito em 42 arquivos (3 nomes), 330 diálogos nativos (`alert` 176, `confirm` 111, `prompt` 43) contra a regra do CLAUDE.md. `google.script.run`: 588 chamadas, 543 com handler de falha.
+- **Contrato de retorno** do back-end em 3 formatos: `{ok:` 1.815, `{sucesso:` 139, `{status:` 28; `throw` em 479 pontos.
+- **Dados**: 102 de 174 `.gs` acessam planilha direto; 302 `openById`; `PLANILHA_ID` 299 usos; 43 constantes `ABA_*`; só 2 módulos com *Repository*. 11 normalizadores e ~9 validadores de CPF. 6 formatos de data.
+- **Serviços**: e-mail por `MailApp` (43) + `GmailApp.sendEmail` (17) + rascunho (3), apesar de `EmailCore.gs`; PDF em 24 `.gs`, sem gerador único.
+- **Funções globais duplicadas por nome: 0.** Duplicação existe na lógica, não no nome.
+- **Estrutura**: 271 arquivos numa raiz plana; caixa inconsistente (`Aprovacaocadastro.html` x `AprovacaoCadastro.gs`); versões paralelas (`Eventos*V2.gs` x7, `ReciboDiversosNovo.html`); código de teste junto da produção (`Teste.gs`, `IA_TESTES.gs`, `Recibo_Testes.gs`, `TaxaNegocialSmokeTest.gs`, `DiagnosticoSISGEP.gs`).
+- **Marca/organização fixas**: "SindEducação" 449x; `financeiro@`/`secretaria@sindeducacao.com` 111x — bloqueio de multi-organização.
+
+## Elementos ocultos, incompletos e abandonados (item 13) — nada recomendado para exclusão
+
+| Item | Evidência | Veredito |
+|---|---|---|
+| `.html` não carregados por nome: `BeneficiosAdmin`, `ComprovantesNF`, `Relatorios`, `Scripts_Dash` (93/97 carregados) | busca de `include()`/`createHtmlOutputFromFile`/`createTemplateFromFile` | **não confirmado** (passos 1–5 pendentes) |
+| `.gs` sem nenhuma função referenciada: `DiagnosticoSISGEP`, `IA_TESTES`, `Recibo_Testes`, `TaxaNegocialSmokeTest`, `Teste`, `VoucherValidacao` | `inventario-arquivos.csv` | `VoucherValidacao.gs` tem `validarVoucherPublico`, de nome público: **provável rota por URL/portal, não confirmado**; demais são diagnóstico/teste |
+| 271 funções sem referência por nome (21 diagnóstico, 21 setup/gatilho manual, 52 privadas, 177 outras; 198 públicas fora teste/diagnóstico) | `inventario-funcoes.csv` coluna `sem_referencia` | **não confirmado**: podem ser chamadas por URL, gatilho ou editor |
+| TODO/FIXME | contagem inflada ("TODOS") | não medido com confiabilidade |
+
+## Parecer final (item 19)
+
+1. **Padrão único?** Não. Há um núcleo bom (Eventos V2, Taxa Negocial) e módulos antigos fora dele.
+2. **HTML igual?** Não. 3. **CSS igual?** Não (68 arquivos com `<style>` próprio).
+4. **Arquitetura JS consistente?** Estilo sim; organização não.
+5. **Regras de negócio padronizadas?** Não (contratos de retorno, CPF, datas). 6. **Design System?** Sim, parcial. 7. **Biblioteca de componentes?** Parcial (`Helpers.html`, `.of-*`).
+8. **Funções duplicadas?** Por nome 0; por lógica sim. 9. **Abandonados?** Candidatos listados, nenhum confirmado.
+10. **Tecnologias incompatíveis?** Não: tudo Apps Script/HTML/JS (+ Firestore no Eventos).
+11. **Módulos compartilham informações?** Não validado (0% de teste integrado medido).
+12. **Segurança centralizada?** Parcial: 3+ mecanismos (`exigirModulo` 448 usos, `exigirSessao` 75, checagem por e-mail).
+13. **Dados uniformes?** Não. Duplicidade de cadastros: não validável sem a base.
+14. **Aceita novos módulos?** Sim se seguir o gabarito do Eventos V2; hoje por disciplina, não por estrutura.
+15. **Novo programador?** Com dificuldade (raiz plana, caixa inconsistente), amenizada por cabeçalhos e `docs/`.
+16–19, 22. Unificar tecnologia: não. Centralizar CSS e reorganizar HTML: sim. Refatorar JS: sim, gradual. Reconstruir: nada inteiro.
+20. **Separar front/back?** Não agora. 21. **Banco profissional?** Não urgente; primeiro camada Repository.
+23. **Reaproveitar:** `OficiosStyles.html`, `Helpers.html`, `EmailCore`, repositórios do Eventos V2 e Taxa Negocial, `AuditoriaCore`, suíte de testes.
+24. **Impacto comercial:** alto — planilha única, marca fixa, telas divergentes, segurança não uniforme.
+25. **Padrão oficial:** as 5 camadas do diagrama, cada uma só falando com a de baixo.
+
+## Plano progressivo
+
+1. **Segurança/isolamento**: C1 e C2 (um commit cada, com teste), triagem de C4, confirmar C6.
+2. **Serviços compartilhados**: contrato de retorno único para código novo; um CPF/data/e-mail/PDF.
+3. **Dados**: Repository + `PLANILHA_ID` por organização (Ofícios por último).
+4. **Design System**: hex → `var(--*)`, 3 breakpoints, `toast`/modal no lugar de diálogo nativo, `esc()` único. Uma tela por commit.
+5. **Estrutura**: pastas por módulo (checar clasp), aposentar `V2`/`Novo`, tirar testes da produção. Exclusões só pela REGRA Nº 1.
+6. **Manual de engenharia** depois dos passos 2 e 4.
+
+## Fora do escopo desta etapa (continua aberto)
+
+Teste funcional integrado (instituição → guia → conciliação), duplicidade de cadastros na base real, confiabilidade das 18 automações, comparação de cabeçalho/rodapé dos documentos gerados, e confirmação dos candidatos da seção de abandonados.
