@@ -118,41 +118,30 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
-### 78. 🟠 A TELA DA COMUNICAÇÃO NO AR NÃO É A DO REPOSITÓRIO · COMPARAR ANTES DE COLAR
+### 78. 🔴 O TRABALHO DE 02/12 FOI FEITO NA BRANCH ERRADA · A BASE CERTA É `producao/sisgep`
 
-02/12/2026. O usuário mandou um print do sistema no ar (Comunicação → Caixa de
-E-mails) e disse que a Central de Comunicação "hoje só está com e-mail". O print
-confirma que **não há tela de contatos nem de WhatsApp** no ar (o `contatos.gs`
-fica sem uso, item 77). Mas ele também mostra que a tela é **outra versão** da
-que está no repositório:
+02/12/2026. As correções dos itens 75 a 77 e a primeira auditoria partiram de `main`
+(setembro: 174 `.gs`, 152 testes). O sistema atual é `producao/sisgep` (224 `.gs`,
+328 testes), com a homologação em `integracao/sisgep-homologacao`. A tela da
+Caixa de E-mails que o usuário mostrou é `CaixaSecretariaUI.html`, que existe lá e
+não em `main`. A afirmação anterior deste item (de que a tela do ar não estava no
+repositório) estava **errada**: o clone era raso e só tinha duas branches.
 
-- no ar, o módulo tem **um** item (Caixa de E-mails); o `index.html` do
-  repositório tem **dois** (Painel do Dia e Caixa de E-mails);
-- no ar, os filtros são Situação (a tratar), Chegou, Semestre, Escola e "Só com
-  anexo", e o texto diz "secretaria@ e financeiro@ num lugar só, por tipo, com os
-  vouchers" e "Nada sai sem o seu clique". `CentralemailIA.html` do repositório
-  tem categoria, prioridade e lido/não lido, e nenhum desses textos aparece em
-  arquivo algum (nem no histórico de nenhuma branch deste clone).
+**Reconferido na `producao/sisgep`:** todos os defeitos dos itens 75 a 77
+continuam presentes, e foram provados por execução (token de sessão devolvido a
+visitante anônimo; número de recibo queimado). Ver
+`docs/AUDITORIA-PADRONIZACAO/producao-sisgep-9a668d3/README.md`.
 
-**Consequência:** o repositório está atrás do projeto no ar, no mínimo neste
-módulo. Este clone só tem `main` e a branch de trabalho; os workflows citam
-`integracao/sisgep-homologacao`, que não está aqui.
+**As correções aplicam sem conflito de código** sobre a `integracao`, e os testes
+t46 e t149 a t153 passam lá. **Mas não podem ir como estão:** o `t45` mostra que a
+produção tem **418 bytes** de folga sob o limite do `clasp push`, e as correções
+somam 7.331 bytes (quase tudo comentário e a proteção de Contatos).
 
-**Risco prático:** colar no Apps Script o `CentralEmailIA.gs` deste repositório
-pode **sobrescrever a versão mais nova**. A única mudança feita nele nesta
-frente é uma linha em `obterPlanilhaSISGEP_` (usa `planilhaSisgep_()` em vez do
-ID de produção escrito; item 76). Reaplicar **só essa linha** no arquivo do ar.
-Para os demais arquivos tocados (`FichasSindicaisAdmin.html`,
-`Reservaparquechina.gs`, `DiagnosticoSISGEP.gs`, `Teste.gs`, `contatos.gs`,
-`SistemaConfig.gs`), comparar com o do ar antes de substituir.
-
-**Para conferir (só você):** de qual branch sai o deploy, e se a versão da
-Comunicação no ar está nela. Se estiver numa branch que não chegou aqui, trazê-la
-antes de qualquer auditoria da Comunicação: o que auditei dela descreve o
-repositório, não o sistema no ar.
-
-**Não verificável pelo print:** o "Carregando…" do print é um instante; não dá
-para saber se a lista carregou.
+**Decisões do usuário pendentes:** (1) em qual branch entregar as correções;
+(2) como liberar espaço, por exemplo `ComprovantesNF.html` (72 KB, cópia morta
+declarada de `Comprovantes.gs`; exige a verificação de 5 passos da REGRA Nº 1);
+(3) enquanto isso, um remendo mínimo (só a guarda do `gerarDiagnosticoSISGEP`)
+cabe nos 418 bytes e fecha o vazamento de token.
 
 ### 77. 🔴 O DIAGNÓSTICO ENTREGAVA TOKEN DE SESSÃO SEM PEDIR NADA · E CONTATOS USAVA A PLANILHA REAL EM HOMOLOGAÇÃO
 

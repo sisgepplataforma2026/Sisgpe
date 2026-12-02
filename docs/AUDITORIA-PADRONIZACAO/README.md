@@ -1,3 +1,10 @@
+> ⚠️ **SUBSTITUÍDO em 02/12/2026.** Este relatório descreve a branch `main` (de setembro:
+> 174 `.gs`, 97 `.html`, 152 testes), que **não é o sistema atual**. O sistema atual é a branch
+> `producao/sisgep` (224 `.gs`, 109 `.html`, 328 testes). A auditoria válida está em
+> [`producao-sisgep-9a668d3/README.md`](producao-sisgep-9a668d3/README.md). Os números e achados
+> abaixo ficam só como histórico; vários continuam valendo, mas só o novo relatório os confirma
+> na base certa.
+
 # Auditoria de padronização, integração e consistência — SISGEP
 
 > **Descreve o repositório (branch `claude/busy-newton-ifxzlp`, 02/12/2026), não necessariamente o que está no ar.**
