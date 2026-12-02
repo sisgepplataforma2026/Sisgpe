@@ -170,13 +170,24 @@ if (!dentroDoTeto) {
    entrou com ~9.880.800. Este teste barra ANTES do push, com o motivo escrito. */
 b.passo("6. O projeto inteiro cabe no limite do Apps Script");
 const fs2 = require("fs");
-let totalProjeto = 0;
+let totalProjeto = 0, totalFonte = 0;
 fs2.readdirSync(RAIZ).filter(f => /\.(gs|html)$/.test(f) || f === "appsscript.json")
-  .forEach(f => { totalProjeto += fs2.statSync(path.join(RAIZ, f)).size; });
+  .forEach(f => { totalFonte += fs2.statSync(path.join(RAIZ, f)).size; });
+totalProjeto = totalFonte;
+/* 02/12/2026: desde 24/11 o deploy envia ao Apps Script o pacote ENXUTO (scripts/enxugar-para-deploy.js: sem comentário e sem indentação, árvore sintática idêntica), ~23% menor que o código-fonte.
+   O limite do Apps Script vale para o que é ENVIADO; medir o fonte barrava publicação sem motivo. Mede o enxuto; se a ferramenta não rodar aqui, cai no fonte (mais conservador). */
+let medidoEm = "fonte";
+try {
+  const cp = require("child_process"), os = require("os");
+  const saida = fs2.mkdtempSync(path.join(os.tmpdir(), "enxuto-"));
+  cp.execFileSync(process.execPath, [path.join(RAIZ, "scripts", "enxugar-para-deploy.js"), saida], { stdio: "ignore", timeout: 120000 });
+  let t = 0; fs2.readdirSync(saida).filter(f => /\.(gs|html)$/.test(f) || f === "appsscript.json").forEach(f => { t += fs2.statSync(path.join(saida, f)).size; });
+  if (t > 1000000) { totalProjeto = t; medidoEm = "enxuto"; }
+} catch (e) { /* sem a ferramenta: vale o fonte */ }
 const LIMITE_PROJETO = 9876000, ENTROU = 9874654;
 b.ok(totalProjeto <= LIMITE_PROJETO,
   "projeto dentro do limite do Apps Script",
-  totalProjeto.toLocaleString("pt-BR") + " bytes · aceito até ≥ " + ENTROU.toLocaleString("pt-BR") + " · folga: " + (LIMITE_PROJETO - totalProjeto).toLocaleString("pt-BR") + " bytes" +
+  totalProjeto.toLocaleString("pt-BR") + " bytes (" + medidoEm + "; fonte " + totalFonte.toLocaleString("pt-BR") + ") · aceito até ≥ " + ENTROU.toLocaleString("pt-BR") + " · folga: " + (LIMITE_PROJETO - totalProjeto).toLocaleString("pt-BR") + " bytes" +
   (totalProjeto <= LIMITE_PROJETO ? "" : "  — NÃO PUBLIQUE: o clasp push falha. Libere espaço (imagem embutida, arquivo legado, comentário) com o usuário"));
 
 b.naoTestavel("Onde fica o limite de entrega do HtmlService",
