@@ -84,14 +84,14 @@ Matriz de padronização por módulo; posse das abas e escritas entre módulos; 
 
 ## 10. Correções aplicadas na homologação (`07a171f` + estas mudanças)
 
-Cada uma com teste que **falha na base original e passa depois** (t149 a t154); suíte da homologação com as correções: **verde, 333 arquivos, 10.845 asserções**. Folga de tamanho: 418 → **289 bytes** (+129 bytes líquidos; remover os IDs escritos no código compensou parte do custo).
+Cada uma com teste que **falha na base original e passa depois** (t149 a t153). Folga de tamanho: 418 → **294 bytes** (+124 bytes líquidos; remover os IDs escritos no código compensou parte do custo). A suíte inteira da homologação com as correções, **antes** da reversão do Recibo abaixo, foi verde (333 arquivos, 10.845 asserções).
 
 | Achado | Correção |
 |---|---|
 | `gerarDiagnosticoSISGEP` devolvia token de sessão | exige administrador (ou o dono no editor); oculta propriedade com token no nome (t151) |
-| `gerarNumeroReciboSeguro` / `gerarPDFRecibo` queimavam número de recibo | viram privadas; os chamadores já exigem sessão (t154) |
+| `gerarNumeroReciboSeguro` / `gerarPDFRecibo` queimam número de recibo | **NÃO aplicada**: tornar privadas edita funções do Recibo que funcionam (REGRA Nº -3); foi feita e testada, e revertida. Aguarda o "sim" do usuário |
 | 4 arquivos abriam a planilha de produção em homologação | usam `planilhaSisgep_()`; t150 vigia o repositório |
 | `contatos.gs`: 12 públicas sem guarda, uma gravou contato | viram privadas; bloqueio em homologação (t152, t153) |
 | Fichas mostravam "reenviado" na falha | trata `erro` e resposta vazia (t149) |
 
-Não corrigido (lista no item 137 do `PENDENTE-VERIFICACAO.md`): as 5 funções públicas sem guarda lidas mas não executadas até o fim, os 4 diagnósticos expostos, o gatilho de lembretes quebrado, o e-mail sem política de homologação, a trilha de auditoria, o texto corrompido e o limite de tamanho.
+Não corrigido (Recibo acima, e a lista no item 137 do `PENDENTE-VERIFICACAO.md`): as 5 funções públicas sem guarda lidas mas não executadas até o fim, os 4 diagnósticos expostos, o gatilho de lembretes quebrado, o e-mail sem política de homologação, a trilha de auditoria, o texto corrompido e o limite de tamanho.

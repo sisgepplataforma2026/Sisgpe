@@ -165,7 +165,9 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 Relatório em `docs/AUDITORIA-PADRONIZACAO/producao-sisgep-9a668d3/README.md`
 (base `producao/sisgep`, hoje idêntica à homologação). Provado por execução,
 **não corrigido**: `gerarDiagnosticoSISGEP` era o pior e foi corrigido (item
-136); restam públicas e sem guarda, **lidas, não executadas até o fim**:
+136); restam públicas e sem guarda: `gerarNumeroReciboSeguro` e `gerarPDFRecibo`
+(provadas por execução; correção proposta no item 136, aguardando o "sim"); e,
+**lidas, não executadas até o fim**:
 `copiarUsuariosParaHomologacao` (copia a tabela de usuários de produção para
 outra planilha), `gerarMatriculasEmLote`, `gerarPDFFichaSindicalizacao`,
 `registrarOuAtualizarCadastroVoucher`, `importarHistoricoParqueChina`; e os
@@ -177,7 +179,7 @@ fora). Também abertos: o gatilho de `verificarEEnviarLembretesGuias` aponta par
 função que não existe; 31 de 43 envios de e-mail diretos sem teste de ambiente
 (só os Ofícios têm política de homologação); 27% das funções que gravam chegam a
 uma trilha de auditoria; `SistemaConfig.gs` com texto corrompido (mojibake).
-**Risco de tamanho:** a folga sob o limite do `clasp push` é de 289 bytes (era
+**Risco de tamanho:** a folga sob o limite do `clasp push` é de 294 bytes (era
 418). `.claspignore` não exclui `docs/**`: os 6 `docs/mock-*.html` (66 KB) só
 ficam fora se a negação `!*.html` não valer em subpasta — **não confirmado**.
 **Para decidir (usuário):** liberar espaço, por exemplo `ComprovantesNF.html`
@@ -185,15 +187,22 @@ ficam fora se a negação `!*.html` não valer em subpasta — **não confirmado
 
 ### 136. 🔴 AUDITORIA DE PADRONIZAÇÃO — CORREÇÕES (02/12/2026)
 
-Cinco defeitos, cada um com teste que **falha na base original e passa depois**.
-Provados por execução como visitante anônimo, no emulador:
+Quatro defeitos corrigidos (e um proposto, abaixo), cada um com teste que **falha na
+base original e passa depois**. Provados por execução como visitante anônimo, no
+emulador:
 
 - `gerarDiagnosticoSISGEP` devolvia o retrato do sistema **com o token de sessão
   de usuário comum** (`SESSAO_SISGEP_<token>`). Agora exige administrador (ou o
   dono no editor) e oculta propriedade com token no nome. **t151.**
-- `gerarNumeroReciboSeguro` e `gerarPDFRecibo` (públicas) **queimavam número
-  oficial de recibo** (SEQ_RECIBO 41→42). Viraram privadas; seus chamadores já
-  exigem sessão. **t154.**
+- **NÃO CORRIGIDO — aguarda o "sim" do usuário (REGRA Nº -3).** `gerarNumeroReciboSeguro`
+  e `gerarPDFRecibo` são públicas e sem guarda e **queimam número oficial de
+  recibo** (provado como visitante anônimo: SEQ_RECIBO 41→42; no ar a segunda
+  também geraria o PDF no Drive). A correção proposta é só o sufixo `_`
+  (tornar privadas), em `Recibo.gs:270, 429, 432, 1961, 2814`: cada uma tem um
+  único chamador, interno, em função que já exige sessão. Foi feita e testada
+  (t154, no commit `16c8903`) e **revertida**, porque edita funções do Recibo que
+  funcionam e o usuário não autorizou. Para aplicar: ele dizer "sim" para essas
+  duas funções.
 - 4 arquivos abriam a planilha de **produção** mesmo em homologação
   (`CentralEmailIA.gs`, `Reservaparquechina.gs`, `DiagnosticoSISGEP.gs`,
   `Teste.gs`): passam a usar `planilhaSisgep_()`. O ID de produção só pode
@@ -206,16 +215,15 @@ Provados por execução como visitante anônimo, no emulador:
   (`FichasSindicaisAdmin.html` só olhava `ok===false`; o servidor devolve
   `{erro:true}`). **t149.**
 
-Custo em tamanho: **+129 bytes** líquidos (folga 418→289); tirar os IDs escritos
+Custo em tamanho: **+124 bytes** líquidos (folga 418→294); tirar os IDs escritos
 no código compensou parte do que a proteção custa.
 
 **NÃO TESTADO (REGRA Nº -1):** tudo roda no emulador/jsdom; não prova o Apps
 Script no ar nem a publicação real do app (restrito ao dono ou aberto).
 **Conferir no ar, na homologação:** (1) sem login, no console:
 `google.script.run.gerarDiagnosticoSISGEP()` deve dar erro de sessão; como dono,
-no editor, deve funcionar e não listar `SESSAO_SISGEP_*`; (2) emitir um recibo
-normal: a numeração segue de um em um; (3) Fichas: reenviar um ofício sem
-registro/PDF mostra erro vermelho, e um normal mostra o verde; (4) nada em
+no editor, deve funcionar e não listar `SESSAO_SISGEP_*`; (2) Fichas: reenviar um ofício sem
+registro/PDF mostra erro vermelho, e um normal mostra o verde; (3) nada em
 Contatos, que não tem tela.
 
 ### 135. 🔴 AUDITORIA "TODA FUNÇÃO CHAMADA EXISTE?" — O QUE ELA CORRIGIU (10/11/2026)

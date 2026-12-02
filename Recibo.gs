@@ -267,7 +267,7 @@ function normalizarNomeReciboBusca_(nome) {
 }
 
 /* ================= NUMERAÇÃO ================= */
-function gerarNumeroReciboSeguro_() {
+function gerarNumeroReciboSeguro() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
 
@@ -426,10 +426,10 @@ function formatarValorMonetarioBR_(valor) {
 }
 
 /* ================= PDF ================= */
-function gerarPDFRecibo_(dados) {
+function gerarPDFRecibo(dados) {
   dados = dados || {};
 
-  const numero   = gerarNumeroReciboSeguro_();
+  const numero   = gerarNumeroReciboSeguro();
   const codigo   = gerarCodigoVerificacao(numero);
   /* getRecursoId_ no lugar de PASTA_RECIBO_ID: aquela constante vale PRODUÇÃO
      em qualquer ambiente. Ver AmbienteRecursos.gs. */
@@ -1958,7 +1958,7 @@ function gerarReciboWeb(dados, tokenSessao) {
       });
 
       try {
-const gerado = gerarPDFRecibo_({
+const gerado = gerarPDFRecibo({
   nome: benef.nome,
   cpf: benef.cpf,
   valor: benef.valor,
@@ -2811,7 +2811,7 @@ function buscarBeneficiariosPorEmpresa(empresaBusca) {
 
 /* ================= TESTES OPERACIONAIS ================= */
 function testeGerarPDFRecibo() {
-  return gerarPDFRecibo_({
+  return gerarPDFRecibo({
     nome: "WANDERSON NASCIMENTO CASTELO",
     cpf: "085.381.047-80",
     valor: "3,00",
