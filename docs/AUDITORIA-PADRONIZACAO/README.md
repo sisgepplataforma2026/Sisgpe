@@ -59,7 +59,7 @@ Inventário completo: `inventario-arquivos.csv` (271 linhas) e `inventario-funco
 | C1 | **ID da planilha de PRODUÇÃO escrito direto em 4 arquivos**, fora do isolamento de ambiente. Gravidade depende da configuração: `CentralEmailIA.gs:1334` só é usado se `getActiveSpreadsheet()` falhar (provável num web app avulso, não verificado); `Teste.gs` e `DiagnosticoSISGEP.gs` só rodam se alguém os executar no editor; `Reservaparquechina.gs:1965` é constante de backfill. Origem: 3 linhas do backup de 28/07/2026 (anteriores ao isolamento) e 1 de 01/09/2026 (posterior, escrita por Claude). Nenhum teste varre o repositório atrás de ID literal. | `CentralEmailIA.gs:1334`, `DiagnosticoSISGEP.gs:2`, `Reservaparquechina.gs:1965`, `Teste.gs:3,13` | Confirmado no código; efeito real **não testado** |
 | C2 | Fragilidade de desenho: `eiaAcessoAutorizado_` devolve `true` se `usuarioAutorizado` não existir. A função existe em `SistemaConfig.gs`; o `return true` é decisão registrada (não derrubar a Central por falha em outro arquivo). Só vira falha aberta se ela for removida ou renomeada. | `CentralEmailIA.gs:752-761` | Confirmado no código; risco condicional |
 | C3 | Falha aberta deliberada: coluna `MODULOS` vazia = acesso a TODOS os módulos. | `AcessoModulos.gs` (cabeçalho) | Documentado; risco aceito, a reavaliar antes de comercializar |
-| C4 | 282 funções públicas sem sinal de checagem de acesso (medição do projeto: 204 expostas, teto em `tests/e2e/exposicao-teto.json`). 181 coincidem; 101 só nesta medição, 23 só na do projeto. Triagem, não veredito. | `inventario-funcoes.csv` (auth = sem-sinal) | Revisar a diferença de critério antes de agir |
+| C4 | **Exposição de funções públicas: não existe número firme; ver 'Revisão 2'.** Faixa de 204 a 313 conforme o instrumento; dos que li à mão, 9 são suspeitas reais (todas de telas administrativas) e 9 de 9 já estavam na lista do projeto, exceto `exportarAuditoriaRelatorio`. | `RelatoriosBackend.gs:157`, `MensalidadeCore.gs:269,326,594` | Lido à mão; efeito real depende de como o app está publicado (C6) |
 | C5 | `ComprovantesNF.html` (1.611 linhas) é cópia do código de `Comprovantes.gs` num `.html`, não executa e ninguém o inclui (declarado no próprio cabeçalho). | `ComprovantesNF.html:1-6` | Candidato a remoção **não confirmado** (passos 1–5 da REGRA Nº 1 pendentes) |
 | C6 | Publicação: `appsscript.json` do repositório diz `access: MYSELF`; os portais públicos exigem acesso aberto. | `appsscript.json` | Real configuração **não validada** |
 
@@ -143,3 +143,41 @@ Limites que continuam: 2 scripts HTML (`EventosIngressoTemplate`, `PortalAssocia
 - **2 métodos:** 2.521 funções globais; 0 duplicadas por nome; colisões de função no HTML; constantes de pasta definidas em dois arquivos; diálogos nativos; ES5.
 - **1 método só (não confirmado de forma independente):** 7 normalizadores de CPF iguais; 1.157 estilos em strings JS; 15 de 17 módulos com teste; contagens de integração (DriveApp, LockService etc.); 1.014 `Logger.log`; contratos de retorno (`{ok:` etc.); 102 `.gs` com acesso direto a planilha; 24 `.gs` com PDF; contagem de gatilhos.
 - **Sem número firme:** funções públicas sem guarda (204, 282 e 313 conforme a definição).
+
+
+## Revisão 2 — validação dos instrumentos (02/12/2026)
+
+**Causa dos erros das rodadas anteriores:** reportei o resultado de cada instrumento sem validá-lo contra leitura manual. A partir daqui cada métrica tem definição, instrumento e taxa de acerto medida contra amostra lida.
+
+### Exposição de funções públicas (o instrumento mais problemático)
+
+| Instrumento | O que mede | Falha comprovada |
+|---|---|---|
+| A. regex (1ª rodada) | texto "tokenSessao"/"exigir" no corpo | contava parâmetro como proteção |
+| B. AST, alcança leitura de identidade (2ª rodada) | caminho de chamadas até `getSessaoUsuario`/`getActiveUser` | falso "guardada": `excluirComprovante`, `marcarGuiaComoPaga`, `cancelarGuiaPagamento`, `processarFilaEnvioOficios` só **registram quem fez** (`lixeiraQuem_`, histórico, log), não barram |
+| C. AST estrito (gate = lê identidade **e lança erro**, com fecho) | proteção que recusa | 88,9% de concordância com o teste de comportamento (B tinha 86,3%) |
+| D. teste do projeto (`t6-exposicao.js`) | chama a função **sem argumento**; protegida só se `{ok:false, mensagem}` ou erro citando sessão | falso "exposta": `cadastrarReceita`/`excluirReceita` recusam com "Sessão inválida" no formato `{erro:true, mensagem}`, que ele não reconhece; guardas que ficam depois da validação de argumento (`beneficiosPrepararLinkInteresse`, `pcHospedesPrepararLink`) nunca são exercitadas; sem dado no emulador a função devolve vazio e conta como inconclusiva (`exportarAuditoriaRelatorio`) |
+| E. leitura manual | o que a função faz | verdade de referência; só cobre o que li |
+
+Leitura integral das 38 funções que o front chama e o instrumento B dizia "sem guarda": **29 são públicas por desenho** (login, recuperação de senha, links com token, portais Bingo/Compasso/Voucher/Parque do China/Oftalmologia/Fichas, consulta de CEP), protegidas por token de link ou sem necessidade de proteção; **9 são suspeitas reais**, sem nenhuma checagem de identidade: `atualizarStatusMensalidadePorLinha` (grava), `enviarCobracasMensalidade` (envia e-mail), `processarRelatorioMensalidade`, `listarMensalidadeStatus`, `obterDashboardPendencias`, `obterResumoRelatorios`, `exportarControleGeralRelatorio`, `exportarAuditoriaRelatorio`, `finClassificarHibridoIA`. Oito já constam na lista do projeto (teto "aceito conscientemente"); `exportarAuditoriaRelatorio` não. Nada disso é testável sem saber como o app está publicado (C6): com acesso restrito ao dono, a porta é o login do Google; com acesso aberto, qualquer visitante chama.
+
+Outros achados da leitura:
+- `obterResumoReceitas`: a guarda existe, mas o `catch` devolve `{0,0}`; **a recusa aparece como "0 receitas"**. Mesmo padrão de falha silenciosa da REGRA Nº 0.
+- `chamarClaude_SISGEP` (API paga) é protegida por `eiaAcessoAutorizado_` **ou** sessão; como `eiaAcessoAutorizado_` devolve `true` quando `usuarioAutorizado` não existe (C2), a falha daquela função abriria também o proxy da API paga. O comentário do código registra que isso já foi um furo corrigido antes.
+- `utils_diagnosticarModuloOficios` devolve o diagnóstico interno (ambiente, contagens de funções) sem sessão.
+- `firebase/firestore.rules`: nega tudo por padrão e abre só `get` de uma rodada pública do Bingo. Correto.
+
+### Automações (18 handlers, lidos um a um)
+
+- **`verificarEEnviarLembretesGuias` não existe como função.** `instalarTriggerLembretesGuias` (pública) agenda um gatilho diário para esse nome; só aparece como string (`GuiasPagamento.gs:2496-2513`, arquivo legado). Se esse gatilho estiver instalado em produção, falha todo dia em silêncio. Se está instalado: **não verificado**.
+- Apenas 1 dos 18 usa `LockService` (`processarFilaEnvioOficios`). Os outros 17 não têm trava contra execução sobreposta; os de 15 min e 2 h enviam e-mail. Risco de duplicidade **não testado**.
+- 5 dos 18 handlers aparecem em algum teste; 13 não.
+- `executarLoteTaxaAssistencialAgendado` é gatilho de disparo único (`after(horas)`), não periódico.
+
+### Codificação corrompida (mojibake)
+
+2 arquivos de 271: `SistemaConfig.gs` (1.926 ocorrências, 30 linhas fora de comentário, incluindo `SISTEMA_NOME` = "GestÃ£o de Processos do SindEducaÃ§Ã£o-ES", devolvido em `sistema.nome`, e mensagens como "Acesso nÃ£o autorizado...") e `OficiosScripts.html` (1 linha). Onde o nome aparece na tela: não verificado.
+
+### O que continua com um só método (não confirmado)
+
+Acesso direto a planilha (102 `.gs`), contratos de retorno, integrações, 24 `.gs` com PDF, formatos de data, comparação de validadores de CPF, módulos sem teste (Oftalmologia, Visitas).
