@@ -553,7 +553,7 @@ function cacheEscolasLimparFatias_() {
 
 function listarEscolasCadastro_interno_() {
   try {
-    var doCache = cacheEscolasLerFatias_();
+    var doCache = null; try { doCache = cacheEscolasLerFatias_(); } catch (eCache) { Logger.log("cache de escolas falhou, lendo a planilha: " + eCache); }
     if (doCache) return doCache;
 
     const ss = SpreadsheetApp.openById(PLANILHA_ID);
