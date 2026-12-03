@@ -180,7 +180,7 @@ usuário). "Sim" dado, função por função (REGRA Nº -3), em 03/12/2026. Cada
   planilha) e `Scripts_Certificado.html` (lista de voucher que sumia).
 
 **NÃO TESTADO (REGRA Nº -1):** emulador, não o Apps Script. **Para conferir na homologação:**
-1. Emitir um Recibo comum (escola de teste): tem que sair, gastando UM número.
+1. ~~Emitir um Recibo~~ **RODOU em 03/12/2026, na homologação (relato do usuário, com o PDF):** Recibos de Processo (`gerarReciboWeb`, que usa `gerarPDFRecibo_`) gerou o REC-101/2026 com código de verificação, valor por extenso e assinatura. **Falta:** o PRÓXIMO recibo sair como REC-102/2026 (prova que gastou um número só) e conferir PDF na pasta do Drive e o registro na lista.
 2. Gerar o PDF de uma ficha de sindicalização pelo SISGEP: abre normal.
 3. Voucher: abrir um pedido e confirmar que o cadastro continua sendo registrado/atualizado.
 4. Como dono, no editor, rodar `diagnosticoFilaOficiosSISGEP()`: funciona. Sem sessão, na
