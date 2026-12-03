@@ -160,14 +160,42 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 138. 🔴 HOMOLOGAÇÃO — VERSÃO 334 (03/12/2026): travas e funções privadas, NÃO TESTADO no ar
+
+Publicado **só na homologação** (PR #18, deploy 47137056462; produção NÃO tocada, por pedido do
+usuário). "Sim" dado, função por função (REGRA Nº -3), em 03/12/2026. Cada item em commit separado.
+
+- `gerarNumeroReciboSeguro` e `gerarPDFRecibo` → privadas (`_`), só o nome (Recibo.gs).
+- `diagnosticoFilaOficiosSISGEP`, `diagnosticoLatenciaSISGEP`, `diagnosticoCaminhosSISGEP`,
+  `copiarUsuariosParaHomologacao`, `gerarMatriculasEmLote`, `importarHistoricoParqueChina` →
+  exigem administrador; o **dono no editor continua podendo**. `pingSISGEP` ficou como está
+  (devolve só `Date.now()` e mede o custo de partida).
+- `gerarPDFFichaSindicalizacao` e `registrarOuAtualizarCadastroVoucher` (**Voucher, em uso**) →
+  privadas (`_`), só o nome; 3 e 3 chamadas internas atualizadas. Uma chamada
+  (`Sindicalizacao.gs:310`) tinha escapado e foi corrigida no commit seguinte, antes da publicação.
+- Testes novos: t154, t155; t153 e t291 passaram a rodar como o dono. Exposição 189 → 178
+  (teto 181, não alterado). Suíte: 334 de 335 arquivos verdes; **t229 falha igual no commit
+  homologado sem estas mudanças** (pré-existente; sem dono, a investigar).
+- Subiu junto, de outra sessão que já estava na branch HML: `Escolas.gs` (cache falha → lê a
+  planilha) e `Scripts_Certificado.html` (lista de voucher que sumia).
+
+**NÃO TESTADO (REGRA Nº -1):** emulador, não o Apps Script. **Para conferir na homologação:**
+1. Emitir um Recibo comum (escola de teste): tem que sair, gastando UM número.
+2. Gerar o PDF de uma ficha de sindicalização pelo SISGEP: abre normal.
+3. Voucher: abrir um pedido e confirmar que o cadastro continua sendo registrado/atualizado.
+4. Como dono, no editor, rodar `diagnosticoFilaOficiosSISGEP()`: funciona. Sem sessão, na
+   página, chamar um dos diagnósticos: erro de sessão.
+5. Lista de voucher aparece (correção da outra sessão) e busca de escola funciona.
+**Ainda aberto:** a saída de `diagnosticoAmbienteRecursos_()` na homologação (a última, de
+21/08, mostrou planilha de homologação; confirmar que segue assim). Nada disto está em produção.
+
 ### 137. 🔴 AUDITORIA DE PADRONIZAÇÃO — O QUE FICOU ABERTO (02/12/2026)
 
 Relatório em `docs/AUDITORIA-PADRONIZACAO/producao-sisgep-9a668d3/README.md`
 (base `producao/sisgep`, hoje idêntica à homologação). Provado por execução,
 **não corrigido**: `gerarDiagnosticoSISGEP` era o pior e foi corrigido (item
 136); restam públicas e sem guarda: `gerarNumeroReciboSeguro` e `gerarPDFRecibo`
-(provadas por execução; correção proposta no item 136, aguardando o "sim"); e,
-**lidas, não executadas até o fim**:
+(**fechadas em 03/12/2026, ver item 138**); e, **lidas, não executadas até o fim** (**as 5 abaixo e os 3 diagnósticos de fila/latência/caminhos foram fechados em 03/12, item 138; `pingSISGEP` ficou como está**):
 `copiarUsuariosParaHomologacao` (copia a tabela de usuários de produção para
 outra planilha), `gerarMatriculasEmLote`, `gerarPDFFichaSindicalizacao`,
 `registrarOuAtualizarCadastroVoucher`, `importarHistoricoParqueChina`; e os
@@ -196,7 +224,7 @@ emulador:
 - `gerarDiagnosticoSISGEP` devolvia o retrato do sistema **com o token de sessão
   de usuário comum** (`SESSAO_SISGEP_<token>`). Agora exige administrador (ou o
   dono no editor) e oculta propriedade com token no nome. **t151.**
-- **NÃO CORRIGIDO — aguarda o "sim" do usuário (REGRA Nº -3).** `gerarNumeroReciboSeguro`
+- **CORRIGIDO EM 03/12/2026 com o "sim" do usuário (item 138).** Descrição original: `gerarNumeroReciboSeguro`
   e `gerarPDFRecibo` são públicas e sem guarda e **queimam número oficial de
   recibo** (provado como visitante anônimo: SEQ_RECIBO 41→42; no ar a segunda
   também geraria o PDF no Drive). A correção proposta é só o sufixo `_`
