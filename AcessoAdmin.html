@@ -84,28 +84,46 @@
   var MAPA_TOAST={success:"ok",error:"err",warning:"warn",info:"info"};
   function aviso(m,t){t=t||"info";if(typeof toast==="function"){toast(m,MAPA_TOAST[t]||t);return;}alert(m);}
 
+  /* A lista NÃO pode depender de dado opcional. Ordem:
+     1) acessoListarUsuarios (a função de sempre) pinta a lista;
+     2) acessoListarUsuariosComEstado chega depois e só acrescenta "online agora" e "inativo desde/por quem".
+     Se a segunda falhar ou demorar, a lista continua na tela. Se a primeira não responder em 15 s, a tela avisa
+     em vez de ficar em "Carregando..." para sempre (a primeira versão travava assim na produção, 03/12/2026). */
+  var SEQ=0;
+  function erroBox(msg){var box=g("acLista"); if(box)box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc(msg)+'</div>';}
+
   window.acCarregar=function(){
-    var box=g("acLista");
+    var eu=++SEQ, box=g("acLista");
     if(box)box.innerHTML='<div style="color:#94a3b8;padding:16px;text-align:center;">Carregando...</div>';
+    var respondeu=false;
+    setTimeout(function(){ if(eu===SEQ&&!respondeu) erroBox("A lista não respondeu. Clique em Atualizar para tentar de novo."); },15000);
     google.script.run
-      .withSuccessHandler(function(r){ CATALOGO=(r&&r.modulos)||[]; carregarUsuarios(); })
-      .withFailureHandler(function(e){
-        if(box)box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc((e&&e.message)||e)+'</div>';
-      })
+      .withSuccessHandler(function(r){ if(eu!==SEQ)return; CATALOGO=(r&&r.modulos)||[]; carregarUsuarios(eu,function(){respondeu=true;}); })
+      .withFailureHandler(function(e){ if(eu!==SEQ)return; respondeu=true; erroBox((e&&e.message)||e); })
       .acessoListarModulos(tk());
   };
 
-  function carregarUsuarios(){
+  function carregarUsuarios(eu,marcar){
     google.script.run
       .withSuccessHandler(function(r){
-        var box=g("acLista"); if(!box)return;
-        if(!r||r.ok!==true){box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc((r&&r.mensagem)||"Erro.")+'</div>';return;}
+        if(eu!==SEQ)return; marcar();
+        if(!r||r.ok!==true){erroBox((r&&r.mensagem)||"Erro.");return;}
         USUARIOS=r.usuarios||[];
         pintar();
+        acrescentarEstado(eu);
       })
-      .withFailureHandler(function(e){
-        var box=g("acLista"); if(box)box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc((e&&e.message)||e)+'</div>';
+      .withFailureHandler(function(e){ if(eu!==SEQ)return; marcar(); erroBox((e&&e.message)||e); })
+      .acessoListarUsuarios(tk());
+  }
+
+  /* Estado opcional: nunca derruba a lista. */
+  function acrescentarEstado(eu){
+    google.script.run
+      .withSuccessHandler(function(r){
+        if(eu!==SEQ||!r||r.ok!==true||!r.usuarios)return;
+        USUARIOS=r.usuarios; pintar();
       })
+      .withFailureHandler(function(){})
       .acessoListarUsuariosComEstado(tk());
   }
 
