@@ -9,7 +9,8 @@
  * NÃO GRAVA, NÃO ENVIA e NÃO CRIA nada: usa getSheetByName (e não obterOuCriarAbaFilaOficios_, que cria a aba).
  * Não imprime endereços de e-mail — só quantidades. Pode ser apagado a qualquer momento.
  */
-function diagnosticoFilaOficiosSISGEP() {
+function diagnosticoFilaOficiosSISGEP(t) {
+  exigirAdminOuSessao_(t, "config", "DiagnosticoFilaOficios", true);
   var L = [], LIMITE_POR_EXECUCAO = 5, MAX_TENTATIVAS = 3, tz = "America/Sao_Paulo";
   function txt(v) { return v === null || v === undefined ? "" : String(v).trim(); }
   function data(v) {
