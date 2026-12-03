@@ -105,4 +105,15 @@ b.ok(respostas[0].op.attachments && respostas[0].op.attachments.length === 1, "c
 const lote2 = g.caixaTarefasLote(TOKEN);
 b.igual(lote2.linhas.length, 2, "o pedido respondido sai do lote");
 b.ok(!g.caixaGuiasResponder([], TOKEN).ok, "lista vazia é recusada");
+
+b.fluxo("CAIXA INTELIGENTE · a planilha converte texto em data/número (defeito visto na homologação: 'Sem resposta do servidor')");
+const sh = ss.getSheetByName("Caixa_Tarefas"), cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+const lin = sh.getDataRange().getValues().findIndex((r) => /t3$/.test(String(r[0]))) + 1; // simula o que o Google Sheets faz ao guardar "11/2026", "10/12/2026", "1.240,00" e o CNPJ
+sh.getRange(lin, cab.indexOf("COMPETENCIA") + 1).setValue(new Date(2026, 10, 1)); sh.getRange(lin, cab.indexOf("VENCIMENTO") + 1).setValue(new Date(2026, 11, 10));
+sh.getRange(lin, cab.indexOf("VALOR") + 1).setValue(1240); sh.getRange(lin, cab.indexOf("CNPJ") + 1).setValue(2345678000190); sh.getRange(lin, cab.indexOf("FUNCIONARIOS") + 1).setValue(31);
+const fx = g.caixaTarefasFila(TOKEN), lx = g.caixaTarefasLote(TOKEN);
+const temData = (o) => JSON.stringify(o, (k, v) => v).length > 0 && (function achar(x) { if (x instanceof Date) return true; if (x && typeof x === "object") return Object.keys(x).some((k) => achar(x[k])); return false; })(o);
+b.ok(fx.ok && lx.ok && !temData(fx) && !temData(lx), "nada que o Apps Script não consiga devolver à tela (sem Date na resposta)");
+const ll = lx.linhas.find((x) => /3ª parcela/.test(x.assunto));
+b.ok(typeof ll.competencia === "string" && typeof ll.valor === "string" && typeof ll.cnpj === "string", "competência, valor e CNPJ voltam como texto", JSON.stringify([ll.competencia, ll.valor, ll.cnpj]));
 b.resumo(); process.exit(process.exitCode || 0);

@@ -107,11 +107,25 @@ function cxtAba_() {
   if (!sh) { sh = ss.insertSheet(CXT_ABA); sh.getRange(1, 1, 1, CXT_COLS.length).setValues([CXT_COLS]); }
   return sh;
 }
+// A planilha converte "11/2026" e "10/12/2026" em data, "1.240,00" e CNPJ em número; e o Apps Script devolve null à tela quando a resposta tem Date. Normaliza na leitura.
+function cxtTexto_(col, v) {
+  if (v instanceof Date) {
+    var tz = Session.getScriptTimeZone();
+    return Utilities.formatDate(v, tz, col === "COMPETENCIA" ? "MM/yyyy" : col === "EM" ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy");
+  }
+  if (typeof v === "number") {
+    if (col === "VALOR") return v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, ".");
+    if (col === "CNPJ") return ("00000000000000" + v).slice(-14);
+    if (col === "CONFIANCA") return v;
+    return String(v);
+  }
+  return v;
+}
 function cxtLer_() {
   var sh = cxtAba_(), m = {};
   if (sh.getLastRow() < 2) return m;
   sh.getRange(2, 1, sh.getLastRow() - 1, CXT_COLS.length).getValues().forEach(function (l, i) {
-    var o = { __linha: i + 2 }; CXT_COLS.forEach(function (c, k) { o[c] = l[k]; }); o.ULTIMA_MSG = String(o.ULTIMA_MSG); m[String(o.THREAD_ID)] = o;
+    var o = { __linha: i + 2 }; CXT_COLS.forEach(function (c, k) { o[c] = cxtTexto_(c, l[k]); }); o.ULTIMA_MSG = String(o.ULTIMA_MSG); m[String(o.THREAD_ID)] = o;
   });
   return m;
 }
@@ -119,10 +133,11 @@ function cxtGravar_(regs, guardados) {
   if (!regs.length) return;
   var sh = cxtAba_();
   regs.forEach(function (r) {
-    r.EM = new Date();
+    r.EM = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy HH:mm");
     var linha = CXT_COLS.map(function (c) { return r[c] === undefined || r[c] === null ? "" : r[c]; }), g = guardados[String(r.THREAD_ID)];
-    if (g && g.__linha) sh.getRange(g.__linha, 1, 1, CXT_COLS.length).setValues([linha]);
-    else { sh.appendRow(linha); r.__linha = sh.getLastRow(); }
+    var alvo = g && g.__linha ? g.__linha : sh.getLastRow() + 1;
+    sh.getRange(alvo, 1, 1, CXT_COLS.length).setNumberFormat("@").setValues([linha]);   // texto puro: a planilha não converte em data/número
+    if (!(g && g.__linha)) r.__linha = alvo;
     guardados[String(r.THREAD_ID)] = r;
   });
 }
