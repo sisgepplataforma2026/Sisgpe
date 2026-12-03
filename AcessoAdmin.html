@@ -20,14 +20,13 @@
 -->
 
 <div class="cfg-section" id="cfgAcessoSection" style="margin-top:18px;">
-  <div class="cfg-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:2px solid var(--gold,#C9A84C);">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:#fff;border:1px solid #e2e8f0;border-bottom:2px solid var(--gold,#C9A84C);border-radius:12px 12px 0 0;">
     <div>
       <strong style="color:var(--navy,#001f4d);font-size:15px;">🔐 Usuários e acesso</strong>
       <div style="font-size:12px;color:#64748b;margin-top:2px;">Quem entra no SISGEP e quais módulos cada um enxerga.</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <button class="cfg-btn" onclick="acNovoUsuario()" style="background:var(--navy,#001f4d);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">➕ Novo usuário</button>
-      <button class="cfg-btn" onclick="acCarregar()" style="background:#fff;color:var(--navy,#001f4d);border:1px solid #cbd5e1;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">🔄 Atualizar</button>
     </div>
   </div>
 
@@ -107,7 +106,7 @@
       .withFailureHandler(function(e){
         var box=g("acLista"); if(box)box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc((e&&e.message)||e)+'</div>';
       })
-      .acessoListarUsuarios(tk());
+      .acessoListarUsuariosComEstado(tk());
   }
 
   function rotulo(chave){
@@ -125,17 +124,18 @@
         : u.modulos.map(function(m){
             return '<span style="display:inline-block;background:#eff6ff;color:#1565C0;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700;margin:2px 3px 0 0;">'+esc(rotulo(m))+'</span>';
           }).join("");
-      return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-bottom:8px;'+(ativo?'':'opacity:.55;')+'">'+
+      return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-bottom:8px;">'+
         '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">'+
-          '<div style="flex:1;min-width:200px;">'+
+          '<div style="flex:1;min-width:200px;'+(ativo?'':'opacity:.6;')+'">'+
             '<div style="font-weight:800;color:var(--navy,#001f4d);">'+esc(u.nome||u.usuario)+
-              (ativo?'':' <span style="font-size:11px;color:#991b1b;">(inativo)</span>')+'</div>'+
+              (ativo?'':' <span style="font-size:11px;color:#991b1b;font-weight:800;">(inativo'+(u.inativoEm?' desde '+esc(String(u.inativoEm).slice(0,10))+(u.inativoPor?' · por '+esc(u.inativoPor):''):'')+')</span>')+
+              (ativo&&u.sessoesAbertas>0?' <span style="font-size:11px;color:#0f8a5f;font-weight:800;">● online agora</span>':'')+'</div>'+
             '<div style="font-size:11.5px;color:#64748b;">'+esc(u.usuario)+(u.email?' · '+esc(u.email):"")+(u.perfil?' · '+esc(u.perfil):"")+'</div>'+
             '<div style="margin-top:6px;font-size:12px;">'+acesso+'</div>'+
           '</div>'+
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">'+
             '<button data-ac-editar="'+esc(u.usuario)+'" style="background:#fff;color:var(--navy,#001f4d);border:1px solid #cbd5e1;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;">Acesso</button>'+
-            '<button data-ac-alternar="'+esc(u.usuario)+'" style="background:#fff;color:'+(ativo?'#991b1b':'#0f8a5f')+';border:1px solid '+(ativo?'#f3b6b6':'#86efac')+';border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;">'+(ativo?"Inativar":"Reativar")+'</button>'+
+            '<button data-ac-alternar="'+esc(u.usuario)+'" style="background:#fff;color:'+(ativo?'#991b1b':'#0f8a5f')+';border:1px solid '+(ativo?'#f3b6b6':'#86efac')+';border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;">'+(ativo?"Inativar e desconectar":"Reativar")+'</button>'+
           '</div>'+
         '</div>'+
       '</div>';
@@ -229,14 +229,14 @@
   window.acAlternar=function(usuario){
     var u=achar(usuario); if(!u)return;
     var ativo=String(u.status||"").toUpperCase()==="ATIVO";
-    if(!confirm(ativo?("Inativar "+(u.nome||usuario)+"? Ele não consegue mais entrar."):("Reativar "+(u.nome||usuario)+"?")))return;
+    if(!confirm(ativo?("Inativar "+(u.nome||usuario)+"?\nA pessoa não consegue mais entrar e, se estiver logada agora, é desconectada na hora."):("Reativar "+(u.nome||usuario)+"?")))return;
     google.script.run
       .withSuccessHandler(function(r){
         if(!r||r.ok!==true){aviso((r&&r.mensagem)||"Falha.","error");return;}
         aviso(r.mensagem,"success"); acCarregar();
       })
       .withFailureHandler(function(e){aviso("Erro: "+((e&&e.message)||e),"error");})
-      .acessoAlternarUsuario(usuario, !ativo, tk());
+      .acessoAlternarUsuarioComSessao(usuario, !ativo, tk());
   };
 
   // Carrega quando a tela de Configurações abre. Só administrador
