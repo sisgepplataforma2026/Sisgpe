@@ -6,6 +6,8 @@
 const b = require("./base");
 const { g, amb } = b.subir({});
 b.seedUsuarios(g);
+/* Desde 03/12/2026 o diagnostico exige administrador; o dono no editor (o uso real) passa sem sessao. */
+g.__usuarioAtivoEmail = g.__donoDoProjetoEmail;
 const ss = g.SpreadsheetApp.openById(g.PLANILHA_ID);
 const fila = g.obterOuCriarAbaFilaOficios_();
 const hm = g.getHeaderMap_(fila);
