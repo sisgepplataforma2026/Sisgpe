@@ -80,7 +80,7 @@ function salvarCadastroESolicitacaoVoucher(payload) {
       };
     }
 
-    registrarOuAtualizarCadastroVoucher({
+    registrarOuAtualizarCadastroVoucher_({
       cpf: cpf,
       nome: nome,
       dataNascimento: payload.dataNascimento,

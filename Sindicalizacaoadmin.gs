@@ -168,7 +168,7 @@ function aprovarFichaSindicalizacao(idFicha, aprovadoPor, tokenSessao) {
     }
 
     try {
-      r.LINK_PDF = gerarPDFFichaSindicalizacao(r.ID_FICHA);
+      r.LINK_PDF = gerarPDFFichaSindicalizacao_(r.ID_FICHA);
       sindAdm_gravar_(r);
     } catch (ePdf) {
       Logger.log('PDF pós-aprovação falhou (' + idFicha + '): ' + ePdf.message);
@@ -255,7 +255,7 @@ function definirMatriculaInicialSindicalizacao(ultimaMatriculaUsada) {
  * Gera o PDF da ficha no layout do formulário oficial, com a assinatura
  * eletrônica no rodapé. Salva na pasta do Drive e retorna a URL.
  */
-function gerarPDFFichaSindicalizacao(idFicha) {
+function gerarPDFFichaSindicalizacao_(idFicha) {
   var r = sindAdm_buscarPorId_(idFicha);
   if (!r) throw new Error('Ficha não encontrada: ' + idFicha);
 
@@ -957,7 +957,7 @@ function listarAbasDaPlanilha() {
 function regerarPDFFicha(idFicha) {
   var r = sindAdm_buscarPorId_(idFicha);
   if (!r) throw new Error('Ficha não encontrada: ' + idFicha);
-  r.LINK_PDF = gerarPDFFichaSindicalizacao(idFicha);
+  r.LINK_PDF = gerarPDFFichaSindicalizacao_(idFicha);
   sindAdm_gravar_(r);
   sindAdm_limparCache_();
   Logger.log('PDF regerado: ' + r.LINK_PDF);
