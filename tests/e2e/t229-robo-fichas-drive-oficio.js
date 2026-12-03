@@ -39,7 +39,7 @@ function pasta(nome, filhas, arquivos) {
     getFiles: () => { let i = 0; return { hasNext: () => i < p.arquivos.length, next: () => p.arquivos[i++] }; } };
   return p;
 }
-const antiga = arquivo("ficha-antiga.pdf", "application/pdf", agora - 30 * 864e5);
+const antiga = arquivo("ficha-antiga.pdf", "application/pdf", new Date("2026-10-20T12:00:00Z").getTime());
 const fichaFil = pasta("Ficha de Filiação", [], [antiga]);
 const oficiosGerados = pasta("Oficio de Filiação", [], [arquivo("OFICIO 120.pdf", "application/pdf", agora + 1000)]);
 const fil2026 = pasta("FILIAÇÕES 2026", [fichaFil, oficiosGerados]);
