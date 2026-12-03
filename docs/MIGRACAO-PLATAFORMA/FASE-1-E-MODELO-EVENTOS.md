@@ -6,6 +6,8 @@
 > dito; onde é **proposta ou inferência**, está dito. O que não pude ver (volumes reais, propriedades
 > do script, conteúdo do Firestore) está em "O que ainda não sei".
 
+> **Atualização de 03/12/2026 — o tamanho do Apps Script deixou de ser o motivo.** O deploy já envia um pacote enxuto (desde 24/11): 7,6 MB contra 9,9 MB de fonte, com ~2,27 MB de folga. Eu havia tratado o limite como urgente por ter medido o fonte. **Continuam valendo** os outros motivos da migração: segurança (autenticação e função pública), banco de dados de verdade, isolamento real de ambiente e a possibilidade de comercializar. **O ritmo da migração passa a ser uma escolha, não uma urgência.**
+
 ## 1. Decisões já tomadas (pelo usuário, nesta conversa)
 
 | Decisão | Fonte |

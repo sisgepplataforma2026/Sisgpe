@@ -70,7 +70,11 @@ Muito mais protegido: **22 de 166** públicas sem gate reconhecido (≈13%). Das
 - Exposição medida caiu de 204 para 189; automações cobertas por teste de 5 para 8 dos 20 gatilhos.
 - **Comunicação:** o módulo tem um item, **Caixa de E-mails** (`CaixaSecretariaUI`), o "Painel do Dia" não existe na produção. Em **Financeiro** existe **"Comunicação da Taxa Negocial"** (envio de e-mail às escolas, escalonado pela cota). Nenhuma tela oculta: as 47 entradas do mapa de módulos têm botão ou atalho, os 40 painéis são apontados; a única regra de ocultação é por permissão, módulo inteiro.
 
-## 7. Risco operacional novo: tamanho do projeto
+## 7. Tamanho do projeto — ⚠️ CORRIGIDO EM 03/12/2026: NÃO é risco
+
+> **Esta seção estava errada.** Eu medi o **fonte** (9,87 MB, folga de 418 bytes). O que vai ao Apps Script é o **pacote enxuto** que o deploy gera desde 24/11 (`scripts/enxugar-para-deploy.js`: sem comentário e sem indentação, árvore sintática idêntica): **7,6 MB, com ~2,27 MB de folga** (t45, commit `8562960`). O texto abaixo fica só como histórico do meu erro.
+
+### (histórico, incorreto) Risco operacional: tamanho do projeto
 
 O `t45` mede o tamanho do que o `clasp push` envia. Na base pura a **folga é de 418 bytes** (9.875.582 bytes). Qualquer acréscimo de código ou comentário quebra o teste ("NÃO PUBLIQUE: o clasp push falha"). Além disso o `.claspignore` exclui `tests/**` e `leitor-secretaria/**`, mas **não `docs/**`**: os 6 `docs/mock-*.html` (66 KB) só ficam fora se a regra `!*.html` não valer em subpasta, o que o próprio arquivo admite "variar por versão de clasp"; o `t45` só conta a raiz. **Não confirmado** se são enviados. Candidato a liberar espaço, com a verificação de 5 passos da REGRA Nº 1 ainda por fazer: `ComprovantesNF.html` (72 KB, cópia de `Comprovantes.gs` num `.html`).
 

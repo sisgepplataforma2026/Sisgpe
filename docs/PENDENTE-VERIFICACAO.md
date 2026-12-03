@@ -179,11 +179,13 @@ fora). Também abertos: o gatilho de `verificarEEnviarLembretesGuias` aponta par
 função que não existe; 31 de 43 envios de e-mail diretos sem teste de ambiente
 (só os Ofícios têm política de homologação); 27% das funções que gravam chegam a
 uma trilha de auditoria; `SistemaConfig.gs` com texto corrompido (mojibake).
-**Risco de tamanho:** a folga sob o limite do `clasp push` é de 428 bytes (era
-418). `.claspignore` não exclui `docs/**`: os 6 `docs/mock-*.html` (66 KB) só
-ficam fora se a negação `!*.html` não valer em subpasta — **não confirmado**.
-**Para decidir (usuário):** liberar espaço, por exemplo `ComprovantesNF.html`
-(72 KB, cópia declarada de `Comprovantes.gs`; exige os 5 passos da REGRA Nº 1).
+**Tamanho: NÃO é risco hoje.** O deploy envia o pacote enxuto (7,6 MB contra 9,9 MB
+de fonte; folga de ~2,27 MB), conforme o t45 desde 02/12. `.claspignore` não exclui
+`docs/**`: os 6 `docs/mock-*.html` só ficam fora se a negação `!*.html` não valer em
+subpasta — **não confirmado**; o enxugador pode já tratar isso (não verifiquei).
+**Para decidir (usuário):** nada urgente sobre espaço. `ComprovantesNF.html` (72 KB,
+cópia declarada de `Comprovantes.gs`) segue sendo candidato a limpeza, com os 5 passos
+da REGRA Nº 1, mas já não há pressa.
 
 ### 136. 🔴 AUDITORIA DE PADRONIZAÇÃO — CORREÇÕES (02/12/2026)
 
@@ -215,9 +217,10 @@ emulador:
   (`FichasSindicaisAdmin.html` só olhava `ok===false`; o servidor devolve
   `{erro:true}`). **t149.**
 
-Custo em tamanho: **−10 bytes** líquidos (o projeto fica 10 bytes MENOR que o
-que está no ar; folga 418→428): tirar os IDs escritos no código compensou o que
-a proteção custa, então o PR não pode causar recusa do `clasp push` por tamanho.
+Custo em tamanho: **−10 bytes** no fonte. **Corrigido em 03/12:** o que vai ao Apps
+Script é o pacote ENXUTO (`scripts/enxugar-para-deploy.js`, desde 24/11), não o
+fonte; no enxuto a folga é de ~2,27 MB (t45, commit 8562960). A medição de
+"418 bytes de folga" feita em 02/12 era sobre o fonte e **não era o limite real**.
 
 **NÃO TESTADO (REGRA Nº -1):** tudo roda no emulador/jsdom; não prova o Apps
 Script no ar nem a publicação real do app (restrito ao dono ou aberto).
