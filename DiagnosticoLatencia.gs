@@ -28,7 +28,8 @@ function pingSISGEP() {
   return Date.now();
 }
 
-function diagnosticoLatenciaSISGEP() {
+function diagnosticoLatenciaSISGEP(t) {
+  exigirAdminOuSessao_(t, "config", "DiagnosticoLatencia", true);
   var inicioGeral = Date.now();
   var linhas = [];
 
@@ -129,7 +130,8 @@ function diagnosticoLatenciaSISGEP() {
  * descartado, o QR é só baixado. A única escrita é o token do Firestore no
  * cache, que o próprio sistema já faria.
  */
-function diagnosticoCaminhosSISGEP() {
+function diagnosticoCaminhosSISGEP(t) {
+  exigirAdminOuSessao_(t, "config", "DiagnosticoCaminhos", true);
   var inicioGeral = Date.now();
   var linhas = [];
   function m(nome, fn) {
