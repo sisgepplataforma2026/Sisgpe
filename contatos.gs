@@ -25,7 +25,9 @@ const CABECALHO_CONTATOS_SISGEP = [
  * HELPERS
  * ================================================================ */
 
+/* Funcoes privadas (_) desde 02/12/2026: modulo sem uso e sem tela. */
 function getPlanilhaContatosId_() {
+  if (getAmbienteAtual() === "homologacao") throw new Error("Contatos: bloqueado em homologacao.");
   return getPlanilhasConfig_().CONTATOS;
 }
 
@@ -241,7 +243,7 @@ function localizarLinhaContato_(dadosPlanilha, indices, dadosBusca) {
  * CONTATOS
  * ================================================================ */
 
-function adicionarContato(dados) {
+function adicionarContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -313,7 +315,7 @@ function adicionarContato(dados) {
   }
 }
 
-function excluirContato(dados) {
+function excluirContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -347,7 +349,7 @@ function excluirContato(dados) {
   }
 }
 
-function atualizarContato(dados) {
+function atualizarContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -424,7 +426,7 @@ function atualizarContato(dados) {
   }
 }
 
-function buscarContatos() {
+function buscarContatos_() {
   try {
     const aba = obterAbaContatos_();
 
@@ -464,7 +466,7 @@ function buscarContatos() {
  * EXTRAS PARA A NOVA TELA DE COMUNICAÇÃO
  * ================================================================ */
 
-function buscarContatosFiltrados(filtros) {
+function buscarContatosFiltrados_(filtros) {
   try {
     filtros = filtros || {};
 
@@ -473,7 +475,7 @@ function buscarContatosFiltrados(filtros) {
     const status = String(filtros.status || "").trim().toUpperCase();
     const tag = String(filtros.tag || "").trim().toLowerCase();
 
-    let contatos = buscarContatos();
+    let contatos = buscarContatos_();
 
     contatos = contatos.filter(function(c) {
       let ok = true;
@@ -530,9 +532,9 @@ function buscarContatosFiltrados(filtros) {
   }
 }
 
-function obterDashboardContatos() {
+function obterDashboardContatos_() {
   try {
-    const contatos = buscarContatos();
+    const contatos = buscarContatos_();
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
 
@@ -574,14 +576,14 @@ function obterDashboardContatos() {
   }
 }
 
-function obterContatoPorId(id) {
+function obterContatoPorId_(id) {
   try {
     const idBusca = String(id || "").trim();
     if (!idBusca) {
       return { erro: true, mensagem: "ID não informado." };
     }
 
-    const contatos = buscarContatos();
+    const contatos = buscarContatos_();
     const contato = contatos.find(function(c) {
       return String(c.id || "").trim() === idBusca;
     });
@@ -633,7 +635,7 @@ function contatosGuardarNaLixeira_(aba, linhasRemovidas) {
   return paraGravar.length;
 }
 
-function excluirContatos(ids) {
+function excluirContatos_(ids) {
   try {
     ids = Array.isArray(ids) ? ids.map(function(id) {
       return String(id || "").trim();
@@ -733,7 +735,7 @@ function excluirContatos(ids) {
  * LISTAS DE TRANSMISSÃO
  * ================================================================ */
 
-function listarListasTransmissao() {
+function listarListasTransmissao_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -768,7 +770,7 @@ function listarListasTransmissao() {
   }
 }
 
-function listarListasTransmissaoDisponiveis() {
+function listarListasTransmissaoDisponiveis_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -835,7 +837,7 @@ function listarListasTransmissaoDisponiveis() {
   }
 }
 
-function organizarListasWhatsApp() {
+function organizarListasWhatsApp_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const abaContatos = obterAbaContatos_();
@@ -922,7 +924,7 @@ function organizarListasWhatsApp() {
   }
 }
 
-function buscarListaWhatsApp(nomeLista) {
+function buscarListaWhatsApp_(nomeLista) {
   const aba = SpreadsheetApp.openById(getPlanilhaContatosId_()).getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
 
   if (!aba) {

@@ -160,6 +160,76 @@ arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
 
+### 137. 🔴 AUDITORIA DE PADRONIZAÇÃO — O QUE FICOU ABERTO (02/12/2026)
+
+Relatório em `docs/AUDITORIA-PADRONIZACAO/producao-sisgep-9a668d3/README.md`
+(base `producao/sisgep`, hoje idêntica à homologação). Provado por execução,
+**não corrigido**: `gerarDiagnosticoSISGEP` era o pior e foi corrigido (item
+136); restam públicas e sem guarda: `gerarNumeroReciboSeguro` e `gerarPDFRecibo`
+(provadas por execução; correção proposta no item 136, aguardando o "sim"); e,
+**lidas, não executadas até o fim**:
+`copiarUsuariosParaHomologacao` (copia a tabela de usuários de produção para
+outra planilha), `gerarMatriculasEmLote`, `gerarPDFFichaSindicalizacao`,
+`registrarOuAtualizarCadastroVoucher`, `importarHistoricoParqueChina`; e os
+diagnósticos `pingSISGEP`, `diagnosticoLatenciaSISGEP`,
+`diagnosticoCaminhosSISGEP`, `diagnosticoFilaOficiosSISGEP` (devolvem estado
+interno sem credencial). O teste de exposição do projeto não vê as que falham no
+emulador (foi assim que `gerarPDFRecibo` e `gerarDiagnosticoSISGEP` ficaram de
+fora). Também abertos: o gatilho de `verificarEEnviarLembretesGuias` aponta para
+função que não existe; 31 de 43 envios de e-mail diretos sem teste de ambiente
+(só os Ofícios têm política de homologação); 27% das funções que gravam chegam a
+uma trilha de auditoria; `SistemaConfig.gs` com texto corrompido (mojibake).
+**Tamanho: NÃO é risco hoje.** O deploy envia o pacote enxuto (7,6 MB contra 9,9 MB
+de fonte; folga de ~2,27 MB), conforme o t45 desde 02/12. `.claspignore` não exclui
+`docs/**`: os 6 `docs/mock-*.html` só ficam fora se a negação `!*.html` não valer em
+subpasta — **não confirmado**; o enxugador pode já tratar isso (não verifiquei).
+**Para decidir (usuário):** nada urgente sobre espaço. `ComprovantesNF.html` (72 KB,
+cópia declarada de `Comprovantes.gs`) segue sendo candidato a limpeza, com os 5 passos
+da REGRA Nº 1, mas já não há pressa.
+
+### 136. 🔴 AUDITORIA DE PADRONIZAÇÃO — CORREÇÕES (02/12/2026)
+
+Quatro defeitos corrigidos (e um proposto, abaixo), cada um com teste que **falha na
+base original e passa depois**. Provados por execução como visitante anônimo, no
+emulador:
+
+- `gerarDiagnosticoSISGEP` devolvia o retrato do sistema **com o token de sessão
+  de usuário comum** (`SESSAO_SISGEP_<token>`). Agora exige administrador (ou o
+  dono no editor) e oculta propriedade com token no nome. **t151.**
+- **NÃO CORRIGIDO — aguarda o "sim" do usuário (REGRA Nº -3).** `gerarNumeroReciboSeguro`
+  e `gerarPDFRecibo` são públicas e sem guarda e **queimam número oficial de
+  recibo** (provado como visitante anônimo: SEQ_RECIBO 41→42; no ar a segunda
+  também geraria o PDF no Drive). A correção proposta é só o sufixo `_`
+  (tornar privadas), em `Recibo.gs:270, 429, 432, 1961, 2814`: cada uma tem um
+  único chamador, interno, em função que já exige sessão. Foi feita e testada
+  (t154, no commit `16c8903`) e **revertida**, porque edita funções do Recibo que
+  funcionam e o usuário não autorizou. Para aplicar: ele dizer "sim" para essas
+  duas funções.
+- 4 arquivos abriam a planilha de **produção** mesmo em homologação
+  (`CentralEmailIA.gs`, `Reservaparquechina.gs`, `DiagnosticoSISGEP.gs`,
+  `Teste.gs`): passam a usar `planilhaSisgep_()`. O ID de produção só pode
+  morar em `SistemaConfig.gs`, e o t150 vigia o repositório. **t150.**
+- `contatos.gs` (módulo sem uso e sem tela, confirmado pelo usuário): 12 funções
+  públicas sem guarda (uma chamada anônima **gravou** contato). Viraram
+  privadas, nada apagado; em homologação a planilha de contatos (que é a de
+  produção) fica bloqueada. **t152, t153.**
+- Tela das Fichas dizia "Ofício reenviado" quando o reenvio falhava
+  (`FichasSindicaisAdmin.html` só olhava `ok===false`; o servidor devolve
+  `{erro:true}`). **t149.**
+
+Custo em tamanho: **−10 bytes** no fonte. **Corrigido em 03/12:** o que vai ao Apps
+Script é o pacote ENXUTO (`scripts/enxugar-para-deploy.js`, desde 24/11), não o
+fonte; no enxuto a folga é de ~2,27 MB (t45, commit 8562960). A medição de
+"418 bytes de folga" feita em 02/12 era sobre o fonte e **não era o limite real**.
+
+**NÃO TESTADO (REGRA Nº -1):** tudo roda no emulador/jsdom; não prova o Apps
+Script no ar nem a publicação real do app (restrito ao dono ou aberto).
+**Conferir no ar, na homologação:** (1) sem login, no console:
+`google.script.run.gerarDiagnosticoSISGEP()` deve dar erro de sessão; como dono,
+no editor, deve funcionar e não listar `SESSAO_SISGEP_*`; (2) Fichas: reenviar um ofício sem
+registro/PDF mostra erro vermelho, e um normal mostra o verde; (3) nada em
+Contatos, que não tem tela.
+
 ### 135. 🔴 AUDITORIA "TODA FUNÇÃO CHAMADA EXISTE?" — O QUE ELA CORRIGIU (10/11/2026)
 
 t250 (estático, na suíte). Corrigido e testado no emulador/jsdom:
