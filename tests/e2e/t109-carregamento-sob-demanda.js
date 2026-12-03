@@ -53,7 +53,7 @@ const LOTE = [
   { modulo: "eventos",             tela: "EventosAdmin.html",          chamada: "listarEventosAgenda" },
   { modulo: "juridico",            tela: "JuridicoAdmin.html",         chamada: "jurListarProcessos" },
   { modulo: "config",              tela: "ConfigAdmin.html",           chamada: "getConfigPainel" },
-  { modulo: "config",              tela: "AcessoAdmin.html",           chamada: "acessoListarUsuarios" },
+  { modulo: "config",              tela: "AcessoAdmin.html",           chamada: "acessoListarUsuariosComEstado" },
   { modulo: "beneficios",          tela: "BeneficioReservaSimplesUI.html", chamada: "listarReservasBeneficioSimples" },
   /* lote 3 — a Central do Compasso se auto-iniciava por uma guarda que não
      distinguia abertura autônoma de abertura dentro do portal */
@@ -177,9 +177,9 @@ const contar = (tela, fn) => tela.chamadas.filter(c => c.fn === fn).length;
     contar(tCfg, "getConfigPainel") + " chamada(s)");
   // O AcessoAdmin é incluído DENTRO do ConfigAdmin e não tinha entrada própria.
   // Agora o initConfig o chama — se alguém desfizer, cai aqui.
-  b.ok(contar(tCfg, "acessoListarUsuarios") > 0,
+  b.ok(contar(tCfg, "acessoListarUsuariosComEstado") > 0,
     "e o AcessoAdmin junto, pela ligação criada no initConfig",
-    contar(tCfg, "acessoListarUsuarios") + " chamada(s)");
+    contar(tCfg, "acessoListarUsuariosComEstado") + " chamada(s)");
 
   b.passo("8. abrir Benefícios pelo spIr");
   const tBen = abrirHome();
