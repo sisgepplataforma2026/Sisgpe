@@ -1,7 +1,7 @@
 {
-  "medidoEm": "2026-12-02",
-  "totalPublicas": 1128,
-  "protegidas": 864,
+  "medidoEm": "2026-12-03",
+  "totalPublicas": 1134,
+  "protegidas": 872,
   "expostas": [
     {
       "nome": "beneficiosPrepararLinkInteresse",
@@ -909,5 +909,5 @@
       "escreve": false
     }
   ],
-  "inconclusivas": 83
+  "inconclusivas": 81
 }
