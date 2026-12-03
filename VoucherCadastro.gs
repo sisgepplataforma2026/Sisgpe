@@ -16,7 +16,7 @@ var VOUCHER_EMAIL_SECRETARIA_ = "secretaria@sindeducacao.com";
 
 /* ================= CADASTRO ================= */
 
-function registrarOuAtualizarCadastroVoucher(dados) {
+function registrarOuAtualizarCadastroVoucher_(dados) {
   const ss = SpreadsheetApp.openById(PLANILHA_ID);
   const sh = ss.getSheetByName("Voucher_Cadastros");
   if (!sh) throw new Error("A aba Voucher_Cadastros não foi encontrada.");
@@ -301,7 +301,7 @@ function buscarCadastroNaBaseAssociados_(ss, cpfLimpo) {
       };
 
       try {
-        registrarOuAtualizarCadastroVoucher({
+        registrarOuAtualizarCadastroVoucher_({
           cpf: cpfLimpo,
           nome: cadastro.nome,
           dataNascimento: "",
