@@ -181,7 +181,7 @@ usuário). "Sim" dado, função por função (REGRA Nº -3), em 03/12/2026. Cada
 
 **NÃO TESTADO (REGRA Nº -1):** emulador, não o Apps Script. **Para conferir na homologação:**
 1. ~~Emitir um Recibo~~ **RODOU em 03/12/2026, na homologação (relato do usuário, com o PDF):** Recibos de Processo (`gerarReciboWeb`, que usa `gerarPDFRecibo_`) gerou o REC-101/2026 com código de verificação, valor por extenso e assinatura. **Falta:** o PRÓXIMO recibo sair como REC-102/2026 (prova que gastou um número só) e conferir PDF na pasta do Drive e o registro na lista.
-2. Gerar o PDF de uma ficha de sindicalização pelo SISGEP: abre normal.
+2. ~~Gerar o PDF de uma ficha~~ **RODOU em 03/12/2026 15:40, na homologação (registro do editor enviado pelo usuário):** `regerarPDFTeste` terminou com "PDF regerado" e o link do Drive (chama `gerarPDFFichaSindicalizacao_`). **Falta:** o usuário abrir o link e confirmar que o PDF abre com layout e assinatura; a chamada pela tela (aprovar ficha) segue não testada.
 3. Voucher: abrir um pedido e confirmar que o cadastro continua sendo registrado/atualizado.
 4. Como dono, no editor, rodar `diagnosticoFilaOficiosSISGEP()`: funciona. Sem sessão, na
    página, chamar um dos diagnósticos: erro de sessão.
