@@ -716,7 +716,8 @@ function verificarAmbiente() {
   Logger.log("URL: "      + info.urlBase);
 }
 
-function copiarUsuariosParaHomologacao() {
+function copiarUsuariosParaHomologacao(t) {
+  exigirAdminOuSessao_(t, "config", "copiarUsuariosParaHomologacao", true);
   var ssProducao    = SpreadsheetApp.openById("1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E");
   var ssHomologacao = SpreadsheetApp.openById("1ZRjyxKew4YJxEuMejNqfORfHw58Lg3UWii73UHiAS8c");
   var abaOrigem = ssProducao.getSheetByName("USUARIO");
