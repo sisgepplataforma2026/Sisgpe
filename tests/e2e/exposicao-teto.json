@@ -1,7 +1,7 @@
 {
-  "teto": 189,
-  "medidoEm": "2026-11-25",
-  "observacao": "Teto aceito conscientemente. Baixa a cada modulo fechado; nunca sobe sem decisao registrada. Historico: 219 (medicao inicial) -> 215 (fechamento do Parque do China) -> 224 (21/08/2026, ver decisao abaixo) -> 216 -> 212 -> 208 -> 204 (01/09/2026, quatro rodadas da frente A do Modulo 03).",
+  "teto": 181,
+  "medidoEm": "2026-12-02",
+  "observacao": "Teto aceito conscientemente. Baixa a cada modulo fechado; nunca sobe sem decisao registrada. Historico: 219 (medicao inicial) -> 215 (fechamento do Parque do China) -> 224 (21/08/2026, ver decisao abaixo) -> 216 -> 212 -> 208 -> 204 (01/09/2026, quatro rodadas da frente A do Modulo 03). -> 181 (02/12/2026: Contatos virou privado, 12 funcoes; e gerarDiagnosticoSISGEP, gerarNumeroReciboSeguro e gerarPDFRecibo fechadas; t151, t153, t154).",
   "decisao_2026_08_21": {
     "motivo": "O teto estava estourado desde 06/08 e ninguem foi avisado: o t6-exposicao.js terminava com process.exit(0) na marra, que passava por cima do process.exitCode=1 marcado pelo resumo(). O teste imprimia a falha na tela e devolvia 0 ao sistema, entao o run-suite.js dizia VERDE. Medicoes reais no periodo cego: 215 -> 217 -> 220 -> 229 -> 230 -> 221 -> 224. Corrigido o exit, o teto foi reconciliado com a medicao atual DEPOIS de conferir uma a uma as 9 funcoes acima de 215.",
     "as_9_funcoes_conferidas": [

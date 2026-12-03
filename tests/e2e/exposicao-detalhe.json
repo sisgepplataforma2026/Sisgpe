@@ -1,7 +1,7 @@
 {
   "medidoEm": "2026-12-03",
-  "totalPublicas": 1146,
-  "protegidas": 869,
+  "totalPublicas": 1134,
+  "protegidas": 872,
   "expostas": [
     {
       "nome": "beneficiosPrepararLinkInteresse",
@@ -907,47 +907,7 @@
       "nome": "validarVoucherPublico",
       "arquivo": "VoucherValidacao.gs",
       "escreve": false
-    },
-    {
-      "nome": "adicionarContato",
-      "arquivo": "contatos.gs",
-      "escreve": true
-    },
-    {
-      "nome": "excluirContato",
-      "arquivo": "contatos.gs",
-      "escreve": true
-    },
-    {
-      "nome": "atualizarContato",
-      "arquivo": "contatos.gs",
-      "escreve": true
-    },
-    {
-      "nome": "buscarContatosFiltrados",
-      "arquivo": "contatos.gs",
-      "escreve": false
-    },
-    {
-      "nome": "obterDashboardContatos",
-      "arquivo": "contatos.gs",
-      "escreve": false
-    },
-    {
-      "nome": "obterContatoPorId",
-      "arquivo": "contatos.gs",
-      "escreve": false
-    },
-    {
-      "nome": "excluirContatos",
-      "arquivo": "contatos.gs",
-      "escreve": true
-    },
-    {
-      "nome": "organizarListasWhatsApp",
-      "arquivo": "contatos.gs",
-      "escreve": false
     }
   ],
-  "inconclusivas": 88
+  "inconclusivas": 81
 }

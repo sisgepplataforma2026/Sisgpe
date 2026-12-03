@@ -1331,7 +1331,7 @@ function obterPlanilhaSISGEP_() {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (ss) return ss;
   } catch (e) {}
-  return SpreadsheetApp.openById("1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E");
+  return planilhaSisgep_();
 }
 
 function obterAbaAdiadosEmailIA_() {
