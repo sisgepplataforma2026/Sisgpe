@@ -7,20 +7,43 @@ const fs = require("fs");
 const PASTA = "SISGEP — Ingressos (robô)";
 const dig = s => String(s || "").replace(/\D/g, "");
 
+let _tkCache = null;   // 04/12/2026: um token por execução (antes: um por arquivo gravado → estourava a cota do Drive por minuto)
 async function tokenGoogle() {
+  if (_tkCache && Date.now() - _tkCache.em < 45 * 60 * 1000) return _tkCache.v;
+  const v = await tokenGoogle_();
+  _tkCache = { v, em: Date.now() }; return v;
+}
+async function tokenGoogle_() {
   const rc = JSON.parse(process.env.CLASPRC_JSON || "{}"); const toks = rc.tokens || {}; const t = toks.default || Object.values(toks)[0] || rc.token || {};
   const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: t.client_id || "", client_secret: t.client_secret || "", refresh_token: t.refresh_token || "", grant_type: "refresh_token" }) });
   const j = await r.json(); if (!j.access_token) throw new Error("token Google: " + (j.error || r.status)); return j.access_token;
 }
+/* Cota do Drive ("Units per minute per user", 403/429) e erro 5xx: espera e tenta de novo, em vez de derrubar o ingresso. */
 async function drive(tk, metodo, url, corpo, tipo, bruto) {
+  let esp = 2000;
+  for (let t = 0; ; t++) {
+    try { return await drive_(tk, metodo, url, corpo, tipo, bruto); }
+    catch (e) {
+      const m = String(e.message || "");
+      if (t >= 5 || !/Drive (429|5\d\d)|Drive 403[^\n]*(Quota|rateLimit|userRateLimit)/i.test(m)) throw e;
+      await new Promise(r => setTimeout(r, esp + Math.floor(Math.random() * 1000))); esp *= 2;
+    }
+  }
+}
+async function drive_(tk, metodo, url, corpo, tipo, bruto) {
   const r = await fetch(url, { method: metodo, headers: { Authorization: "Bearer " + tk, ...(tipo ? { "Content-Type": tipo } : {}) }, body: corpo });
   const txt = await r.text();
   if (!r.ok) { let m = ""; try { const j = JSON.parse(txt); m = ((j.error && (j.error.message || "")) + " " + ((j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || "")).trim(); } catch (e) {} throw new Error("Drive " + r.status + (m ? " — " + m.slice(0, 200) : "") + " [" + metodo + " " + String(url).replace(/\?.*$/, "").replace(/[0-9A-Za-z_-]{20,}/g, "<id>") + "]"); }
   return bruto ? txt : (txt ? JSON.parse(txt) : {});
 }
 const q = s => encodeURIComponent(s);
+let _pastaCache = null;
 async function pastaId(tk) {
+  if (_pastaCache) return _pastaCache;
+  return (_pastaCache = await pastaId_(tk));
+}
+async function pastaId_(tk) {
   const f = (await drive(tk, "GET", "https://www.googleapis.com/drive/v3/files?q=" + q(`name = '${PASTA}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`) + "&fields=files(id)")).files[0];
   if (!f) throw new Error("pasta do robô não existe no Drive"); return f.id;
 }
