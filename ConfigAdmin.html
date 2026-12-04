@@ -94,12 +94,16 @@
       if(p) p.style.display=(k===nome)?"block":"none";
       if(t){ t.classList.toggle("on",k===nome); t.setAttribute("aria-selected",k===nome?"true":"false"); }
     });
+    if(nome==="usuarios" && !window.__cfgUsuariosCarregado && typeof window.acCarregar==="function"){
+      window.__cfgUsuariosCarregado=true; window.acCarregar();
+    }
   };
   window.cfgAtualizarTudo=function(){
     cfgCarregar();
     if(typeof window.acCarregar==="function") window.acCarregar();
   };
   window.initConfig=function(){
+    window.__cfgUsuariosCarregado=false;
     cfgAba("visao");
     cfgCarregar();
     if(typeof window.initAcessoAdmin==="function") window.initAcessoAdmin();
