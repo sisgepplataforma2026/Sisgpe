@@ -24,5 +24,11 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   txt = t.win.document.getElementById("acLista").textContent;
   b.ok(/falha simulada/.test(txt) && !/Carregando/.test(txt), "mostra o erro em vez de ficar carregando", txt.slice(0, 80));
   g.acessoListarUsuarios = origLista;
+  b.fluxo("ACESSO · dado inesperado quebra o desenho: aparece o erro, não 'Carregando...' (04/12/2026)");
+  g.acessoListarUsuarios = function () { return { ok: true, usuarios: [{ usuario: "x", nome: "X", status: "ATIVO", todos: false }] }; };   // sem 'modulos'
+  t = abrir(); await esperar(1500); t.win.spIr("config"); await esperar(800); t.win.cfgAba("usuarios"); await esperar(2000);
+  txt = t.win.document.getElementById("acLista").textContent;
+  b.ok(/Erro ao desenhar a lista/.test(txt) && !/Carregando/.test(txt), "mostra 'Erro ao desenhar a lista' com o motivo", txt.slice(0, 90));
+  g.acessoListarUsuarios = origLista;
   b.resumo(); process.exit(process.exitCode || 0);
 })();
