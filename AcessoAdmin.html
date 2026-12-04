@@ -96,23 +96,28 @@
      ocupado, cada chamada em fila custava até 20 s. A lista pinta assim que os usuários chegam;
      o catálogo só troca a chave pelo nome do módulo quando chega. */
   window.acCarregar=function(){
-    var eu=++SEQ, box=g("acLista");
-    if(box)box.innerHTML='<div style="color:#94a3b8;padding:16px;text-align:center;">Carregando...</div>';
-    var respondeu=false;
-    setTimeout(function(){ if(eu===SEQ&&!respondeu) erroBox("A lista não respondeu. Clique em Atualizar para tentar de novo."); },25000);
+    var eu=++SEQ, box=g("acLista"), t0=Date.now(), etapa="aguardando o servidor", respondeu=false;
+    function msg(){ var s=Math.round((Date.now()-t0)/1000); var b=g("acLista"); if(b&&eu===SEQ&&!respondeu)b.innerHTML='<div style="color:#94a3b8;padding:16px;text-align:center;">Carregando... '+(s>3?'('+s+' s, '+etapa+')':'')+'</div>'; }
+    msg();
+    var rel=setInterval(function(){ if(eu!==SEQ||respondeu){clearInterval(rel);return;} msg(); },1000);
+    setTimeout(function(){ if(eu===SEQ&&!respondeu){ clearInterval(rel); erroBox("A lista não respondeu em 25 s ("+etapa+"). Clique em Atualizar para tentar de novo."); } },25000);
     google.script.run
-      .withSuccessHandler(function(r){ if(eu!==SEQ)return; CATALOGO=(r&&r.modulos)||[]; if(USUARIOS.length)pintar(); })
+      .withSuccessHandler(function(r){ if(eu!==SEQ)return; try{ CATALOGO=(r&&r.modulos)||[]; if(USUARIOS.length)pintar(); }catch(e){} })
       .withFailureHandler(function(){})
       .acessoListarModulos(tk());
     google.script.run
       .withSuccessHandler(function(r){
-        if(eu!==SEQ)return; respondeu=true;
-        if(!r||r.ok!==true){erroBox((r&&r.mensagem)||"Erro.");return;}
-        USUARIOS=r.usuarios||[];
-        pintar();
-        acrescentarEstado(eu);
+        if(eu!==SEQ)return; respondeu=true; clearInterval(rel);
+        /* Um erro AQUI era engolido pelo google.script.run e a tela ficava em "Carregando..." para sempre. Agora aparece. */
+        try{
+          if(!r||r.ok!==true){erroBox((r&&r.mensagem)||"Erro.");return;}
+          USUARIOS=r.usuarios||[];
+          etapa="desenhando a lista";
+          pintar();
+          acrescentarEstado(eu);
+        }catch(e){ erroBox("Erro ao desenhar a lista: "+((e&&e.message)||e)); }
       })
-      .withFailureHandler(function(e){ if(eu!==SEQ)return; respondeu=true; erroBox((e&&e.message)||e); })
+      .withFailureHandler(function(e){ if(eu!==SEQ)return; respondeu=true; clearInterval(rel); erroBox((e&&e.message)||e); })
       .acessoListarUsuarios(tk());
   };
 
