@@ -177,8 +177,13 @@ const contar = (tela, fn) => tela.chamadas.filter(c => c.fn === fn).length;
     contar(tCfg, "getConfigPainel") + " chamada(s)");
   // O AcessoAdmin é incluído DENTRO do ConfigAdmin e não tinha entrada própria.
   // Agora o initConfig o chama — se alguém desfizer, cai aqui.
+  // 04/12/2026: a lista de usuários só carrega quando a aba "Usuários e acesso" abre (cfgAba), não junto da Visão geral.
+  b.ok(contar(tCfg, "acessoListarUsuarios") === 0,
+    "a lista de usuários NÃO carrega antes de abrir a aba Usuários",
+    contar(tCfg, "acessoListarUsuarios") + " chamada(s)");
+  tCfg.win.cfgAba("usuarios"); await esperar(2000);
   b.ok(contar(tCfg, "acessoListarUsuariosComEstado") > 0,
-    "e o AcessoAdmin junto, pela ligação criada no initConfig",
+    "e o AcessoAdmin carrega ao abrir a aba Usuários, pela ligação do cfgAba",
     contar(tCfg, "acessoListarUsuariosComEstado") + " chamada(s)");
 
   b.passo("8. abrir Benefícios pelo spIr");

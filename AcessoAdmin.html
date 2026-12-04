@@ -92,29 +92,29 @@
   var SEQ=0;
   function erroBox(msg){var box=g("acLista"); if(box)box.innerHTML='<div style="color:#991b1b;padding:16px;text-align:center;">'+esc(msg)+'</div>';}
 
+  /* As duas leituras saem JUNTAS (antes eram em fila: catálogo, depois usuários) — com o servidor
+     ocupado, cada chamada em fila custava até 20 s. A lista pinta assim que os usuários chegam;
+     o catálogo só troca a chave pelo nome do módulo quando chega. */
   window.acCarregar=function(){
     var eu=++SEQ, box=g("acLista");
     if(box)box.innerHTML='<div style="color:#94a3b8;padding:16px;text-align:center;">Carregando...</div>';
     var respondeu=false;
-    setTimeout(function(){ if(eu===SEQ&&!respondeu) erroBox("A lista não respondeu. Clique em Atualizar para tentar de novo."); },15000);
+    setTimeout(function(){ if(eu===SEQ&&!respondeu) erroBox("A lista não respondeu. Clique em Atualizar para tentar de novo."); },25000);
     google.script.run
-      .withSuccessHandler(function(r){ if(eu!==SEQ)return; CATALOGO=(r&&r.modulos)||[]; carregarUsuarios(eu,function(){respondeu=true;}); })
-      .withFailureHandler(function(e){ if(eu!==SEQ)return; respondeu=true; erroBox((e&&e.message)||e); })
+      .withSuccessHandler(function(r){ if(eu!==SEQ)return; CATALOGO=(r&&r.modulos)||[]; if(USUARIOS.length)pintar(); })
+      .withFailureHandler(function(){})
       .acessoListarModulos(tk());
-  };
-
-  function carregarUsuarios(eu,marcar){
     google.script.run
       .withSuccessHandler(function(r){
-        if(eu!==SEQ)return; marcar();
+        if(eu!==SEQ)return; respondeu=true;
         if(!r||r.ok!==true){erroBox((r&&r.mensagem)||"Erro.");return;}
         USUARIOS=r.usuarios||[];
         pintar();
         acrescentarEstado(eu);
       })
-      .withFailureHandler(function(e){ if(eu!==SEQ)return; marcar(); erroBox((e&&e.message)||e); })
+      .withFailureHandler(function(e){ if(eu!==SEQ)return; respondeu=true; erroBox((e&&e.message)||e); })
       .acessoListarUsuarios(tk());
-  }
+  };
 
   /* Estado opcional: nunca derruba a lista. */
   function acrescentarEstado(eu){
@@ -259,14 +259,8 @@
 
   // Carrega quando a tela de Configurações abre. Só administrador
   // consegue ler: para os demais a seção some, em vez de mostrar erro.
-  window.initAcessoAdmin=function(){
-    google.script.run
-      .withSuccessHandler(function(){ acCarregar(); })
-      .withFailureHandler(function(){
-        var s=g("cfgAcessoSection"); if(s)s.style.display="none";
-      })
-      .acessoListarModulos(tk());
-  };
+  /* A lista carrega quando a aba "Usuários e acesso" é aberta (cfgAba, ConfigAdmin.html). */
+  window.initAcessoAdmin=function(){};
   /* CARREGAMENTO SOB DEMANDA (auditoria M01, lote 2 — 31/08/2026).
      Esta tela buscava os dados no DOMContentLoaded, ou seja, em toda carga da
      página, mesmo com o módulo fechado. Quem inicializa agora é o initModulo()
