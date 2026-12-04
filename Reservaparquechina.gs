@@ -1961,20 +1961,16 @@ function simularBackfillParqueChina(tokenSessao) {
   Logger.log(JSON.stringify(r, null, 2));
   return r;
 }
-/** ID da planilha de producao do SISGEP. Ajuste aqui se mudar. */
-var PC_PLANILHA_ID_BACKFILL = "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E";
-
 /**
  * Abre a planilha de forma tolerante: tenta a ativa (quando o script e bound)
- * e depois o ID fixo. Nao referencia constantes externas, entao nunca lanca
- * ReferenceError.
+ * e depois a planilha do ambiente (planilhaSisgep_).
  */
 function pcAbrirPlanilha_(){
   try{
     var ativa = SpreadsheetApp.getActiveSpreadsheet();
     if (ativa) return ativa;
   }catch(e){}
-  return SpreadsheetApp.openById(PC_PLANILHA_ID_BACKFILL);
+  return planilhaSisgep_();
 }
 
 /**

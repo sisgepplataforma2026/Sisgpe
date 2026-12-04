@@ -1819,32 +1819,51 @@ function executarGeracaoRecibo_(dados, btn){
     "Iniciando geração..."
   );
 
-  var _polling = null;
+  /* 03/12/2026: a consulta de progresso espera a resposta anterior antes de
+     pedir de novo (antes: setInterval de 1,5 s, que empilhava consultas quando o
+     servidor demorava) e IGNORA a resposta que chega depois do fim (antes ela
+     reabria a janela "Emitindo Recibos" com o progresso antigo, para sempre). */
+  var _polling = true;
+  var _pollTimer = null;
 
-  _polling = setInterval(function(){
+  function _consultarProgressoRecibo_(){
+    if(!_polling) return;
     google.script.run
       .withSuccessHandler(function(prog){
-        if(!prog) return;
+        if(!_polling) return;
 
-        var msg = prog.status === "iniciando"
-          ? "Iniciando geração do lote..."
-          : prog.ultimo
-            ? "Gerando recibo de " + prog.ultimo.split(" ")[0] + "..."
-            : "Gerando documentos...";
+        if(prog){
+          var msg = prog.status === "iniciando"
+            ? "Iniciando geração do lote..."
+            : prog.ultimo
+              ? "Gerando recibo de " + prog.ultimo.split(" ")[0] + "..."
+              : "Gerando documentos...";
 
-        _mostrarProgressoRecibo_(
-          prog.atual || 0,
-          prog.total || total,
-          msg
-        );
+          _mostrarProgressoRecibo_(
+            prog.atual || 0,
+            prog.total || total,
+            msg
+          );
+        }
+
+        _pollTimer = setTimeout(_consultarProgressoRecibo_, 4000);
       })
-      .withFailureHandler(function(){})
+      .withFailureHandler(function(){
+        if(_polling) _pollTimer = setTimeout(_consultarProgressoRecibo_, 4000);
+      })
       .obterProgressoGeracao(SISGEP_TOKEN_SESSAO);
-  }, 1500);
+  }
+
+  function _pararProgressoRecibo_(){
+    _polling = false;
+    if(_pollTimer) clearTimeout(_pollTimer);
+  }
+
+  _pollTimer = setTimeout(_consultarProgressoRecibo_, 1500);
 
   google.script.run
     .withSuccessHandler(function(res){
-      clearInterval(_polling);
+      _pararProgressoRecibo_();
 
       if(res && res.precisaConfirmarDivergencia){
         _fecharProgressoRecibo_();
@@ -1915,7 +1934,7 @@ function executarGeracaoRecibo_(dados, btn){
       modoReciboPosGeracao(res);
     })
     .withFailureHandler(function(err){
-      clearInterval(_polling);
+      _pararProgressoRecibo_();
       _fecharProgressoRecibo_();
 
       if(btn){
