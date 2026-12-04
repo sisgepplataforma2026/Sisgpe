@@ -18,6 +18,15 @@
   <div id="cfgPainelVisao" class="cfg-wrap">
     <div id="cfgAlertaAmbiente" style="display:none;margin-bottom:14px;padding:13px 17px;border-radius:12px;background:#fef3c7;border:1.5px solid #fcd34d;color:#92400e;font-size:12.5px;font-weight:700;"></div>
     <div class="cfg-grid"><div class="cfg-card"><small>Ambiente</small><strong id="cfgAmbiente">Verificando...</strong></div><div class="cfg-card"><small>Planilha</small><strong id="cfgPlanilha">Verificando...</strong></div><div class="cfg-card"><small>Versão</small><strong id="cfgVersao">—</strong></div><div class="cfg-card"><small>Usuário</small><strong id="cfgUsuario">—</strong></div></div>
+    <div class="cfg-card" id="cfgSuspRapida" style="margin-top:14px;">
+      <strong style="display:block;font-size:15px;color:var(--navy,#001f4d);margin-bottom:4px;">&#128274; Suspender acesso rápido</strong>
+      <small style="display:block;margin-bottom:10px;">Funciona mesmo se a lista de usuários não carregar. A pessoa não entra mais e, se estiver logada, é desconectada na hora. Para reativar, use a aba Usuários e acesso.</small>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="cfgSuspNome" placeholder="Nome, login ou e-mail" autocomplete="off" style="flex:1;min-width:200px;height:40px;border:1.5px solid #cbd5e1;border-radius:10px;padding:0 12px;font:inherit;">
+        <button type="button" class="cfg-btn" id="cfgSuspBtn" onclick="cfgSuspender()" style="color:#991b1b;border-color:#f3b6b6;">Inativar e desconectar</button>
+      </div>
+      <div id="cfgSuspMsg" style="margin-top:10px;font-size:12.5px;font-weight:700;display:none;"></div>
+    </div>
   </div>
   <div id="cfgPainelUsuarios" style="display:none;padding:0 22px 22px;">
   <!-- Usuarios e acesso por modulo. Arquivo separado (AcessoAdmin)
@@ -87,6 +96,27 @@
   /* Abas. Os painéis de Visão geral e Usuários moram aqui; o da Auditoria do Portal
      é montado no index.html (cfgPainelAuditoria) porque o include dele fica lá. */
   var ABAS={visao:["cfgPainelVisao","cfgTabVisao"],usuarios:["cfgPainelUsuarios","cfgTabUsuarios"],auditoria:["cfgPainelAuditoria","cfgTabAuditoria"]};
+  window.cfgSuspender=function(){
+    var campo=g("cfgSuspNome"), btn=g("cfgSuspBtn"), msg=g("cfgSuspMsg");
+    var nome=String((campo&&campo.value)||"").trim();
+    function dizer(t,ok){ if(!msg)return; msg.style.display="block"; msg.style.color=ok?"#065f46":"#991b1b"; msg.textContent=t; }
+    if(!nome){ dizer("Digite o nome, o login ou o e-mail.",false); return; }
+    btn.disabled=true; dizer("Procurando...",true);
+    google.script.run
+      .withSuccessHandler(function(r){
+        btn.disabled=false;
+        if(!r||r.ok!==true){ dizer((r&&r.mensagem)||"Não foi possível procurar.",false); return; }
+        if(r.jaInativo){ dizer(r.nome+" ("+r.usuario+") já está inativo.",true); return; }
+        if(!window.confirm("Inativar "+r.nome+" ("+r.usuario+(r.email?" · "+r.email:"")+")?\nA pessoa não consegue mais entrar e, se estiver logada agora, é desconectada na hora.")){ dizer("Cancelado. Nada foi alterado.",true); return; }
+        btn.disabled=true; dizer("Inativando...",true);
+        google.script.run
+          .withSuccessHandler(function(x){ btn.disabled=false; if(x&&x.ok===true){ dizer(r.nome+": "+(x.mensagem||"inativado."),true); campo.value=""; } else dizer((x&&x.mensagem)||"Não foi possível inativar.",false); })
+          .withFailureHandler(function(e){ btn.disabled=false; dizer("Erro: "+((e&&e.message)||e),false); })
+          .acessoSuspenderConfirmar(r.usuario,cfgToken());
+      })
+      .withFailureHandler(function(e){ btn.disabled=false; dizer("Erro: "+((e&&e.message)||e),false); })
+      .acessoSuspenderBuscar(nome,cfgToken());
+  };
   window.cfgAba=function(nome){
     if(!ABAS[nome]) nome="visao";
     Object.keys(ABAS).forEach(function(k){
