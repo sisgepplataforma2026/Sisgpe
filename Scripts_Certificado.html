@@ -4103,6 +4103,9 @@ function nvBenefAdicionar(dados){
    +       '<option value="GRADUACAO">Graduação</option>'
    +       '<option value="POS_GRADUACAO">Pós-Graduação</option>'
    +     '</select></div>'
+   +   '<div class="cert-nv-campo js-boxNasc"><label class="cert-nv-lbl">Data de nascimento do beneficiário</label>'
+   +     '<input class="cert-nv-in js-nasc" type="date"><input class="js-idade" type="hidden">'
+   +     '<div class="cert-nv-nasc-msg js-nascMsg" style="display:none;"></div></div>'
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Curso</label>'
    +     '<input class="cert-nv-in js-curso"></div>'
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Percentual (%)</label>'
@@ -4151,12 +4154,53 @@ function nvBenefAdicionar(dados){
   if(dados.instituicao) c.querySelector('.js-inst').setAttribute('data-manual','1');
   nvBenefInstAuto(c);
 
+  /* DATA DE NASCIMENTO DO DEPENDENTE (07/12/2026, pedido do usuário): cada cartão tem a sua — antes o 2º e o 3º herdavam a do 1º.
+     Cônjuge não tem o campo, como no beneficiário de cima. */
+  c.querySelector('.js-nasc').addEventListener('input', function(){ nvBenefNascCalcular(c); });
+  c.querySelector('.js-nasc').addEventListener('change', function(){ nvBenefNascCalcular(c); });
+  c.querySelector('.js-quem').addEventListener('change', function(){ nvBenefNascSincronizar(c); });
+  var _pedidoNv = g('certNvDataPedido');
+  if(_pedidoNv){
+    var _recalc = function(){ if(c.isConnected) nvBenefNascCalcular(c); };
+    _pedidoNv.addEventListener('input', _recalc); _pedidoNv.addEventListener('change', _recalc);
+  }
+  nvBenefNascSincronizar(c);
+
   lista.appendChild(c);
   nvBenefRenumerar();
   /* O Salvar pode estar desabilitado por uma trava do beneficiário de cima;
      com card extra ela deixa de valer — ver nvSalvarHabilitar. */
   nvSalvarHabilitar();
   return c;
+}
+
+/* Idade e aviso do dependente do cartão — a MESMA conta e os mesmos textos do beneficiário de cima (nvNascCalcular). */
+function nvBenefNascCalcular(c){
+  var inp = c.querySelector('.js-nasc'), out = c.querySelector('.js-idade'), msg = c.querySelector('.js-nascMsg');
+  if(!inp || !out || !msg) return;
+  var nasc = nvNascPartes_(inp.value), pedido = document.getElementById('certNvDataPedido');
+  var ref = nvNascPartes_(pedido && pedido.value);
+  if(!ref){ var h = new Date(); ref = { a:h.getFullYear(), m:h.getMonth()+1, d:h.getDate() }; }
+  var cls = '', txt = '', idade = '';
+  if(nasc){
+    idade = nvNascIdade_(nasc, ref);
+    var dd = String(nasc.d).padStart(2,'0')+'/'+String(nasc.m).padStart(2,'0')+'/'+(nasc.a+25);
+    if(idade < 0){ cls = 'trava'; txt = 'A data de nascimento é posterior à data do pedido — confira.'; idade = ''; }
+    else if(idade > 24){ cls = 'trava'; txt = 'Beneficiário com '+idade+' anos: o limite da convenção é 24 anos — a solicitação será recusada.'; }
+    else if(idade >= 23){ cls = 'alerta'; txt = '⚠ Atenção: o beneficiário tem '+idade+' anos. O limite da convenção é 24 anos — ele perde o direito em '+dd+' (ao completar 25). Confira antes de salvar.'; }
+    else { cls = 'ok'; txt = 'Idade na data do pedido: '+idade+' anos.'; }
+  }
+  out.value = idade === '' ? '' : String(idade);
+  msg.className = 'cert-nv-nasc-msg js-nascMsg' + (cls ? ' '+cls : '');
+  msg.textContent = txt;
+  msg.style.display = txt ? '' : 'none';
+}
+/* Cônjuge não tem data de nascimento aqui: o campo some e é limpo (campo invisível com valor dentro iria para a planilha). */
+function nvBenefNascSincronizar(c){
+  var q = nvQuemDe(c.querySelector('.js-quem').value);
+  var box = c.querySelector('.js-boxNasc');
+  if(box) box.style.display = q.idade ? '' : 'none';
+  if(!q.idade){ c.querySelector('.js-nasc').value = ''; nvBenefNascCalcular(c); }
 }
 
 function nvBenefLimpar(){
@@ -4268,7 +4312,9 @@ function nvBenefPayload(){
       emailInstituicao: c.querySelector('.js-inst').getAttribute('data-auto') === '1' ? nvBenefEscolaTitular().email : (c.querySelector('.js-inst').getAttribute('data-email') || ''),
       modalidade: c.querySelector('.js-modalidade').value,
       curso: c.querySelector('.js-curso').value,
-      percentual: c.querySelector('.js-percentual').value
+      percentual: c.querySelector('.js-percentual').value,
+      dataNascimento: c.querySelector('.js-nasc').value,
+      idadeBeneficiario: c.querySelector('.js-idade').value === '' ? '' : Number(c.querySelector('.js-idade').value)
     }, nvEscolaDifDe(c.querySelector('.js-escolaDif'), c.querySelector('.js-escolaMotivo'),
                      c.querySelector('.js-escolaNome'), c.querySelector('.js-escolaCnpj')));
   });
