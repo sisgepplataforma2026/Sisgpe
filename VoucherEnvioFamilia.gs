@@ -115,7 +115,7 @@ function voucherEnviarFamiliaPorEmail_(protocolos, opcoes, sessao) {
 
     var msg = {
       to: para,
-      subject: "Certificados de Bolsa de Estudo — protocolos " + incluidos.map(function (i) { return i.protocolo; }).join(", "),
+      subject: voucherAssuntoNominal_(incluidos),
       htmlBody: voucherCorpoEmailFamilia_(incluidos, comAnexo),
       name: "SindEducação-ES"
     };
@@ -131,9 +131,7 @@ function voucherEnviarFamiliaPorEmail_(protocolos, opcoes, sessao) {
         var grupo = emailsInst[em];
         var m = {
           to: em,
-          subject: grupo.length === 1
-            ? "Certificado de Bolsa de Estudo — protocolo " + grupo[0].protocolo
-            : "Certificados de Bolsa de Estudo — protocolos " + grupo.map(function (i) { return i.protocolo; }).join(", "),
+          subject: voucherAssuntoNominal_(grupo),
           htmlBody: grupo.length === 1 ? voucherCorpoEmail_(grupo[0], !!blobs[grupo[0].protocolo]) : voucherCorpoEmailFamilia_(grupo, grupo.every(function (i) { return !!blobs[i.protocolo]; })),
           name: "SindEducação-ES"
         };

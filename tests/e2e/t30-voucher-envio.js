@@ -224,7 +224,7 @@ const m1 = ultimoEmail();
 b.ok(!!m1, "um e-mail foi de fato entregue ao GmailApp");
 b.igual(m1 && m1.to, "beatriz@exemplo.com", "destinatário é o associado");
 b.igual(m1 && m1.cc, "secretaria@ieses.edu.br", "instituição vai em CÓPIA, não no destinatário");
-b.ok(String(m1 && m1.subject || "").indexOf(PROTOCOLO) > -1, "assunto traz o protocolo");
+b.ok(/^Certificado de Bolsa de Estudo — \S/.test(String(m1 && m1.subject || "")) && String(m1.subject).indexOf(PROTOCOLO) === -1, "assunto é nominal, sem o número da bolsa (07/12/2026)", m1 && m1.subject);
 /* O código de validação SAIU do corpo por pedido do usuário (23/11/2026);
  * continua no PDF anexado. O teste agora trava o contrário: não volta sem querer. */
 b.ok(String(m1 && m1.htmlBody || "").indexOf("A1B2C3D4") === -1, "corpo NÃO traz o código de validação (fica no PDF)");
