@@ -633,10 +633,12 @@ function el(id) { return doc.getElementById(id); }
   b.ok(!!btnEmitir.getAttribute("data-prot"), "e ele carrega o protocolo junto do id",
     btnEmitir.getAttribute("data-prot"));
   btnEmitir.setAttribute("data-id", "ID-QUE-NAO-EXISTE");
-  const antesEmit = t.chamadas.filter(c => c.fn === "gerarDocumentoCertBolsaCompleto").length;
+  /* 07/12/2026: o Emitir de linha APROVADO abre o modal Ver / Ações (não a
+   * prévia), então não há chamada ao servidor: o modal mostra o protocolo. */
+  const protEmit = btnEmitir.getAttribute("data-prot");
   btnEmitir.dispatchEvent(new win.Event("click", { bubbles: true }));
   await t.assentar(120);
-  b.igual(t.chamadas.filter(c => c.fn === "gerarDocumentoCertBolsaCompleto").length, antesEmit + 1,
+  b.igual(el("certModalSub").textContent, protEmit,
     "com o id inválido, o protocolo salva o clique");
 
   b.passo("45. E quando nem o protocolo bate, ele RECLAMA");

@@ -2815,7 +2815,11 @@ function cert_renderTabela(){
          clique só produzir documento definitivo, com código de validação e
          status EMITIDO — sem ninguém ver o papel antes. Agora o clique abre
          o modal com a prévia, e emitir é uma segunda decisão. */
-      if(s){ certDocAbrir(s); }
+      /* APROVADO (pedido do usuário, 07/12/2026): o "Emitir" da lista abre o
+         modal Ver / Ações, onde o Gerar certificado funciona. No modal de
+         prévia o Gerar ficava em "Gerando..." sem terminar. EMITIDO (🎓,
+         Imprimir) segue abrindo a prévia. */
+      if(s){ if(String(s.status||'').toUpperCase()==='APROVADO') cert_abrirModal(s); else certDocAbrir(s); }
     });
   });
   tbody.querySelectorAll('.cert-sel-linha').forEach(function(cb){
