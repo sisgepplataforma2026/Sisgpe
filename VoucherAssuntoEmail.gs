@@ -22,3 +22,18 @@ function voucherAssuntoNominal_(itens) {
   var prots = lista.map(function (i) { return i.protocolo; }).filter(Boolean);
   return prots.length ? base + (plural ? " — protocolos " : " — protocolo ") + prots.join(", ") : base;
 }
+
+/**
+ * NOME DO ANEXO — NOMINAL (pedido do usuário, 07/12/2026: "o anexo para o aluno
+ * também"). Só renomeia a CÓPIA que vai no e-mail ao aluno/responsável; o
+ * arquivo no Drive (com data e protocolo) não é tocado. `item`: { beneficiario,
+ * nome, protocolo }. Sem nome, mantém o nome original do arquivo.
+ */
+function voucherAnexoNominal_(blob, item) {
+  if (!blob) return blob;
+  var n = String((item && (item.beneficiario || item.nome)) || "").trim()
+    .replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!n) return blob;
+  try { blob.setName("Certificado de Bolsa de Estudo - " + n + ".pdf"); } catch (e) {}
+  return blob;
+}

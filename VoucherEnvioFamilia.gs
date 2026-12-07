@@ -121,7 +121,11 @@ function voucherEnviarFamiliaPorEmail_(protocolos, opcoes, sessao) {
     };
     msg.remetente = envioRemetentePorSessao_(sessao);   // 26/11/2026
     if (ccNoUnico) msg.cc = ccNoUnico;
-    var anexosTodos = incluidos.map(function (i) { return blobs[i.protocolo]; }).filter(function (x) { return !!x; });
+    /* Nome nominal só na CÓPIA que vai ao aluno/responsável; os blobs originais (usados no e-mail da escola) ficam intactos. */
+    var anexosTodos = incluidos.map(function (i) {
+      var bl = blobs[i.protocolo];
+      return bl ? voucherAnexoNominal_(bl.copyBlob ? bl.copyBlob() : bl, i) : null;
+    }).filter(function (x) { return !!x; });
     if (anexosTodos.length) msg.attachments = anexosTodos;
     voucherEnviarMsg_(msg);
     var emails = 1;
