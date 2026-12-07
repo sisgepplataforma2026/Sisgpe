@@ -310,7 +310,7 @@ function voucherEnviarPorEmail_(protocolo, opcoes, sessao) {
 
     var msg = {
       to: para,
-      subject: "Certificado de Bolsa de Estudo — protocolo " + pronto.protocolo,
+      subject: voucherAssuntoNominal_([pronto]),
       htmlBody: voucherCorpoEmail_(pronto, anexos.length > 0),
       name: "SindEducação-ES"
     };
