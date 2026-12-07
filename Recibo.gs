@@ -4294,6 +4294,16 @@ function gerarHtmlReciboCompleto_(p, isPreview) {
     ? '<img src="data:' + p.assMime + ';base64,' + p.assBase64 + '" style="height:52px;width:auto;object-fit:contain;display:block;margin:0 auto 2px;">'
     : '';
 
+  /* Logo no cabeçalho (desenho aprovado em 07/12/2026: docs/mock-recibo-logo-no-cabecalho.png).
+     Só entra se houver imagem de verdade; sem ela o cabeçalho sai exatamente como antes. */
+  var logoAbre = "", logoFecha = "", logoEstiloInner = "";
+  if (p.logoBase64 && /^image\//.test(p.logoMime || "")) {
+    logoEstiloInner = ' style="display:flex;align-items:center;gap:18px;"';
+    logoAbre = '<div style="width:84px;height:84px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">' +
+      '<img src="data:' + p.logoMime + ';base64,' + p.logoBase64 + '" style="max-width:76px;max-height:76px;object-fit:contain;display:block;"></div><div>';
+    logoFecha = '</div>';
+  }
+
   var textoCorpoPagamento = p.textoPgtoCorpo || p.textoPgto || "";
   var rotuloPagamento = p.rotuloPagamento || (
     p.formaPagamento === "CHEQUE"
@@ -4815,13 +4825,13 @@ ${actionBar}
 <div class="rec">
 
   <div class="th">
-    <div class="th-inner">
+    <div class="th-inner"${logoEstiloInner}>${logoAbre}
       <div class="th-nome">SINDEDUCAÇÃO-ES</div>
       <div class="th-sub">
         Sindicato dos Educadores Técnico-Administrativos em<br>
         Estabelecimentos de Ensino Particular no Estado do Espírito Santo
       </div>
-      <div class="th-cnpj">CNPJ: 31.815.780/0001-51</div>
+      <div class="th-cnpj">CNPJ: 31.815.780/0001-51</div>${logoFecha}
     </div>
   </div>
 

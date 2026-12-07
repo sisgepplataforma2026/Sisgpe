@@ -67,19 +67,39 @@ const W = b.logar(g, "wanderson");
   const polls = t.chamadas.filter(c => c.fn === "obterProgressoGeracao").length;
   b.ok(polls <= 3, "poucas consultas de progresso durante uma emissão de ~3 s (sem acúmulo)", polls + " consultas");
 
-  b.passo("4. Com diferença no demonstrativo: o aviso, a confirmação e a segunda emissão");
-  let perguntas = 0;
-  win.confirm = (m) => { perguntas++; return true; };
+  b.passo("4. Com diferença no demonstrativo: modal do SISGEP (não o confirm nativo), confirmar e gerar");
+  let nativo = 0;
+  win.confirm = (m) => { nativo++; return true; };
+  const dm = () => win.document.getElementById("modalDivergenciaRecibo");
   const div = JSON.parse(JSON.stringify(dados));
   div.valorTotal = "99,12";                       /* soma 100,00 ≠ 99,12 → diferença de 0,88 */
-  const antes = t.chamadas.filter(c => c.fn === "gerarReciboWeb").length;
+  let antes = t.chamadas.filter(c => c.fn === "gerarReciboWeb").length;
   win.executarGeracaoRecibo_(div, btn);
+  await t.assentar(4000);
+  b.ok(!!dm(), "o modal de divergência existe na tela");
+  b.ok(dm() && dm().style.display === "flex", "o modal abriu", dm() && dm().style.display);
+  b.ok(nativo === 0, "não usou o confirm nativo", String(nativo));
+  b.ok(win.document.activeElement && win.document.activeElement.id === "btnDivRecCancelar", "foco inicial no Cancelar");
+  b.ok(/0,88/.test(win.document.getElementById("divRecTabela").textContent), "mostra a diferença", win.document.getElementById("divRecTabela").textContent);
+  b.ok(t.chamadas.filter(c => c.fn === "gerarReciboWeb").length - antes === 1, "ainda NÃO gerou (só pediu confirmação)");
+  win.document.getElementById("btnDivRecContinuar").click();
   await t.assentar(11000);
-  const emissoes = t.chamadas.filter(c => c.fn === "gerarReciboWeb").length - antes;
-  b.ok(perguntas === 1, "perguntou UMA vez sobre a diferença", String(perguntas));
-  b.ok(emissoes === 2, "e emitiu de novo, confirmado (1ª pede confirmação, 2ª gera)", String(emissoes));
+  b.ok(t.chamadas.filter(c => c.fn === "gerarReciboWeb").length - antes === 2, "confirmado: emitiu de novo");
+  b.ok(dm().style.display === "none", "o modal de divergência fechou");
   b.ok(modal().style.display === "none", "a janela de progresso ficou FECHADA no fim", "display=" + modal().style.display);
   b.ok(/recibo\(s\) gerado\(s\) com sucesso/.test(win.document.body.textContent), "o resultado aparece");
+
+  b.passo("5. Cancelar não gera nada");
+  antes = t.chamadas.filter(c => c.fn === "gerarReciboWeb").length;
+  const div2 = JSON.parse(JSON.stringify(dados)); div2.valorTotal = "99,12";
+  win.executarGeracaoRecibo_(div2, btn);
+  await t.assentar(4000);
+  b.ok(dm().style.display === "flex", "o modal reabriu na segunda tentativa", dm().style.display);
+  win.document.getElementById("btnDivRecCancelar").click();
+  await t.assentar(1500);
+  b.ok(t.chamadas.filter(c => c.fn === "gerarReciboWeb").length - antes === 1, "cancelou: não houve segunda emissão");
+  b.ok(dm().style.display === "none", "o modal fechou");
+  b.ok(/cancelada/i.test(t.texto("#recStatus") || win.document.body.innerHTML), "avisa que a geração foi cancelada", (win.document.getElementById("recStatus").innerHTML).slice(-200));
 
   b.resumo();
   process.exit(process.exitCode || 0);
