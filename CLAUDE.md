@@ -682,6 +682,15 @@ contador e o advogado da escola conferem.
 Exceção: o módulo de Negociação Coletiva trabalha sobre o texto negociado e
 pode usar a numeração dele.
 
+## 🎨 IDENTIDADE DO SISGEP × LOGO DO SINDEDUCAÇÃO (usuário, 08/12/2026)
+
+O SISGEP tem identidade visual própria, aprovada (logo hexágono "S" azul/verde, frase "A inteligência que transforma a gestão.",
+paleta #061A40 / #006CE5 / #00CDBB / #FFFFFF; arquivo SISGEP_logo_aprovada.png, 1065×345, fundo branco). Decisão: *"a gente vai começar aos
+poucos a utilizar isso que foi aprovado"*; *"tudo que tiver com a logo do SindEducação mantém"* — o SindEducação-ES é o projeto piloto em que o
+SISGEP é desenvolvido com problemas reais. Portanto: **NÃO trocar nem remover nenhuma logo do SindEducação** (certificados, ofícios, e-mails,
+timbrados, telas); a marca do SISGEP entra **só onde o sistema se identifica como produto**, aos poucos, cada lugar com mockup antes e "sim".
+**Não trocar a paleta/tipografia do sistema** sem decisão dele. Imagem embutida: reduzida (~25 KB) por causa do limite de tamanho do Apps Script.
+
 ## Padrão visual obrigatório (Design System)
 
 A partir de 2026-08-03, **toda implementação nova ou alterada de tela deve seguir o Design System abaixo**, definido na Auditoria de Padronização Visual (skill `sisgep-auditoria-ui-design-system`, artifact publicado: https://claude.ai/code/artifact/c1262106-7f88-492c-87b8-ed974779ce5b). Não crie paleta, header, card, botão ou modal novo "do zero" para uma tela — reaproveite os tokens e componentes já existentes em `OficiosStyles.html`, que é o CSS mestre canônico do sistema.
