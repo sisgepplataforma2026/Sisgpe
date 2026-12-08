@@ -548,6 +548,7 @@ function el(id) { return doc.getElementById(id); }
   await t.assentar(30);
   b.igual(el("certNvSalvarAprovar").disabled, true,
     "'ok' não é motivo — o salvar continua travado");
+  b.ok(/Faltam 13/.test(el("certNvExcecaoAviso").textContent), "a caixa diz quantos caracteres faltam (08/12/2026)", el("certNvExcecaoAviso").textContent);
 
   b.passo("39. Com o motivo escrito, o salvar libera");
   t.digitar("#certNvExcecaoTexto", "a faculdade extraviou e exigiu segunda via");
@@ -555,6 +556,7 @@ function el(id) { return doc.getElementById(id); }
   await t.assentar(30);
   t.escolher("#certNvSituacao", "ASSOCIADO");
   b.igual(el("certNvSalvarAprovar").disabled, false, "liberado");
+  b.ok(/Exceção autorizada\. Agora salve/.test(el("certNvExcecaoAviso").textContent), "e a caixa diz que a exceção foi autorizada (08/12/2026)", el("certNvExcecaoAviso").textContent);
   b.ok(/cert-nv-trava/.test(el("certNvTrava").innerHTML),
     "e a caixa vermelha CONTINUA à vista — é o lembrete de que isto é exceção");
 
