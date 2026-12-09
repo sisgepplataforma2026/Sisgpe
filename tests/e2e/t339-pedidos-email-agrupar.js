@@ -86,7 +86,19 @@ const itens = () => Array.from(doc.querySelectorAll("#vpeLista .vpe-item"));
   const cardAna = itens().find(x => /ANA/i.test(x.querySelector(".vpe-item-nome").textContent));
   b.ok(cardAna.querySelector(".vpe-grupo") && /2 e-mails deste aluno/.test(cardAna.textContent), "o cartão da Ana diz '2 e-mails deste aluno'", cardAna.textContent.slice(0, 200));
   b.igual(cardAna.querySelectorAll(".vpe-grupo button").length, 2, "e traz um atalho para abrir cada e-mail");
-  b.ok(/há 6 dias/.test(cardAna.textContent), "o tempo é o do e-mail mais antigo (6 dias)", cardAna.textContent.slice(0, 160));
+  b.ok(/há 2 dias/.test(cardAna.textContent), "o cartão mostra o e-mail mais recente (2 dias), como uma caixa de entrada", cardAna.textContent.slice(0, 160));
+  const ordemPadrao = itens().map(x => x.querySelector(".vpe-item-nome").textContent).join(" | ");
+  b.ok(/Carlos/.test(ordemPadrao.split(" | ")[0]) && /ANA/i.test(ordemPadrao.split(" | ")[1]) && /BEATRIZ/i.test(ordemPadrao.split(" | ")[2]),
+    "ordem padrão: mais recente primeiro (Carlos 1 dia, Ana 2, Bia 3)", ordemPadrao);
+  el("vpeFOrdem").value = "antigos";
+  el("vpeFOrdem").dispatchEvent(new t.win.Event("change", { bubbles: true }));
+  await t.assentar(30);
+  const ordemAntigos = itens().map(x => x.querySelector(".vpe-item-nome").textContent).join(" | ");
+  b.ok(/ANA/i.test(ordemAntigos.split(" | ")[0]) && /BEATRIZ/i.test(ordemAntigos.split(" | ")[1]) && /Carlos/.test(ordemAntigos.split(" | ")[2]),
+    "'mais antigos primeiro': a Ana (e-mail de 6 dias) vem antes da Bia (3) e do Carlos (1)", ordemAntigos);
+  el("vpeFOrdem").value = "recentes";
+  el("vpeFOrdem").dispatchEvent(new t.win.Event("change", { bubbles: true }));
+  await t.assentar(30);
 
   b.passo("3. Tela: aviso de voucher já existente");
   const cardBia = itens().find(x => /BEATRIZ/i.test(x.querySelector(".vpe-item-nome").textContent));

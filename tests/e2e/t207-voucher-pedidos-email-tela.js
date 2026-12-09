@@ -102,7 +102,13 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
     "os dois informativos numa linha fina", t.texto("#vpeMini"));
   b.igual(doc.querySelectorAll("#vpeLista .vpe-item").length, 4, "e a lista traz os 4");
 
-  b.passo("1a. A lista vem por urgência, e cada pedido diz há quanto tempo espera");
+  b.passo("1a. A lista abre como caixa de entrada (mais recente primeiro); 'por situação' põe a urgência na frente");
+  const nomesPadrao = Array.from(doc.querySelectorAll("#vpeLista .vpe-item-nome")).map(x => x.textContent);
+  b.ok(/ANA/i.test(nomesPadrao[0]) && /FULANO/i.test(nomesPadrao[1]) && /BEATRIZ/i.test(nomesPadrao[3]),
+    "por padrão: o recebido hoje (Ana) primeiro e o mais antigo (Bia, 4 dias) por último", nomesPadrao.join(" | "));
+  el("vpeFOrdem").value = "situacao";
+  el("vpeFOrdem").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await t.assentar(30);
   const nomes = Array.from(doc.querySelectorAll("#vpeLista .vpe-item-nome")).map(x => x.textContent);
   b.ok(/ANA/i.test(nomes[0]), "o pronto vem primeiro", nomes.join(" | "));
   b.ok(/josiane/i.test(nomes[1]) || /Y\b/.test(nomes[1]) || nomes[1].indexOf("⚪") > -1, "depois o que precisa de você");
