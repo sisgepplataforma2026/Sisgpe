@@ -514,9 +514,9 @@
       </div>
       <div class="cert-mcard" id="certMcardPendente" onclick="certFiltrarPorStatus('PENDENTE')">
         <div class="cert-mac mac-amber"></div>
-        <div class="cert-mcard-top"><span class="cert-mlbl">Pendentes</span><div class="cert-mico mico-amber">⏳</div></div>
+        <div class="cert-mcard-top"><span class="cert-mlbl">Aguardando aprovação</span><div class="cert-mico mico-amber">⏳</div></div>
         <div class="cert-mval" id="certStatPendente">—</div>
-        <div class="cert-msub">Aguardando análise</div>
+        <div class="cert-msub">Falta conferir e aprovar</div>
       </div>
       <div class="cert-mcard" id="certMcardAnalise" onclick="certFiltrarPorStatus('ANALISE')">
         <div class="cert-mac mac-blue"></div>
@@ -651,7 +651,7 @@
                        passos a mais. -->
                   <option value="BLOQUEADA_POR_REGRA">Fora da regra</option>
                   <option value="AGUARDANDO_ATENDIMENTO_PRESENCIAL">Atendimento presencial</option>
-                  <option value="PENDENTE">Pendente</option>
+                  <option value="PENDENTE">Aguardando aprovação</option>
                   <option value="ANALISE">Em Análise</option>
                   <option value="APROVADO">Aprovado</option>
                   <option value="INDEFERIDO">Indeferido</option>
@@ -1593,7 +1593,7 @@
     <div id="certNvSindAviso" style="display:none;padding:8px 22px 0;font-size:12.5px;font-weight:700;color:#92400e;">Para salvar, escolha Associado ou Não associado no começo do formulário. <a href="#" id="certNvSindIr" style="color:var(--blue,#1565C0);font-weight:800;">Ir para o campo</a></div>
     <div class="cert-modal-foot">
       <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvCancelar">Cancelar</button>
-      <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certNvSalvarAnalise">Salvar em análise</button>
+      <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certNvSalvarAnalise">Salvar para conferir depois</button>
       <button type="button" class="cert-btn cert-btn-success cert-btn-sm" id="certNvSalvarAprovar">Salvar e aprovar</button>
     </div>
   </div>
