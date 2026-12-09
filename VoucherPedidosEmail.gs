@@ -1754,7 +1754,7 @@ function voucherPedidosDetalhe(id, tokenSessao) {
       resumoIA: d.extracao ? d.extracao.resumo : "",
       pendencias: vpeJson_(reg.PENDENCIAS_JSON, []),
       anexos: vpeJson_(reg.ANEXOS_JSON, []),
-      respostaSugerida: vpeTrocarAssinatura_(String(reg.RESPOSTA_SUGERIDA || ""), sessao),
+      respostaSugerida: vpeTrocarAssinatura_(String(reg.RESPOSTA_SUGERIDA || ""), vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao)),
       /* Para a lista "o que está faltando": o catálogo, o que o sistema viu
          (já marcado) e as peças fixas do texto — a tela monta igual. */
       complemento: vpeDadosComplemento_(reg, d, sessao),
@@ -1780,7 +1780,7 @@ function vpeDadosComplemento_(reg, d, sessao) {
                pedir: i.id === "SEMESTRE" ? "Semestre desejado: " + oferecidos.join(" ou ") : i.pedir };
     }),
     sugeridos: sugeridos,
-    modelo: (function (m) { m.fechamento = vpeTrocarAssinatura_(m.fechamento, sessao); return m; })(
+    modelo: (function (m) { m.fechamento = vpeTrocarAssinatura_(m.fechamento, vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao)); return m; })(
       vpeModeloComplemento_("Olá" + (nome ? ", " + nome : "") + "!")),
     semNada: !!(d.semNada)
   };
@@ -1928,7 +1928,7 @@ function voucherPedidosResponder(id, tipo, texto, a4, a5) {
     if (texto.length < 20) return { ok: false, mensagem: "Escreva a resposta antes de enviar." };
 
     var quem = sessao.email || sessao.usuario || "";
-    var sepA = vpeSepararAssinatura_(texto, reg.CAIXA, sessao);
+    var sepA = vpeSepararAssinatura_(texto, reg.CAIXA, vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao));
     var para = vpeResponderThread_(reg, sepA.corpoHtml, [], quem, sepA.assinaturaHtml);
     vpeRegistrarCorrecao_(reg, tipo, meta, texto, quem);
     reg.ACAO = tipo === "SEDE" ? "ENCAMINHADO_SEDE" : "COMPLEMENTO_PEDIDO";
@@ -2192,7 +2192,7 @@ function vpeEnviarEmitido_(reg, sessao, opcoes) {
 
     var para;
     try {
-      para = vpeResponderThread_(reg, voucherCorpoEmail_(pronto), anexos, quem, vpeAssinaturaHtml_(reg.CAIXA, sessao));
+      para = vpeResponderThread_(reg, voucherCorpoEmail_(pronto), anexos, quem, vpeAssinaturaHtml_(reg.CAIXA, vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao)));
     } catch (e) {
       reg.ERRO = "Certificado " + protocolo + " emitido, mas a resposta não entrou na fila: " + e.message;
       vpeGravar_(reg);
