@@ -2566,7 +2566,7 @@ function badgeStatus(s){
   var cls={'PENDENTE':'badge-pendente','ANALISE':'badge-analise','APROVADO':'badge-aprovado','INDEFERIDO':'badge-indeferido','EMITIDO':'badge-emitido'};
   var ico={'PENDENTE':'⏳','ANALISE':'🔍','APROVADO':'✅','INDEFERIDO':'❌','EMITIDO':'📄'};
   var st=String(s||'').toUpperCase();
-  return '<span class="cert-badge '+(cls[st]||'badge-pendente')+'">'+(ico[st]||'•')+' '+cert_escHtml(s||'—')+'</span>';
+  return '<span class="cert-badge '+(cls[st]||'badge-pendente')+'">'+(ico[st]||'•')+' '+cert_escHtml(st==='PENDENTE' ? 'Aguardando aprovação' : (s||'—'))+'</span>';
 }
 
 /* ── QUEM É O BENEFICIÁRIO DA LINHA ──────────────────────────────────────
