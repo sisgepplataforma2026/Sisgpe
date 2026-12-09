@@ -90,7 +90,7 @@ const botao = rot => Array.from(doc.querySelectorAll("#vpeMAcoes button")).find(
   await t.assentar(80);
   b.ok(!botao("Conferir e só emitir") && !botao("🎓 Emitir e enviar"), "o modal não tem mais 'só emitir' (09/12/2026) e pede a situação sindical antes");
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(60);
-  b.ok(botao("🎓 Emitir e enviar") && !botao("Conferir e só emitir"), "associado: emitir e enviar, num botão só");
+  b.ok(botao("👁 Ver prévia do certificado") && !botao("Conferir e só emitir"), "associado: prévia primeiro, sem 'só emitir'");
   win.VPE.fechar(); await t.assentar(20);
   /* O "emitir e deixar para enviar depois" continua no servidor (abas 2): aqui a preparação é direta. */
   const emitirSo = id => { const dd = g.voucherPedidosDetalhe(id, TOKEN), c = {};

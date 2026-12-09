@@ -124,6 +124,13 @@
 #vpeModal .vpe-sind-bt button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--g300,#cbd5e1); background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: var(--navy,#001f4d); }
 #vpeModal .vpe-sind-bt button.on-assoc { border-color: #059669; background: #ecfdf5; color: #065f46; }
 #vpeModal .vpe-sind-bt button.on-nao { border-color: #d97706; background: #fffbeb; color: #92400e; }
+#vpeModal .vpe-regras { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.5; }
+#vpeModal .vpe-regras div { padding: 2px 0; }
+#vpeModal .vpe-regras .ok { color: #065f46; } #vpeModal .vpe-regras .aviso { color: #92400e; } #vpeModal .vpe-regras .erro { color: #b91c1c; font-weight: 700; }
+#vpeModal .vpe-previa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 8px; }
+#vpeModal .vpe-grade > div { min-width: 0; }
+#vpeModal #vpeMPreviaWrap { width: 100%; overflow: hidden; border: 1px solid var(--g200,#e2e8f0); border-radius: 10px; background: #fff; }
+#vpeModal #vpeMPreviaFrame { width: 794px; height: 1123px; border: 0; background: #fff; transform-origin: top left; display: block; }
 #vpeModal .vpe-sind small { display: block; color: #64748b; font-size: 11.5px; line-height: 1.45; }
 #vpeModal .vpe-falta { border: 1px solid var(--g200, #e2e8f0); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
 #vpeModal .vpe-falta h5 { margin: 8px 0 4px; font-size: 11.5px; font-weight: 700; color: var(--g600); }
@@ -282,7 +289,12 @@
           <h4>Dados do pedido <span style="text-transform:none;letter-spacing:0;font-weight:600;">— confira e corrija</span></h4>
           <div class="vpe-campos" id="vpeMCampos"></div>
           <div class="vpe-pct" id="vpeMPct"></div>
+          <div class="vpe-regras" id="vpeMRegras"></div>
           <div id="vpeMHist" style="display:none;"></div>
+          </div>
+          <div id="vpeMPreviaBox" style="display:none;">
+            <div class="vpe-previa-cab"><h4 style="margin:0;">Prévia do certificado <span style="text-transform:none;letter-spacing:0;font-weight:600;">— nada foi emitido nem enviado</span></h4></div>
+            <div id="vpeMPreviaWrap"><iframe id="vpeMPreviaFrame" title="Prévia do certificado"></iframe></div>
           </div>
           <div id="vpeMRespostaBox">
             <div id="vpeMFaltaBox">
@@ -466,7 +478,7 @@ function sisgepPreviaAnexo(caixa, r) {
 /* Pedidos de voucher por e-mail. Tudo dentro de VPE: os <script> do SISGEP
    dividem um escopo global só, e nome solto aqui colidiria com outra tela. */
 var VPE = (function () {
-  var estado = { filtro: "", dados: null, atual: null, aba: "", abaEscolhida: false, sind: "", sindPorId: {}, temResposta: false, faltaBase: false };
+  var estado = { filtro: "", dados: null, atual: null, aba: "", abaEscolhida: false, sind: "", sindPorId: {}, temResposta: false, faltaBase: false, previaId: "", conferi: false, regrasSeq: 0, regrasTimer: null };
   /* Os quatro que pedem ação viram card; os dois informativos, linha fina. */
   var CARDS = ["PRONTO", "PRECISA_VOCE", "FALTA_DOC", "NAO_ENCONTRADO"];
   var INFORMATIVOS = ["AGUARDANDO", "CONCLUIDO_HOJE"];
@@ -891,9 +903,31 @@ var VPE = (function () {
     /* Situação sindical: quem decide é a Secretaria (como na Nova solicitação), sem pré-seleção.
        Só vem marcada se ela já decidiu neste pedido (09/12/2026). */
     estado.sind = estado.sindPorId[it.id] || (d.confirmadoPor ? "ASSOCIADO" : "");
+    estado.previaId = ""; estado.conferi = false;
+    el("vpeMPreviaBox").style.display = "none"; el("vpeMPreviaFrame").srcdoc = "";
     desenharSind(d);
     aplicarSind();
     botoes(it.estado);
+    atualizarRegras();
+  }
+
+  /* REGRAS AO VIVO (09/12/2026): as mesmas da Nova solicitação, antes de emitir. Só mostra; quem decide é você. */
+  function atualizarRegras() {
+    var box = el("vpeMRegras");
+    var d = estado.atual;
+    if (!d || !d.item || estado.sind !== "ASSOCIADO" || d.item.estado === "CONCLUIDO" || d.item.estado === "EMITIDO") { box.innerHTML = ""; return; }
+    var meu = ++estado.regrasSeq, id = d.item.id;
+    rodar("voucherPedidosRegras", [id, camposDaTela()], function (r) {
+      if (meu !== estado.regrasSeq || !estado.atual || estado.atual.item.id !== id) return;
+      if (!r.ok) { box.innerHTML = ""; return; }
+      box.innerHTML = (r.linhas || []).map(function (l) {
+        return "<div class='" + esc(l.tipo) + "'>" + (l.tipo === "ok" ? "✔ " : l.tipo === "aviso" ? "⚠ " : "✖ ") + esc(l.texto) + "</div>";
+      }).join("");
+    });
+  }
+  function regrasDepois() {
+    if (estado.regrasTimer) clearTimeout(estado.regrasTimer);
+    estado.regrasTimer = setTimeout(atualizarRegras, 400);
   }
 
   function desenharSind(d) {
@@ -950,6 +984,7 @@ var VPE = (function () {
     el("vpeMResposta").value = d.respostaSugerida || "";
     estado.textoSugerido = d.respostaSugerida || "";
     aplicarSind(); botoes(it.estado);
+    atualizarRegras();
   }
 
   function botoes(st) {
@@ -969,15 +1004,17 @@ var VPE = (function () {
         nota("Sai na conversa do aluno, com a assinatura da Secretaria, e o pedido é concluído. Confira o texto ao lado.");
         add("📍 Enviar orientação presencial", "btn-teal", "responder", "SEDE");
       } else {
+        var previa = estado.previaId === estado.atual.item.id;
         b.push("<label style='flex-basis:100%;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-bottom:6px;'>" +
-          "<input type='checkbox' id='vpeMConferi' style='margin-top:3px;'> <span>Conferi a leitura da IA com o e-mail e os documentos. " +
+          "<input type='checkbox' id='vpeMConferi' data-conferi='1' style='margin-top:3px;'" + (estado.conferi ? " checked" : "") + "> <span>Conferi a leitura da IA com o e-mail e os documentos. " +
           "Fica registrado que foi você; ao emitir, o voucher vai, datado de hoje, para <b>" +
           esc(estado.atual && estado.atual.item ? estado.atual.item.remetente : "") + "</b>.</span></label>");
-        if (st === "PRONTO") {
+        if (previa) {
+          add("← Corrigir dados", "btn-outline", "corrigir");
           add("🎓 Emitir e enviar", "btn-teal", "validar");
         } else {
-          add("✉ Pedir o que falta", "btn-teal", "responder", "COMPLEMENTO");
-          add("🎓 Emitir e enviar mesmo assim", "btn-outline", "validar");
+          if (st !== "PRONTO") add("✉ Pedir o que falta", "btn-outline", "responder", "COMPLEMENTO");
+          add("👁 Ver prévia do certificado", "btn-teal", "verPrevia");
         }
       }
     }
@@ -1154,6 +1191,49 @@ var VPE = (function () {
       [estado.atual.item.id, camposDaTela(), opc], function (r) { depois(r, true); });
   }
 
+  /* PRÉVIA ANTES DE EMITIR (09/12/2026, opção A): cria a solicitação aprovada (como "Salvar e aprovar" da Nova
+     solicitação) e mostra o certificado SEM emitir nem enviar. Emitir e enviar só aparece depois. */
+  function verPrevia() {
+    var cf = el("vpeMConferi");
+    if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
+    var opc = {};
+    if (estado.atual.item.estado !== "PRONTO") {
+      var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
+        "Há pendências. Escreva por que validar mesmo assim e clique de novo.");
+      if (j === null) return;
+      opc = { forcar: true, justificativa: j };
+    }
+    var id = estado.atual.item.id;
+    travar(true);
+    rodar("voucherPedidosPrevia", [id, camposDaTela(), opc], function (r) {
+      travar(false);
+      if (!estado.atual || estado.atual.item.id !== id) return;
+      if (!r.ok) { aviso(r.mensagem || "Não consegui montar a prévia.", "err"); return; }
+      estado.previaId = id;
+      el("vpeMPreviaFrame").srcdoc = String(r.html || "");
+      el("vpeMPreviaBox").style.display = "";
+      encaixarPrevia();
+      el("vpeMDados").style.display = "none";
+      el("vpeMRespostaBox").style.display = "none";
+      botoes(estado.atual.item.estado);
+      aviso("Prévia pronta (" + r.protocolo + "). Nada foi emitido. Confira e clique em Emitir e enviar.", "ok");
+    });
+  }
+  /* O certificado é uma folha A4 (794 px): encolhe para caber na largura da coluna, como o papel. */
+  function encaixarPrevia() {
+    var wrap = el("vpeMPreviaWrap"), fr = el("vpeMPreviaFrame");
+    var esc_ = wrap.clientWidth > 0 ? Math.min(1, wrap.clientWidth / 794) : 1;
+    fr.style.transform = "scale(" + esc_ + ")";
+    wrap.style.height = Math.round(1123 * esc_) + "px";
+  }
+  function corrigir() {
+    estado.previaId = "";
+    el("vpeMPreviaBox").style.display = "none"; el("vpeMPreviaFrame").srcdoc = "";
+    aplicarSind();
+    botoes(estado.atual.item.estado);
+    atualizarRegras();
+  }
+
   function responder(tipo) {
     var txt = el("vpeMResposta").value;
     var c = estado.comp || {};
@@ -1213,7 +1293,7 @@ var VPE = (function () {
   /* UM ouvinte de clique para a tela inteira, por data-vpe. Sem onclick
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
-  var ACOES = { sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
+  var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
                 verAnexo: function (a) { verAnexo(Number(a)); }, salvar: salvar, validar: validar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
@@ -1232,6 +1312,8 @@ var VPE = (function () {
   });
   document.addEventListener("change", function (ev) {
     if (ev.target && ev.target.id === "vpeCaixa") carregar();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-conferi")) estado.conferi = !!ev.target.checked;
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k")) regrasDepois();
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k") === "tipoBeneficiario") ajustarBeneficiario();
     if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-falta-chk")) itensMudaram();
     if (ev.target && ["vpeFSemestre", "vpeFEscola", "vpeFPara", "vpeFAntigos", "vpeFDe", "vpeFAte", "vpeFOrdem"].indexOf(ev.target.id) > -1) desenharLista();
@@ -1248,6 +1330,7 @@ var VPE = (function () {
     var t = ev.target;
     if (!t) return;
     if (t.classList && t.classList.contains("vpe-falta-txt")) itensMudaram();
+    if (t.getAttribute && t.getAttribute("data-k")) regrasDepois();
     if (t.id === "vpeFBusca") desenharLista();
     if (t.id === "vpeEBusca") desenharEmitidos();
     if (t.id === "vpeMResposta") {

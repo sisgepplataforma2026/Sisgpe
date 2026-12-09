@@ -171,15 +171,17 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(!doc.querySelector("#vpeMSind .on-assoc") && !doc.querySelector("#vpeMSind .on-nao"), "nenhuma opção vem pré-marcada");
   b.ok(/Base do sindicato: encontrada/.test(t.texto("#vpeMSind")), "a base aparece só como pista");
   await decidir("ASSOCIADO", false);
-  b.ok(botao("🎓 Emitir e enviar"), "associado: um botão só, emitir e enviar", rotulos().join(", "));
+  b.ok(botao("👁 Ver prévia do certificado") && !botao("🎓 Emitir e enviar"), "associado: primeiro a prévia; emitir e enviar só depois dela", rotulos().join(", "));
+  await t.assentar(60);
+  b.ok(/Percentual 70%/.test(t.texto("#vpeMRegras")) && /Nenhum voucher anterior/.test(t.texto("#vpeMRegras")), "as regras ao vivo aparecem ao marcar Associado", t.texto("#vpeMRegras"));
   b.ok(/Conferi a leitura da IA/.test(t.texto("#vpeMAcoes")) && /ana@exemplo\.com/.test(t.texto("#vpeMAcoes")),
     "o aviso diz o que o clique significa e para quem vai");
   b.ok(!botao("Conferir e só emitir") && !botao("Salvar e reconferir") && !botao("Descartar") && !botao("Encaminhar à sede"),
     "sem os botões antigos (só emitir, salvar e reconferir, descartar, sede)");
-  const _n0 = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length;
-  t.clicar(botao("🎓 Emitir e enviar"));
+  const _n0 = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;
+  t.clicar(botao("👁 Ver prévia do certificado"));
   await t.assentar(30);
-  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length, _n0, "sem marcar 'Conferi' o clique não emite");
+  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length, _n0, "sem marcar 'Conferi' o clique não cria nem mostra prévia");
   const nAnexo = () => t.chamadas.filter(c => c.fn === "voucherPedidosAnexo").length;
   b.igual(nAnexo(), 1, "a prévia abre sozinha ao abrir o pedido");
   const sel = doc.querySelector("#vpeMAnexos .sg-anexo.sel");
@@ -209,6 +211,14 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.passo("4. Validar manda o que está NO CAMPO");
   t.digitar(doc.querySelector("#vpeMCampos [data-k='rg']"), "9.999.999");
   t.marcar("#vpeMConferi", true);
+  t.clicar(botao("👁 Ver prévia do certificado"));
+  await t.assentar(150);
+  const prev = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").pop();
+  b.ok(prev && prev.args[1].rg === "9.999.999", "a prévia sai com o RG corrigido na tela");
+  b.ok(doc.getElementById("vpeMPreviaBox").style.display !== "none" && doc.getElementById("vpeMPreviaFrame").srcdoc.length > 100,
+    "a prévia do certificado aparece no modal", String(doc.getElementById("vpeMPreviaFrame").srcdoc).slice(0, 60));
+  b.ok(botao("🎓 Emitir e enviar") && botao("← Corrigir dados") && !botao("👁 Ver prévia do certificado"), "depois da prévia: emitir e enviar ou corrigir", rotulos().join(", "));
+  b.ok(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").PROTOCOLO, "a solicitação já existe (a prévia vem dela), ainda sem emitir");
   t.clicar(botao("🎓 Emitir e enviar"));
   await t.assentar(80);
   const val = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").pop();
@@ -225,7 +235,7 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(/último contracheque/.test(el("vpeMResposta").value), "a resposta pede o contracheque");
   b.ok(/Comprovante de vínculo não anexado/.test(t.texto("#vpeMPend")), "a pendência aparece");
   await decidir("ASSOCIADO", true);
-  b.ok(botao("✉ Pedir o que falta") && botao("🎓 Emitir e enviar mesmo assim"), "os dois caminhos", rotulos().join(", "));
+  b.ok(botao("✉ Pedir o que falta") && botao("👁 Ver prévia do certificado"), "os dois caminhos", rotulos().join(", "));
 
   b.passo("5b. A lista do que falta: o sistema já marcou; marcar/desmarcar monta o texto");
   const chk = id => doc.querySelector("#vpeMFalta .vpe-falta-chk[data-id='" + id + "']");
@@ -257,10 +267,11 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   await t.assentar(10);
 
   b.passo("6. Validar com pendência pede justificativa antes");
-  const antes = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length;
-  t.clicar(botao("🎓 Emitir e enviar mesmo assim"));
+  const antes = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;
+  t.marcar("#vpeMConferi", true);
+  t.clicar(botao("👁 Ver prévia do certificado"));
   await t.assentar(30);
-  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length, antes, "o primeiro clique NÃO envia");
+  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length, antes, "o primeiro clique NÃO cria solicitação nem mostra prévia");
   b.ok(el("vpeMJustBox").style.display !== "none", "mostra o campo de justificativa");
   b.ok(/validar com pendência/.test(t.texto("#vpeMJustTitulo")), "perguntando por que validar");
 
@@ -293,7 +304,7 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(t.chamadas.some(c => c.fn === "voucherPedidosConfirmarAssociado"), "a tela registrou a confirmação manual de associado");
   b.ok(/associado confirmado por/.test(t.texto("#vpeMSub")), "o pedido mostra quem confirmou", t.texto("#vpeMSub"));
   b.ok(doc.querySelector("#vpeMSind .on-assoc"), "e Associado continua marcado depois de reconferir");
-  b.ok(botao("🎓 Emitir e enviar") || botao("🎓 Emitir e enviar mesmo assim"), "a emissão fica disponível", rotulos().join(", "));
+  b.ok(botao("👁 Ver prévia do certificado"), "a emissão fica disponível (pela prévia)", rotulos().join(", "));
 
   b.passo("9. Não associado: um clique envia a orientação presencial (texto do usuário, saudação pelo turno)");
   await decidir("NAO_ASSOCIADO", false);
