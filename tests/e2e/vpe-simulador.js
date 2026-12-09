@@ -104,6 +104,11 @@ function instalar(g, amb, opcoes) {
      mandado para a secretaria@ — um e-mail ao financeiro@ nunca aparece. */
   leitor.GmailApp.search = (q) => {
     consultas.push(String(q));
+    /* Busca por etiqueta (label:NOME-COM-HIFENS): devolve a conversa com a
+       etiqueta, esteja ou não na caixa de entrada — como o Gmail. */
+    const mr = /^label:(\S+)$/i.exec(String(q));
+    if (mr) return threads.filter(t => (t.etiquetas || []).some(e =>
+      String(e).replace(/\s+/g, "-").toLowerCase() === mr[1].toLowerCase())).map(t => t.obj);
     return threads.filter(t => !t.arquivada && t.msgs.some(m =>
       /secretaria@sindeducacao\.com/i.test(m.getTo() + "," + m.getCc()))).map(t => t.obj);
   };

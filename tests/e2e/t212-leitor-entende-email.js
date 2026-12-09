@@ -28,7 +28,7 @@ b.fluxo("LEITOR · entende cada e-mail antes de copiar");
 
 b.passo("1. A busca já deixa de fora as abas de propaganda do Gmail");
 SIM.ciclo();
-const q = SIM.consultas[SIM.consultas.length - 1] || "";
+const q = SIM.consultas.filter(x => /^in:inbox/.test(x)).pop() || "";   // a busca da caixa de entrada (a da etiqueta é outra)
 ["promotions", "social", "updates", "forums"].forEach(c =>
   b.ok(q.indexOf("-category:" + c) > -1, "exclui a aba " + c, q));
 
