@@ -247,6 +247,8 @@ Uma função só é dada como concluída quando o processo inteiro roda do gatil
 
 ## 📋 COBRAR O QUE ESTÁ PENDENTE DE VERIFICAÇÃO
 
+**Também ler `docs/PENDENCIAS-DECISAO.md`** (o que o usuário mandou guardar: decisões e trabalho ainda não feitos, ex.: simplificação das telas de Voucher).
+
 **Ler `docs/PENDENTE-VERIFICACAO.md` no começo de cada sessão e cobrar o que
 estiver aberto**, antes de propor trabalho novo. Pedido do usuário em
 2026-08-11: *"eu testo mais adiante.. Salve para me cobrar"*.
