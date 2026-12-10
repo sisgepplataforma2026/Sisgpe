@@ -275,6 +275,7 @@
         <div>
           <h4>O que a pessoa mandou</h4>
           <div id="vpeMResumo" style="font-size:12.5px;color:#7c3aed;margin-bottom:8px;"></div>
+          <div style="margin-bottom:8px;"><button type="button" class="btn btn-outline" data-vre="abrir" style="padding:4px 12px;font-size:12px;">📋 É uma relação da escola</button></div>
           <div id="vpeMMensagens"></div>
           <h4 style="margin-top:12px;" id="vpeMAnexosTit">Anexos</h4>
           <div class="vpe-anexos" id="vpeMAnexos"></div>
@@ -844,6 +845,7 @@ var VPE = (function () {
     if (!d.ok) { aviso(d.mensagem, "err"); fechar(); return; }
     estado.atual = d;
     var it = d.item;
+    el("vpeModal").setAttribute("data-pedido", it.id);
     el("vpeMTitulo").textContent = (ROTULOS[it.estado] || ["", ""])[0] + " " + (it.nome || it.remetente);
     el("vpeMSub").textContent = d.assunto + " · " + it.remetente + " · caixa " + it.caixa.toLowerCase() +
       (it.protocolo ? " · protocolo " + it.protocolo : "") + (d.confirmadoPor ? " · associado confirmado por " + d.confirmadoPor : "");

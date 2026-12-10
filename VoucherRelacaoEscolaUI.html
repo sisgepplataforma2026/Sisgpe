@@ -1,0 +1,420 @@
+<style>
+/* ── Relação de gratuidades da escola — backend: VoucherRelacaoEscola.gs (10/12/2026).
+   Tokens e modal vêm de OficiosStyles.html. Nada de paleta nova. ── */
+#vreModal .of-modal { max-width: 1260px; width: 97vw; }
+#vreModal .of-modal-body { max-height: calc(100vh - 190px); overflow: auto; }
+.vre-cab { display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px; text-align: left; }
+.vre-cab label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--g500); margin-bottom: 3px; }
+.vre-cab input, .vre-cab select, #vreColar textarea, .vre-t input[type=text], .vre-t select {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--g200); border-radius: 8px; font-size: 12.5px; font-family: inherit; }
+.vre-orig { font-size: 11px; color: var(--g500); margin-top: 2px; }
+.vre-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; text-align: left; }
+.vre-chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--blue-lt); color: var(--navy2); }
+.vre-chip.sim { background: #d1fae5; color: #065f46; } .vre-chip.nao { background: #fee2e2; color: #991b1b; }
+.vre-chip.sem { background: var(--amber-lt); color: #92400e; } .vre-chip.fora { background: var(--g100); color: var(--g500); }
+.vre-chip.leg { background: var(--g100); color: var(--g800); font-weight: 600; margin-left: 4px; }
+.vre-scroll { max-height: 46vh; overflow: auto; border: 1px solid var(--g200); border-radius: 10px; }
+.vre-t { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+.vre-t th { position: sticky; top: 0; z-index: 1; background: var(--g50); font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--g500); padding: 7px 8px; border-bottom: 1px solid var(--g200); white-space: nowrap; }
+.vre-t td { padding: 6px 8px; border-bottom: 1px solid var(--g200); vertical-align: top; }
+.vre-t tr.fora td { opacity: .45; } .vre-t tr.erro td { background: #fef2f2; } .vre-t tr.feita td { background: #f0fdf4; }
+.vre-t td.nome b { color: var(--g800); } .vre-t td.nome small { display: block; color: var(--g500); }
+.vre-sind label { display: inline-block; margin-right: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.vre-pista { display: block; font-size: 11px; margin-top: 3px; color: var(--g500); }
+.vre-pista.ok { color: #065f46; } .vre-pista.aviso { color: #92400e; }
+.vre-regra { display: block; font-size: 11.5px; line-height: 1.35; } .vre-regra.ok { color: #065f46; } .vre-regra.erro { color: #991b1b; font-weight: 600; } .vre-regra.aviso { color: #92400e; }
+.vre-prog { font-size: 12.5px; color: var(--navy2); font-weight: 700; margin: 8px 0; text-align: left; }
+.vre-etapa2 { margin-top: 12px; border-top: 2px solid var(--g200); padding-top: 10px; text-align: left; }
+.vre-etapa2 textarea { width: 100%; box-sizing: border-box; min-height: 300px; padding: 10px; border: 1px solid var(--g200); border-radius: 10px; font: 13px/1.5 inherit; font-family: inherit; }
+.vre-msg { margin: 10px 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; text-align: left; background: var(--amber-lt); color: #92400e; }
+#vrePrevia .of-modal { max-width: 860px; }
+#vrePreviaWrap { overflow: hidden; width: 100%; border: 1px solid var(--g200); border-radius: 10px; background: #fff; }
+#vrePreviaFrame { width: 794px; height: 1123px; border: 0; transform-origin: top left; background: #fff; }
+</style>
+
+<div class="of-modal-overlay" id="vreModal">
+  <div class="of-modal">
+    <div class="of-modal-head">
+      <div>
+        <div class="of-modal-head-title">📋 Relação da escola</div>
+        <div class="of-modal-head-sub" id="vreSub"></div>
+      </div>
+      <button type="button" class="of-modal-close" data-vre="fechar">✕</button>
+    </div>
+    <div class="of-modal-body">
+      <div id="vreMsg"></div>
+      <div id="vreCarregando" class="vre-prog" style="display:none;">Lendo a relação… (a IA lê a foto ou o PDF; pode levar cerca de um minuto)</div>
+      <div id="vreConteudo" style="display:none;">
+        <div class="vre-cab" id="vreCab"></div>
+        <div class="vre-barra" id="vreBarra"></div>
+        <div class="vre-scroll"><table class="vre-t"><thead><tr>
+          <th></th><th>Unid</th><th>Aluno</th><th>Colaborador</th><th>Série</th><th>Nível</th><th>Sindicalizado?</th><th>CPF do colaborador</th><th>Regras</th>
+        </tr></thead><tbody id="vreLinhas"></tbody></table></div>
+        <div class="vre-prog" id="vreProg"></div>
+        <details id="vreColar" style="margin-top:8px;text-align:left;">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--navy2);font-weight:700;">A relação veio em planilha, ou a leitura errou? Cole o texto aqui e leia de novo</summary>
+          <textarea id="vreTextoColado" rows="4" placeholder="Cole as linhas da relação (aluno, colaborador, série, nível)"></textarea>
+          <button type="button" class="btn btn-outline" data-vre="reler" style="margin-top:6px;">↻ Ler de novo</button>
+        </details>
+        <div class="vre-etapa2" id="vreEtapa2" style="display:none;">
+          <h4 style="margin:0 0 6px;">E-mail à escola <span style="text-transform:none;letter-spacing:0;font-weight:600;">— pode editar</span>
+            <button type="button" class="btn btn-outline" data-vre="refazerTexto" style="padding:2px 10px;font-size:11.5px;margin-left:8px;">↺ Refazer o texto</button></h4>
+          <div id="vrePara" class="vre-orig" style="margin-bottom:6px;"></div>
+          <textarea id="vreTexto"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="of-modal-foot" id="vreAcoes"></div>
+  </div>
+</div>
+
+<div class="of-modal-overlay" id="vrePrevia">
+  <div class="of-modal">
+    <div class="of-modal-head">
+      <div><div class="of-modal-head-title">Prévia do certificado</div>
+        <div class="of-modal-head-sub" id="vrePreviaSub">Nada foi emitido nem enviado.</div></div>
+      <button type="button" class="of-modal-close" data-vre="fecharPrevia">✕</button>
+    </div>
+    <div class="of-modal-body"><div id="vrePreviaWrap"><iframe id="vrePreviaFrame" title="Prévia do certificado"></iframe></div></div>
+    <div class="of-modal-foot"><button type="button" class="btn btn-outline" data-vre="fecharPrevia">Voltar</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var estado = { id: "", linhas: [], cab: {}, remetente: "", modalidades: [], sujas: {}, regras: {}, editouTexto: false,
+                 confirmando: false, ocupado: false, timer: null };
+
+  function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function aviso(msg, tipo) {
+    if (typeof toast === "function") toast(msg, tipo || "info", 5000);
+    else if (window.console) console.log(msg);
+  }
+  function rodar(fn, args, ok) {
+    var r = google.script.run
+      .withSuccessHandler(function (res) { ok(res || { ok: false, mensagem: "Sem resposta do servidor." }); })
+      .withFailureHandler(function (e) { ok({ ok: false, mensagem: (e && e.message) || String(e) }); });
+    r[fn].apply(r, args.concat([tk()]));
+  }
+  function linha(id) { return estado.linhas.filter(function (x) { return x.id === id; })[0]; }
+  function algumaCriada() { return estado.linhas.some(function (x) { return !!x.protocolo; }); }
+  function dentro() { return estado.linhas.filter(function (x) { return x.incluir; }); }
+  function sims() { return dentro().filter(function (x) { return x.sind === "SIM"; }); }
+  function naos() { return dentro().filter(function (x) { return x.sind === "NAO"; }); }
+  function semDecisao() { return dentro().filter(function (x) { return x.sind !== "SIM" && x.sind !== "NAO"; }); }
+
+  /* ── abrir ── */
+  function abrir(opcoes) {
+    var modal = el("vpeModal");
+    var id = modal ? modal.getAttribute("data-pedido") : "";
+    if (!id) { aviso("Abra o pedido da escola primeiro.", "err"); return; }
+    estado = { id: id, linhas: [], cab: {}, remetente: "", modalidades: [], sujas: {}, regras: {}, editouTexto: false,
+               confirmando: false, ocupado: true, timer: null };
+    el("vreMsg").innerHTML = ""; el("vreConteudo").style.display = "none"; el("vreCarregando").style.display = "";
+    el("vreSub").textContent = ""; el("vreAcoes").innerHTML = "";
+    el("vreModal").classList.add("aberto");
+    rodar("voucherRelacaoAbrir", [id, opcoes || {}], function (r) {
+      estado.ocupado = false;
+      el("vreCarregando").style.display = "none";
+      if (!r.ok) {
+        el("vreMsg").innerHTML = "<div class='vre-msg'>" + esc(r.mensagem || "Não consegui ler a relação.") + "</div>";
+        el("vreConteudo").style.display = "";
+        el("vreCab").innerHTML = ""; el("vreBarra").innerHTML = ""; el("vreLinhas").innerHTML = "";
+        el("vreColar").open = true;
+        botoes();
+        return;
+      }
+      receber(r);
+      desenhar();
+      if (algumaCriada() && sims().every(function (x) { return x.protocolo; })) mostrarEtapa2();
+    });
+  }
+
+  function receber(r) {
+    estado.linhas = r.linhas || []; estado.cab = r.cabecalho || {}; estado.remetente = r.remetente || "";
+    estado.modalidades = r.modalidades || [];
+  }
+
+  function reler() {
+    var texto = el("vreTextoColado").value;
+    abrir({ reler: true, texto: texto });
+  }
+
+  /* ── desenho ── */
+  function desenhar() {
+    el("vreConteudo").style.display = "";
+    var trava = algumaCriada() ? " disabled" : "";
+    var c = estado.cab;
+    el("vreCab").innerHTML =
+      "<div><label>Escola</label><input type='text' data-vre-cab='escola' value='" + esc(c.escola) + "'" + trava + ">" +
+      "<div class='vre-orig'>" + esc(c.origemEscola || "") + "</div></div>" +
+      "<div><label>Instituição de ensino</label><input type='text' data-vre-cab='instituicao' value='" + esc(c.instituicao) + "'" + trava + "></div>" +
+      "<div><label>Regime</label><select data-vre-cab='regime'" + trava + ">" +
+        ["ANUAL", "SEMESTRAL"].map(function (x) { return "<option" + (c.regime === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></div>" +
+      "<div><label>Período</label><input type='text' data-vre-cab='periodo' value='" + esc(c.periodo) + "'" + trava + " placeholder='2027/1'></div>";
+    el("vreSub").textContent = (estado.linhas.length ? estado.linhas.length + " linhas" : "") + " · resposta para " + estado.remetente;
+    el("vreLinhas").innerHTML = estado.linhas.map(linhaHtml).join("");
+    resumo(); botoes();
+  }
+
+  function pistaHtml(L) {
+    var cand = L.candidatos || [];
+    if (!cand.length) return "<span class='vre-pista'>— não achei na base</span>";
+    if (cand.length > 1) return "<span class='vre-pista aviso'>? " + cand.length + " nomes parecidos na base</span>";
+    return cand[0].filiado ? "<span class='vre-pista ok'>✓ base: filiado</span>" : "<span class='vre-pista aviso'>⚠ base: NÃO consta como filiado</span>";
+  }
+
+  function cpfHtml(L) {
+    var trava = L.protocolo ? " disabled" : "";
+    var cand = L.candidatos || [];
+    var sel = "";
+    if (!L.cpf && cand.length > 1 && !L.protocolo) {
+      sel = "<select data-vre-k='cpf' data-id='" + esc(L.id) + "'><option value=''>escolher na base…</option>" + cand.map(function (c) {
+        return "<option value='" + esc(c.cpf) + "'>" + esc(c.nome + " — " + (c.escola || "sem escola") + " — " + c.cpfMascarado) + "</option>";
+      }).join("") + "</select>";
+    }
+    return sel + "<input type='text' data-vre-k='cpf' data-id='" + esc(L.id) + "' value='" + esc(L.cpf) + "' placeholder='CPF' maxlength='14'" + trava + ">" +
+      (L.origemCpf ? "<span class='vre-pista'>" + esc(L.origemCpf) + "</span>" : "");
+  }
+
+  function regrasHtml(L) {
+    if (!L.incluir) return "<span class='vre-regra'>fora da relação</span>";
+    if (L.protocolo) {
+      return "<span class='vre-regra ok'>✔ " + esc(L.protocolo) + (L.percentual !== "" ? " · " + esc(L.percentual) + "%" : "") + "</span>" +
+        (L.estado === "EMITIDO" ? "<span class='vre-regra ok'>emitido</span>" : L.estado === "ENVIADO" ? "<span class='vre-regra ok'>enviado</span>" : "") +
+        "<button type='button' class='btn btn-outline' data-vre='previa' data-arg='" + esc(L.id) + "' style='padding:2px 8px;font-size:11.5px;margin-top:3px;'>👁 prévia</button>";
+    }
+    if (L.sind === "NAO") return "<span class='vre-regra'>Não: recebe a orientação presencial</span>";
+    var r = estado.regras[L.id], out = "";
+    if (L.erro) out += "<span class='vre-regra erro'>" + esc(L.erro) + "</span>";
+    if (r && r.linhas) out += r.linhas.map(function (x) { return "<span class='vre-regra " + esc(x.tipo) + "'>" + esc(x.texto) + "</span>"; }).join("");
+    return out || "<span class='vre-regra'>—</span>";
+  }
+
+  function qtdDoColaborador(L) {
+    return dentro().filter(function (x) { return x.colaborador === L.colaborador; }).length;
+  }
+
+  function linhaHtml(L) {
+    var travada = !!L.protocolo, cls = !L.incluir ? "fora" : (L.erro && !L.protocolo ? "erro" : (L.protocolo ? "feita" : ""));
+    var radios = ["SIM", "NAO"].map(function (v) {
+      return "<label><input type='radio' name='vre-s-" + esc(L.id) + "' data-vre-k='sind' data-id='" + esc(L.id) + "' value='" + v + "'" +
+        (L.sind === v ? " checked" : "") + (travada || !L.incluir ? " disabled" : "") + "> " + (v === "SIM" ? "Sim" : "Não") + "</label>";
+    }).join("");
+    var mod = travada ? esc(String(L.modalidade).replace(/_/g, " ")) : L.sind === "NAO" ? "" :
+      "<select data-vre-k='modalidade' data-id='" + esc(L.id) + "'><option value=''>escolher…</option>" +
+      estado.modalidades.map(function (m) { return "<option value='" + esc(m) + "'" + (L.modalidade === m ? " selected" : "") + ">" + esc(m.replace(/_/g, " ")) + "</option>"; }).join("") + "</select>";
+    return "<tr class='" + cls + "' data-linha='" + esc(L.id) + "'>" +
+      "<td><input type='checkbox' data-vre-k='incluir' data-id='" + esc(L.id) + "'" + (L.incluir ? " checked" : "") + (travada ? " disabled" : "") + " title='Incluir na relação'></td>" +
+      "<td>" + esc(L.unidade) + "</td>" +
+      "<td class='nome'><b>" + esc(L.aluno) + "</b>" + (L.legenda ? "<span class='vre-chip leg'>" + esc(L.legenda) + "</span>" : "") + "</td>" +
+      "<td class='nome'>" + esc(L.colaborador) + "<small>" + esc(qtdDoColaborador(L) > 1 ? L.ordemFilho + "º de " + qtdDoColaborador(L) + " alunos na relação" : "") + "</small></td>" +
+      "<td>" + esc(L.serie) + "</td><td>" + esc(L.ensino) + "<br>" + mod + "</td>" +
+      "<td class='vre-sind'>" + radios + pistaHtml(L) + "</td>" +
+      "<td>" + cpfHtml(L) + "</td><td>" + regrasHtml(L) + "</td></tr>";
+  }
+
+  function resumo() {
+    var s = sims().length, n = naos().length, sd = semDecisao().length, f = estado.linhas.length - dentro().length;
+    el("vreBarra").innerHTML =
+      "<span class='vre-chip sim'>" + s + " Sim</span><span class='vre-chip nao'>" + n + " Não</span>" +
+      (sd ? "<span class='vre-chip sem'>" + sd + " sem decisão</span>" : "") +
+      (f ? "<span class='vre-chip fora'>" + f + " fora da relação</span>" : "") +
+      (algumaCriada() ? "" : "<button type='button' class='btn btn-outline' data-vre='marcarBase' style='padding:3px 10px;font-size:12px;'>Marcar Sim em quem a base mostra como filiado</button>");
+  }
+
+  function botoes() {
+    var h = "<button type='button' class='btn btn-outline' data-vre='fechar'>Voltar</button>";
+    if (estado.linhas.length && !estado.ocupado) {
+      var criadasTodas = sims().length && sims().every(function (x) { return x.protocolo; });
+      if (!criadasTodas) {
+        h += "<button type='button' class='btn btn-navy' data-vre='verPrevias'>👁 Ver prévias</button>";
+      } else {
+        var rotulo = estado.confirmando
+          ? "Confirmar: emitir " + sims().length + " e enviar para " + esc(estado.remetente)
+          : "🎓 Emitir e enviar à escola";
+        h += "<button type='button' class='btn btn-navy' data-vre='enviar'>" + rotulo + "</button>";
+      }
+    }
+    el("vreAcoes").innerHTML = h;
+  }
+
+  /* ── edições (autosave) ── */
+  function marcarSuja(id) { estado.sujas[id] = true; guardarDepois(); }
+  function edicoes() {
+    return estado.linhas.map(function (x) {
+      return { id: x.id, incluir: x.incluir, sind: x.sind, tipo: x.tipo, cpf: x.cpf, modalidade: x.modalidade, ordemFilho: x.ordemFilho };
+    });
+  }
+  function guardarDepois() {
+    if (estado.timer) clearTimeout(estado.timer);
+    estado.timer = setTimeout(function () {
+      estado.timer = null;
+      rodar("voucherRelacaoConferir", [estado.id, edicoes(), estado.cab, ["-"]], function () {});
+    }, 600);
+  }
+
+  function mudou(alvo) {
+    var k = alvo.getAttribute("data-vre-k"), cabk = alvo.getAttribute("data-vre-cab");
+    if (cabk) { estado.cab[cabk] = alvo.value; guardarDepois(); return; }
+    if (!k) return;
+    var L = linha(alvo.getAttribute("data-id"));
+    if (!L || L.protocolo) return;
+    estado.confirmando = false;
+    if (k === "incluir") L.incluir = alvo.checked;
+    else if (k === "sind") L.sind = alvo.value;
+    else if (k === "cpf") {
+      var d = String(alvo.value || "").replace(/\D/g, "");
+      L.cpf = d; L.origemCpf = d ? "digitado por você" : "";
+    }
+    else if (k === "modalidade") L.modalidade = alvo.value;
+    var tr = el("vreLinhas").querySelector("tr[data-linha='" + L.id + "']");
+    if (tr) { var t = document.createElement("tbody"); t.innerHTML = linhaHtml(L); tr.parentNode.replaceChild(t.firstChild, tr); }
+    resumo(); botoes(); marcarSuja(L.id);
+  }
+
+  function marcarBase() {
+    var n = 0;
+    estado.linhas.forEach(function (L) {
+      if (L.incluir && !L.protocolo && L.sind === "" && L.cpf && (L.candidatos || []).length === 1 && L.candidatos[0].filiado) { L.sind = "SIM"; n++; }
+    });
+    desenhar(); guardarDepois();
+    aviso(n ? n + " linha(s) marcadas Sim pela base. Confira — a decisão continua sendo sua." : "Nenhuma linha com CPF achado e filiado na base.", n ? "ok" : "info");
+  }
+
+  /* ── passos em lotes (cada chamada ao servidor tem teto de tempo) ── */
+  function emLotes(fn, ids, tam, extra, progresso, fim) {
+    var partes = [];
+    for (var i = 0; i < ids.length; i += tam) partes.push(ids.slice(i, i + tam));
+    var feitos = 0;
+    (function proximo() {
+      if (!partes.length) { fim({ ok: true }); return; }
+      var lote = partes.shift();
+      progresso(feitos, ids.length);
+      var args = extra(lote);
+      rodar(fn, args, function (r) {
+        if (!r.ok) { fim(r); return; }
+        if (r.linhas) estado.linhas = r.linhas;
+        if (r.regras) Object.keys(r.regras).forEach(function (k) { estado.regras[k] = r.regras[k]; });
+        feitos += lote.length;
+        if (r.restantes) {   // o servidor parou no teto de tempo: repete o que faltou — mas só se avançou
+          if (!(r.resultados && r.resultados.length)) { fim({ ok: false, mensagem: "O servidor não conseguiu avançar. Tente de novo em instantes." }); return; }
+          partes.unshift(lote);
+        }
+        proximo();
+      });
+    })();
+  }
+
+  function verPrevias() {
+    if (estado.ocupado) return;
+    var sd = semDecisao();
+    if (!sims().length && !naos().length) { aviso("Marque Sim ou Não em cada linha.", "err"); return; }
+    if (sd.length) {
+      aviso(sd.length + " linha(s) sem Sim/Não. Decida cada uma — ou desmarque a linha se ela não faz parte.", "err");
+      var tr = el("vreLinhas").querySelector("tr[data-linha='" + sd[0].id + "']");
+      if (tr && tr.scrollIntoView) tr.scrollIntoView({ block: "center" });
+      return;
+    }
+    estado.ocupado = true; estado.confirmando = false; botoes();
+    var alvo = sims().filter(function (x) { return !x.protocolo; }).map(function (x) { return x.id; });
+    if (!alvo.length) { estado.ocupado = false; mostrarEtapa2(); return; }
+    var prog = function (f, t) { el("vreProg").textContent = "Conferindo as regras… " + f + " de " + t; };
+    emLotes("voucherRelacaoConferir", alvo, 8, function (lote) { return [estado.id, edicoes(), estado.cab, lote]; }, prog, function (r) {
+      if (!r.ok) return parou(r);
+      var prog2 = function (f, t) { el("vreProg").textContent = "Criando as solicitações (nada é emitido nem enviado)… " + f + " de " + t; };
+      emLotes("voucherRelacaoCriar", alvo, 6, function (lote) { return [estado.id, edicoes(), estado.cab, lote]; }, prog2, function (r2) {
+        if (!r2.ok) return parou(r2);
+        estado.ocupado = false; el("vreProg").textContent = "";
+        desenhar();
+        var comErro = sims().filter(function (x) { return !x.protocolo; });
+        if (comErro.length) {
+          aviso(comErro.length + " linha(s) com problema (em vermelho). Corrija ou desmarque; as demais já têm prévia.", "err");
+          el("vreEtapa2").style.display = "none";
+        } else mostrarEtapa2();
+      });
+    });
+  }
+  function parou(r) {
+    estado.ocupado = false; el("vreProg").textContent = "";
+    aviso(r.mensagem || "Não consegui continuar.", "err"); desenhar();
+  }
+
+  /* ── etapa 2: o e-mail e o envio ── */
+  function mostrarEtapa2(refazer) {
+    el("vreEtapa2").style.display = "";
+    if (estado.editouTexto && !refazer) { botoes(); return; }
+    rodar("voucherRelacaoTexto", [estado.id], function (r) {
+      if (!r.ok) { aviso(r.mensagem, "err"); return; }
+      el("vreTexto").value = r.texto; estado.editouTexto = false;
+      el("vrePara").textContent = "Resposta na conversa do pedido — para: " + r.para +
+        " · " + sims().length + " certificado(s) em anexo" + (naos().length ? " · " + naos().length + " linha(s) com a orientação presencial" : "");
+      botoes();
+    });
+  }
+
+  function enviar() {
+    if (estado.ocupado) return;
+    if (semDecisao().length) { aviso("Há linha sem Sim/Não.", "err"); return; }
+    if (!estado.confirmando) { estado.confirmando = true; botoes(); return; }
+    estado.ocupado = true; estado.confirmando = false; botoes();
+    var alvo = sims().filter(function (x) { return x.estado !== "EMITIDO" && x.estado !== "ENVIADO"; }).map(function (x) { return x.id; });
+    var prog = function (f, t) { el("vreProg").textContent = "Emitindo os certificados… " + f + " de " + t; };
+    emLotes("voucherRelacaoEmitir", alvo, 4, function (lote) { return [estado.id, lote]; }, prog, function (r) {
+      if (!r.ok) return parou(r);
+      var falhou = sims().filter(function (x) { return x.estado !== "EMITIDO" && x.estado !== "ENVIADO"; });
+      if (falhou.length) { parou({ mensagem: falhou.length + " certificado(s) não saíram: " + (falhou[0].erro || falhou[0].aluno) }); return; }
+      el("vreProg").textContent = "Enviando o e-mail à escola…";
+      rodar("voucherRelacaoEnviar", [estado.id, el("vreTexto").value], function (e) {
+        estado.ocupado = false; el("vreProg").textContent = "";
+        if (!e.ok) { aviso(e.mensagem, "err"); desenhar(); return; }
+        aviso(e.mensagem, "ok");
+        fechar();
+        var fp = document.querySelector("#vpeModal [data-vpe='fechar']"); if (fp) fp.click();
+        var cx = el("vpeCaixa"); if (cx) cx.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+  }
+
+  /* ── prévia de uma linha ── */
+  function previa(id) {
+    rodar("voucherRelacaoPrevia", [estado.id, id], function (r) {
+      if (!r.ok) { aviso(r.mensagem, "err"); return; }
+      var L = linha(id) || {};
+      el("vrePreviaSub").textContent = (L.aluno || "") + " · " + r.protocolo + " · " + r.percentual + "% — nada foi emitido nem enviado";
+      el("vrePrevia").classList.add("aberto");
+      el("vrePreviaFrame").srcdoc = r.html;
+      encaixarPrevia();
+    });
+  }
+  function encaixarPrevia() {
+    var w = el("vrePreviaWrap"), f = el("vrePreviaFrame");
+    var esc2 = Math.min(1, (w.clientWidth || 794) / 794);
+    f.style.transform = "scale(" + esc2 + ")"; w.style.height = Math.round(1123 * esc2) + "px";
+  }
+
+  function fechar() { el("vreModal").classList.remove("aberto"); }
+
+  var ACOES = { abrir: function () { abrir(); }, fechar: fechar, reler: reler, marcarBase: marcarBase, verPrevias: verPrevias, enviar: enviar,
+                previa: previa, fecharPrevia: function () { el("vrePrevia").classList.remove("aberto"); },
+                refazerTexto: function () { estado.editouTexto = false; mostrarEtapa2(true); } };
+  document.addEventListener("click", function (ev) {
+    var alvo = ev.target && ev.target.closest ? ev.target.closest("[data-vre]") : null;
+    if (!alvo || alvo.disabled) return;
+    var fn = ACOES[alvo.getAttribute("data-vre")];
+    if (fn) fn(alvo.getAttribute("data-arg"));
+  });
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest("#vreModal") && (t.getAttribute("data-vre-k") || t.getAttribute("data-vre-cab"))) mudou(t);
+  });
+  document.addEventListener("input", function (ev) {
+    if (ev.target && ev.target.id === "vreTexto") estado.editouTexto = true;
+  });
+
+  window.VRE = { abrir: abrir, estado: function () { return estado; } };
+})();
+</script>
