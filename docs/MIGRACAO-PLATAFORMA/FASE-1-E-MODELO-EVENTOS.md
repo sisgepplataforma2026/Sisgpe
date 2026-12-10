@@ -192,3 +192,9 @@ Todas levam `organizacaoId`, `criadoEm`, `atualizadoEm`, `criadoPor`, `atualizad
 
 ## 6. Próximo passo (só depois da sua aprovação)
 Detalhar o **desenho das telas da fatia fina** (REGRA Nº 0.5: layout antes de implementar) e só então criar o repositório e o projeto de homologação.
+
+## Desenho da fatia fina — APROVADO em 10/12/2026
+
+Imagens: docs/mock-fatia-fina-eventos-real.png e docs/mock-fatia-fina-plataforma.png (8 ajustes aplicados). Nada implementado ainda.
+
+Bloqueios para começar a construir (dependem do usuário): limite do alerta mensal de gasto; perfis (Marcela, portaria, presidência por link); nome e e-mail da escola de teste (fora do repositório); conta de cobrança (plano Blaze); repositório novo privado e o atual passar a privado.
