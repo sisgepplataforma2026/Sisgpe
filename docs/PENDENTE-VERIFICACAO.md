@@ -57,6 +57,7 @@ esperado: a aba só nasce na primeira exclusão. Limite por lote confirmado: 50.
 
 | Nº | Item |
 |---|---|
+| 140 | 🔴 Antes de promover a homologação: gatilhos de produção, `SISGEP_AMBIENTE`, diagnóstico de ambiente, troca de segredos — o usuário confere |
 | 139 | 🔴 Recibos na homologação (07/12): janela de progresso, modal de divergência e logo no cabeçalho — falta emitir e ver |
 | 128 | 🟡 Pedidos de voucher por e-mail — leitor na conta da Secretaria; falta instalar e ver no ar |
 | 121 | 🔴 abrir solicitação nova não traz a escola nem o e-mail da anterior |
@@ -160,6 +161,28 @@ esperado: a aba só nasce na primeira exclusão. Limite por lote confirmado: 50.
 arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
+
+### 140. 🔴 ANTES DE PROMOVER A HOMOLOGAÇÃO PARA A PRODUÇÃO — O QUE O USUÁRIO CONFERE (10/12/2026)
+
+Comparação feita em 10/12/2026 (só leitura; **produção NÃO tocada**): a `integracao/sisgep-homologacao` está **219 commits à
+frente** da `producao/sisgep` e a produção não tem nenhum commit que a homologação não tenha (avanço direto, sem conflito
+de histórico). 92 arquivos, +11.820/−416 linhas. O usuário disse: *"Registre no PENDENTE, eu confiro depois."* Nada abaixo
+foi verificado por ele ainda — **não testado**.
+
+| # | O que conferir (o usuário) | Onde | Por quê |
+|---|---|---|---|
+| 1 | **Nenhum gatilho** com a função `diagnosticoEnvioVoucherSISGEP` nem `diagnosticoSalvamentoVoucherSISGEP` | Projeto de **produção** › menu esquerdo › ⏰ Gatilhos | Os dois arquivos (`VoucherDiagnosticoEnvio.gs`, `VoucherDiagnosticoSalvamento.gs`) saem na promoção. A REGRA Nº 1 foi rodada no código (nenhum chamador em `.gs`, `.html`, `Code.gs`, workflows; remoção foi **pedido do usuário** em 02/12, commit `aa86df6`), mas **gatilho instalado à mão no painel não aparece no código**. Se existir algum, **não publicar**. |
+| 2 | Valor de **`SISGEP_AMBIENTE`** no projeto de **produção**: não existir ou ser `producao` | Projeto de produção › ⚙ Configurações do projeto › Propriedades do script | A lista que o usuário colou tinha só as 50 primeiras propriedades, então a ausência **não** prova que não existe. Se for `homologacao` na produção, ela abriria a planilha errada. Só dizer ao assistente o **valor**; nunca colar a lista inteira. |
+| 3 | Saída de **`diagnosticoAmbienteRecursos_()`** na **homologação** (linha `id em uso`) | Editor do projeto de homologação | Confirmar que a homologação abre `1OGtjry…` ("SISGEP - HML ATIVA (copia prod 2026-08-18)") e não a de produção `1QPpsx19…`. O Drive mostra **dois arquivos diferentes** e o código aponta para o `1OGtjry…`, mas **não vi o projeto abri-lo**. O usuário afirmou que "ambos usam a mesma planilha": **não confirmado** — provavelmente a cópia de agosto parece a mesma. |
+| 4 | **Trocar os segredos** que apareceram em texto aberto na conversa de 10/12 | Console da Anthropic; Google Cloud › IAM › Contas de serviço › Chaves (`sisgep-plataforma`); GitHub › Settings › Tokens; DataJud (se não for a chave pública do CNJ) | `ANTHROPIC_API_KEY`, `FIRESTORE_SERVICE_ACCOUNT`, `INGRESSOS_GH_TOKEN` e `DATAJUD_API_KEY` foram colados. Depois de trocar, regravar nas Propriedades do script (e em `INGRESSOS_GH_TOKEN`, também em 🤖 Robô). |
+| 5 | Testar o **item 139** (recibos) e o **item 138** (voucher, diagnósticos, lista) na homologação | Homologação | Pré-requisito para decidir o que sobe. |
+
+**Pontos de atenção da comparação (para a decisão de promover):**
+- A promoção leva **tudo junto**, inclusive o que o usuário não validou: Voucher por e-mail (pedidos, prévia, relação de gratuidades da escola), Caixa inteligente (`CaixaTarefas*`), leitor da Secretaria (etiqueta CERTIFICADO-2027-1) e o login com o hexágono do SISGEP. Parte foi feita por outras sessões.
+- Cinco arquivos deixam de ter o ID da planilha de produção escrito e passam a `planilhaSisgep_()` (que lê `SISGEP_AMBIENTE`; sem ela vale produção). `PlanilhaSisgep.gs` e a tabela de IDs são idênticos entre as duas branches.
+- A produção **já recusou** um deploy por tamanho ("too large to save"); só o deploy real prova que cabe.
+- A homologação roda sobre uma **cópia de 18/08/2026**: quatro meses de dados reais não estão lá. Atualizar a cópia é decisão do usuário.
+- Publicar em produção exige a frase **"PUBLICAR PRODUCAO"** e a branch `producao/sisgep` igual à ponta da homologação. **Não fazer sem ordem.**
 
 ### 139. 🔴 HOMOLOGAÇÃO — RECIBOS: JANELA DE PROGRESSO, MODAL DE DIVERGÊNCIA E LOGO (07/12/2026), NÃO TESTADO no ar
 
