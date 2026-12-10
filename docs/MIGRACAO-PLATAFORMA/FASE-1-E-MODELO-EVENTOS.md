@@ -218,3 +218,11 @@ Usuário: a gestão completa do evento (inscrições, emissão de ingressos etc.
 - Melhorias no Eventos atual só por pedido dele, função a função, sob a REGRA Nº -3 (mostrar antes, "sim" para a função viva).
 - A plataforma nova segue como **base em construção** (código e testes locais, sem custo e sem banco). A fatia fina de Eventos é prova técnica, não substituição.
 - A ordem Eventos → Voucher → Documentos fica **a rever** com ele; nada migra sem pedido.
+
+## Decisão de 10/12/2026 — os demais módulos podem ser importados
+
+Usuário: *"Os demais, a gente pode importar, porque a gente tem um sistema em produção que ele está funcionando."*
+
+- Leitura registrada: **os outros módulos (menos Eventos) podem ir para a plataforma nova, um de cada vez**, porque o Apps Script em produção continua funcionando como rede de segurança até cada corte.
+- Vale o que já estava combinado: Apps Script intacto (REGRA Nº -3), teste com a escola de teste, nada em produção sem ordem e "PUBLICAR PRODUCAO", sem custo e sem banco por enquanto.
+- **Falta decidir qual módulo vai primeiro** (e, sem banco, como ele guarda dado).
