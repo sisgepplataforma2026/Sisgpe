@@ -57,6 +57,7 @@ esperado: a aba só nasce na primeira exclusão. Limite por lote confirmado: 50.
 
 | Nº | Item |
 |---|---|
+| 139 | 🔴 Recibos na homologação (07/12): janela de progresso, modal de divergência e logo no cabeçalho — falta emitir e ver |
 | 128 | 🟡 Pedidos de voucher por e-mail — leitor na conta da Secretaria; falta instalar e ver no ar |
 | 121 | 🔴 abrir solicitação nova não traz a escola nem o e-mail da anterior |
 | 120 | 🔴 a sugestão de instituição mostra o CNPJ pontuado ao lado do nome |
@@ -159,6 +160,25 @@ esperado: a aba só nasce na primeira exclusão. Limite por lote confirmado: 50.
 arquivo. Nenhum texto foi alterado — só o número no título.
 
 ## 🔴 ABERTO
+
+### 139. 🔴 HOMOLOGAÇÃO — RECIBOS: JANELA DE PROGRESSO, MODAL DE DIVERGÊNCIA E LOGO (07/12/2026), NÃO TESTADO no ar
+
+Publicado **só na homologação** (PRs #21 e #22 na `integracao/sisgep-homologacao`); produção NÃO tocada. "Sim" do
+usuário para cada correção, nesta ordem. A correção C (logo) mexeu na função viva `gerarHtmlReciboCompleto_`
+(Recibo.gs) **com o "sim" dele para ela** (REGRA Nº -3), em commit separado; sem logo utilizável a saída é
+byte a byte igual à anterior (8 combinações comparadas).
+
+| Correção | O que mudou | Testado no emulador | **Roteiro para o usuário (homologação)** |
+|---|---|---|---|
+| **A** janela "Emitindo Recibos" | só `Scripts_Recibos.html`: a consulta de progresso espera a anterior e a resposta tardia é ignorada | t156 (reproduz o 1/1 antigo e trava) | Emitir um recibo de teste, sem e-mails. A janela tem que **fechar sozinha** e a tela mostrar "1 recibo(s) gerado(s) com sucesso". |
+| **B** aviso de divergência | `Recibos.html` + `Scripts_Recibos.html`: modal do SISGEP no lugar do `confirm()` nativo; foco no Cancelar, Esc cancela | t156 (abre, mostra a diferença, confirmar reemite, cancelar não gera) | Emitir um recibo com **diferença** entre o total e a soma dos beneficiários. Abre "Diferença no demonstrativo"; "Cancelar" não gera e mostra "Geração cancelada"; "Continuar e gerar" gera e fecha a janela. |
+| **C** logo no cabeçalho | `Recibo.gs` (`gerarHtmlReciboCompleto_`): logo à esquerda do nome, nos dois tipos (processo e diverso) | t158 (18 verificações) | Emitir **um recibo de processo e um recibo diverso**. O logo (marca dos Vouchers) aparece à esquerda do nome, sem deslocar o resto. **Só o PDF real prova** o tamanho e a conversão do HTML. |
+
+**Não testado:** nada disso rodou no Apps Script real. O `confirm()` do "Enviar o recibo…" e do "Excluir processo?"
+continuam nativos (não foram pedidos). Desenho do modal: `docs/mock-recibos-confirmacao-divergencia.png`; do logo:
+`docs/mock-recibo-logo-no-cabecalho.png`.
+
+**Também aberto:** a execução `gerarReciboWeb` de 03/12 às 15:44 terminou em "Falha, 0 s, sem registro" e a causa **não foi explicada**.
 
 ### 138. 🔴 HOMOLOGAÇÃO — VERSÃO 334 (03/12/2026): travas e funções privadas, NÃO TESTADO no ar
 
