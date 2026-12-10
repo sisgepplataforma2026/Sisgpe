@@ -209,3 +209,12 @@ Usuário: *"Quero gastar nada por enquanto, já gasto com API e IA"* e *"não te
 - Os critérios de aceite que dependem de nuvem/banco (alerta de orçamento, gravação com auditoria em banco, mesmo código em produção) ficam **abertos**, não cumpridos.
 - Apps Script e planilhas continuam sendo a única fonte de dados real.
 - **Nada de emissão de boletos** (usuário, 10/12/2026): a plataforma nova não gera boleto nem faz compensação, igual ao SISGEP de hoje. Fica fora do escopo até ele pedir.
+
+## Decisão de 10/12/2026 — Eventos: o que existe se mantém; melhora aos poucos
+
+Usuário: a gestão completa do evento (inscrições, emissão de ingressos etc.) **não ficará pronta este ano** na plataforma nova. *"O que a gente tem, a gente mantém e vai melhorando aos poucos."*
+
+- O módulo de Eventos **atual (Apps Script) continua sendo o que está em uso**; nenhuma migração de Eventos este ano.
+- Melhorias no Eventos atual só por pedido dele, função a função, sob a REGRA Nº -3 (mostrar antes, "sim" para a função viva).
+- A plataforma nova segue como **base em construção** (código e testes locais, sem custo e sem banco). A fatia fina de Eventos é prova técnica, não substituição.
+- A ordem Eventos → Voucher → Documentos fica **a rever** com ele; nada migra sem pedido.
