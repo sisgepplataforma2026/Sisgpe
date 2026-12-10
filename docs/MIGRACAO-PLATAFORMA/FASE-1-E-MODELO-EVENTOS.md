@@ -208,3 +208,4 @@ Usuário: *"Quero gastar nada por enquanto, já gasto com API e IA"* e *"não te
 - Efeito: a fatia fina fica em **código e testes locais**. Ligar em homologação (login Google real, tela publicada) fica adiado até ele decidir custo e banco.
 - Os critérios de aceite que dependem de nuvem/banco (alerta de orçamento, gravação com auditoria em banco, mesmo código em produção) ficam **abertos**, não cumpridos.
 - Apps Script e planilhas continuam sendo a única fonte de dados real.
+- **Nada de emissão de boletos** (usuário, 10/12/2026): a plataforma nova não gera boleto nem faz compensação, igual ao SISGEP de hoje. Fica fora do escopo até ele pedir.
