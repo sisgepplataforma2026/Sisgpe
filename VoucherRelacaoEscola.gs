@@ -221,6 +221,15 @@ function vreMontarEntrada_(reg, textoColado) {
         : { type: "image", source: { type: "base64", media_type: tipo, data: Utilities.base64Encode(a.getBytes()) } });
       usados++;
       lista.push("Anexo " + n + ": " + info.nome + " (" + tipo + ")");
+    } else if (vreEhXlsx_(tipo, info.nome) && tam <= 4000000) {
+      var planilha = "";
+      try { planilha = vreXlsxParaTexto_(a); } catch (eX) { planilha = ""; }
+      if (planilha) {
+        texto += "\n\n--- Anexo " + n + " (" + info.nome + ", planilha: uma linha por linha da planilha, colunas separadas por ' ; ') ---\n" + planilha;
+        lista.push("Anexo " + n + ": " + info.nome + " (planilha, lida como texto — as CORES das linhas não são lidas: confira 'Não vai fazer' na tela)");
+      } else {
+        lista.push("Anexo " + n + ": " + info.nome + " (planilha) — NÃO consegui abrir; cole o texto na tela");
+      }
     } else if (/^text\/|csv/.test(tipo) && tam <= 200000) {
       texto += "\n\n--- Anexo " + n + " (" + info.nome + ") ---\n" + String(a.getDataAsString ? a.getDataAsString() : a.getBytes());
       lista.push("Anexo " + n + ": " + info.nome + " (texto, incluído abaixo)");
@@ -818,4 +827,61 @@ function vreEnviarNovoEmail_(reg, htmlCompleto, idsPdf, n, total) {
   envioPelaSecretaria_({ to: para, subject: assunto, htmlBody: htmlCompleto, attachments: anexos },
     String(htmlCompleto).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " "));
   return para;
+}
+
+
+/* ═══════════════ PLANILHA (.xlsx) COMO TEXTO (10/12/2026) ═══════════════
+   O leitor da IA só recebia PDF, imagem e texto. Planilha .xlsx é um zip de XML: abre-se aqui e vira uma linha de texto por
+   linha da planilha. NÃO lê cores/sombreado (a legenda "Aluno novo"/"Não vai fazer" por cor se perde numa planilha). .xls antigo não abre. */
+
+function vreEhXlsx_(tipo, nome) {
+  return /spreadsheetml\.sheet/.test(String(tipo || "")) || /\.xlsx$/i.test(String(nome || ""));
+}
+
+function vreXlsxParaTexto_(blob) {
+  var partes = Utilities.unzip(blob.copyBlob ? blob.copyBlob().setContentType("application/zip") : blob.setContentType("application/zip"));
+  var compartilhadas = "", planilhas = [];
+  partes.forEach(function (p) {
+    var nome = String(p.getName() || "");
+    if (/(^|\/)sharedStrings\.xml$/.test(nome)) compartilhadas = p.getDataAsString("UTF-8");
+    else if (/(^|\/)worksheets\/sheet\d+\.xml$/.test(nome)) planilhas.push({ nome: nome, xml: p.getDataAsString("UTF-8") });
+  });
+  planilhas.sort(function (a, b) { return a.nome < b.nome ? -1 : 1; });
+  return vreXlsxXmlParaTexto_(compartilhadas, planilhas.slice(0, 3).map(function (x) { return x.xml; }));
+}
+
+/** Pura (sem Apps Script): recebe o XML das strings compartilhadas e o das planilhas. */
+function vreXlsxXmlParaTexto_(sharedXml, sheetsXml) {
+  function des(t) {
+    return String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); }).replace(/&amp;/g, "&");
+  }
+  function textos(xml) {
+    var out = "", re = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g, m;
+    while ((m = re.exec(xml))) out += m[1];
+    return des(out);
+  }
+  var strs = [];
+  var reSi = /<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g, ms;
+  while ((ms = reSi.exec(sharedXml || ""))) strs.push(textos(ms[1]));
+  var linhas = [];
+  (sheetsXml || []).forEach(function (xml) {
+    var reRow = /<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g, mr;
+    while ((mr = reRow.exec(xml))) {
+      var cels = [], reC = /<c((?:\s[^>]*)?)(?:\/>|>([\s\S]*?)<\/c>)/g, mc;
+      while ((mc = reC.exec(mr[1]))) {
+        var attrs = mc[1] || "", corpo = mc[2] || "";
+        var t = (attrs.match(/\st="(\w+)"/) || [])[1] || "";
+        var v = (corpo.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+        var val = "";
+        if (t === "s") val = strs[parseInt(v, 10)] || "";
+        else if (t === "inlineStr") val = textos(corpo);
+        else if (v !== undefined) val = des(v);
+        val = String(val).replace(/\s+/g, " ").trim();
+        if (val) cels.push(val);
+      }
+      if (cels.length) linhas.push(cels.join(" ; "));
+    }
+  });
+  return linhas.join("\n").substring(0, 20000);
 }
