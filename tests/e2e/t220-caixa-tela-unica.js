@@ -149,8 +149,12 @@ win.certAbrirSolicitacao = s => { solAberta = s; };
   b.passo("6. Conferir e emitir; a Caixa se atualiza e mostra a faixa de envio");
   const nPainel = () => t.chamadas.filter(c => c.fn === "caixaSecretariaPainel").length;
   const n0 = nPainel();
-  const botao = Array.from(doc.querySelectorAll("#vpeMAcoes button")).find(x => /Conferir e só emitir/.test(x.textContent));
-  t.clicar(botao);
+  b.ok(!Array.from(doc.querySelectorAll("#vpeMAcoes button")).some(x => /só emitir/.test(x.textContent)), "o modal já não oferece 'só emitir'");
+  /* O "emitir e enviar depois" segue no servidor (faixa da Caixa e aba 2): a preparação é direta. */
+  const dd = g.voucherPedidosDetalhe(vAna.id, TOKEN), cp = {};
+  Object.keys(dd.campos).forEach(k => { cp[k] = dd.campos[k].valor; });
+  g.voucherPedidosConferirEmitir(vAna.id, cp, {}, TOKEN);
+  win.VPE.fechar(); win.cxsIniciar();
   await t.assentar(200);
   b.igual(ped("ana@exemplo.com").ESTADO, "EMITIDO", "emitido (e nada enviado)");
   b.ok(!el("vpeModal").classList.contains("aberto"), "o modal fechou");

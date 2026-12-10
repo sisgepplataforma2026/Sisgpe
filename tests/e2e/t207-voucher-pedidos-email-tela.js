@@ -74,6 +74,13 @@ const solic = doc.createElement("div"); solic.id = "secCertificadoAdmin"; solic.
 doc.body.appendChild(solic);
 const el = id => doc.getElementById(id);
 const botao = rot => Array.from(doc.querySelectorAll("#vpeMAcoes button")).find(x => x.textContent.trim() === rot);
+/* Desenho de 09/12/2026: primeiro a Secretaria decide Associado / Não associado (sem pré-seleção),
+   depois conferir e emitir. Estes ajudantes fazem o mesmo caminho do clique. */
+const decidir = async (v, conferi) => {
+  t.clicar("#vpeMSind [data-arg='" + v + "']");
+  await t.assentar(60);
+  if (conferi && doc.getElementById("vpeMConferi")) t.marcar("#vpeMConferi", true);
+};
 const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(x => x.textContent.trim());
 
 (async function () {
@@ -102,7 +109,13 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
     "os dois informativos numa linha fina", t.texto("#vpeMini"));
   b.igual(doc.querySelectorAll("#vpeLista .vpe-item").length, 4, "e a lista traz os 4");
 
-  b.passo("1a. A lista vem por urgência, e cada pedido diz há quanto tempo espera");
+  b.passo("1a. A lista abre como caixa de entrada (mais recente primeiro); 'por situação' põe a urgência na frente");
+  const nomesPadrao = Array.from(doc.querySelectorAll("#vpeLista .vpe-item-nome")).map(x => x.textContent);
+  b.ok(/ANA/i.test(nomesPadrao[0]) && /FULANO/i.test(nomesPadrao[1]) && /BEATRIZ/i.test(nomesPadrao[3]),
+    "por padrão: o recebido hoje (Ana) primeiro e o mais antigo (Bia, 4 dias) por último", nomesPadrao.join(" | "));
+  el("vpeFOrdem").value = "situacao";
+  el("vpeFOrdem").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await t.assentar(30);
   const nomes = Array.from(doc.querySelectorAll("#vpeLista .vpe-item-nome")).map(x => x.textContent);
   b.ok(/ANA/i.test(nomes[0]), "o pronto vem primeiro", nomes.join(" | "));
   b.ok(/josiane/i.test(nomes[1]) || /Y\b/.test(nomes[1]) || nomes[1].indexOf("⚪") > -1, "depois o que precisa de você");
@@ -154,10 +167,21 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(/lido no documento anexo/.test(cpfCampo.parentNode.textContent), "com a origem ao lado");
   b.ok(/70%/.test(t.texto("#vpeMPct")), "percentual pela regra da convenção");
   b.ok(/Tudo conferido/.test(t.texto("#vpeMPend")), "sem pendência, diz que está tudo conferido");
-  b.ok(botao("✓ Conferir, emitir e enviar"), "um botão só: conferir e enviar", rotulos().join(", "));
-  b.ok(/confirma que conferiu os documentos e a filiação/.test(t.texto("#vpeMNotaEnvio") || "") &&
-    /ana@exemplo\.com/.test(t.texto("#vpeMNotaEnvio") || ""), "o aviso diz o que o clique significa e para quem vai");
-  b.ok(!botao("Encaminhar à sede"), "sem botão de sede num associado");
+  b.ok(!botao("🎓 Emitir e enviar"), "sem decidir a situação sindical não há botão de emitir", rotulos().join(", "));
+  b.ok(!doc.querySelector("#vpeMSind .on-assoc") && !doc.querySelector("#vpeMSind .on-nao"), "nenhuma opção vem pré-marcada");
+  b.ok(/Base do sindicato: encontrada/.test(t.texto("#vpeMSind")), "a base aparece só como pista");
+  await decidir("ASSOCIADO", false);
+  b.ok(botao("👁 Ver prévia do certificado") && !botao("🎓 Emitir e enviar"), "associado: primeiro a prévia; emitir e enviar só depois dela", rotulos().join(", "));
+  await t.assentar(60);
+  b.ok(/Percentual 70%/.test(t.texto("#vpeMRegras")) && /Nenhum voucher anterior/.test(t.texto("#vpeMRegras")), "as regras ao vivo aparecem ao marcar Associado", t.texto("#vpeMRegras"));
+  b.ok(/Conferi a leitura da IA/.test(t.texto("#vpeMAcoes")) && /ana@exemplo\.com/.test(t.texto("#vpeMAcoes")),
+    "o aviso diz o que o clique significa e para quem vai");
+  b.ok(!botao("Conferir e só emitir") && !botao("Salvar e reconferir") && !botao("Descartar") && !botao("Encaminhar à sede"),
+    "sem os botões antigos (só emitir, salvar e reconferir, descartar, sede)");
+  const _n0 = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;
+  t.clicar(botao("👁 Ver prévia do certificado"));
+  await t.assentar(30);
+  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length, _n0, "sem marcar 'Conferi' o clique não cria nem mostra prévia");
   const nAnexo = () => t.chamadas.filter(c => c.fn === "voucherPedidosAnexo").length;
   b.igual(nAnexo(), 1, "a prévia abre sozinha ao abrir o pedido");
   const sel = doc.querySelector("#vpeMAnexos .sg-anexo.sel");
@@ -186,7 +210,16 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
 
   b.passo("4. Validar manda o que está NO CAMPO");
   t.digitar(doc.querySelector("#vpeMCampos [data-k='rg']"), "9.999.999");
-  t.clicar(botao("✓ Conferir, emitir e enviar"));
+  t.marcar("#vpeMConferi", true);
+  t.clicar(botao("👁 Ver prévia do certificado"));
+  await t.assentar(150);
+  const prev = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").pop();
+  b.ok(prev && prev.args[1].rg === "9.999.999", "a prévia sai com o RG corrigido na tela");
+  b.ok(doc.getElementById("vpeMPreviaBox").style.display !== "none" && doc.getElementById("vpeMPreviaFrame").srcdoc.length > 100,
+    "a prévia do certificado aparece no modal", String(doc.getElementById("vpeMPreviaFrame").srcdoc).slice(0, 60));
+  b.ok(botao("🎓 Emitir e enviar") && botao("← Corrigir dados") && !botao("👁 Ver prévia do certificado"), "depois da prévia: emitir e enviar ou corrigir", rotulos().join(", "));
+  b.ok(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").PROTOCOLO, "a solicitação já existe (a prévia vem dela), ainda sem emitir");
+  t.clicar(botao("🎓 Emitir e enviar"));
   await t.assentar(80);
   const val = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").pop();
   b.ok(val, "a tela chamou voucherPedidosValidarEnviar");
@@ -201,7 +234,8 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   await t.assentar(60);
   b.ok(/último contracheque/.test(el("vpeMResposta").value), "a resposta pede o contracheque");
   b.ok(/Comprovante de vínculo não anexado/.test(t.texto("#vpeMPend")), "a pendência aparece");
-  b.ok(botao("✉ Pedir o que falta") && botao("Conferir, emitir e enviar mesmo assim"), "os dois caminhos", rotulos().join(", "));
+  await decidir("ASSOCIADO", true);
+  b.ok(botao("✉ Pedir o que falta") && botao("👁 Ver prévia do certificado"), "os dois caminhos", rotulos().join(", "));
 
   b.passo("5b. A lista do que falta: o sistema já marcou; marcar/desmarcar monta o texto");
   const chk = id => doc.querySelector("#vpeMFalta .vpe-falta-chk[data-id='" + id + "']");
@@ -211,8 +245,8 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   t.marcar("#vpeMFalta .vpe-falta-chk[data-id='CPF']", true);
   await t.assentar(10);
   b.ok(/• Número do CPF;/.test(el("vpeMResposta").value), "marcar CPF acrescenta o item no e-mail");
-  b.ok(/Comprovante de vínculo/.test(el("vpeMResposta").value) && /Wanderson N Castelo/.test(el("vpeMResposta").value),
-    "o resto do modelo continua, com a assinatura de quem está logado (o Wanderson → Financeiro)");
+  b.ok(/Comprovante de vínculo/.test(el("vpeMResposta").value) && /Marcelha Aline/.test(el("vpeMResposta").value) && !/Wanderson N Castelo/.test(el("vpeMResposta").value),
+    "o resto do modelo continua, com a assinatura padrão da Secretaria (09/12/2026), não a de quem está logado");
   t.marcar("#vpeMFalta .vpe-falta-chk[data-id='CPF']", false);
   await t.assentar(10);
   b.ok(!/Número do CPF/.test(el("vpeMResposta").value), "desmarcar tira");
@@ -233,10 +267,11 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   await t.assentar(10);
 
   b.passo("6. Validar com pendência pede justificativa antes");
-  const antes = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length;
-  t.clicar(botao("Conferir, emitir e enviar mesmo assim"));
+  const antes = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;
+  t.marcar("#vpeMConferi", true);
+  t.clicar(botao("👁 Ver prévia do certificado"));
   await t.assentar(30);
-  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").length, antes, "o primeiro clique NÃO envia");
+  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length, antes, "o primeiro clique NÃO cria solicitação nem mostra prévia");
   b.ok(el("vpeMJustBox").style.display !== "none", "mostra o campo de justificativa");
   b.ok(/validar com pendência/.test(t.texto("#vpeMJustTitulo")), "perguntando por que validar");
 
@@ -257,31 +292,42 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(corr && corr.por, "e quem mudou", corr && corr.por);
 
   b.fluxo("PEDIDOS POR E-MAIL · Tela · 4. Não encontrado");
-  b.passo("8. Sem Validar; com sede e confirmar associado");
+  b.passo("8. Não encontrado na base NÃO trava: a Secretaria decide");
   win.VPE.abrir(idDe("fulano@exemplo.com"));
   await t.assentar(60);
-  b.ok(!botao("✓ Conferir, emitir e enviar") && !botao("Conferir, emitir e enviar mesmo assim"), "não há botão de validar",
-    rotulos().join(", "));
-  b.ok(botao("Encaminhar à sede") && botao("Confirmar que é associado"), "há sede e confirmar associado");
-  b.ok(/9h às 10h/.test(el("vpeMResposta").value), "a resposta traz o horário da sede");
+  b.ok(!botao("🎓 Emitir e enviar") && !botao("📍 Enviar orientação presencial"), "antes de decidir não há ação", rotulos().join(", "));
+  b.ok(/Base do sindicato: não encontrada\. Isso não decide/.test(t.texto("#vpeMSind")), "a tela diz que não achar na base não decide");
 
-  b.passo("9. Descartar pede o motivo antes");
-  const nDesc = t.chamadas.filter(c => c.fn === "voucherPedidosDescartar").length;
-  t.clicar(botao("Descartar"));
-  await t.assentar(30);
-  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosDescartar").length, nDesc, "o primeiro clique não descarta");
-  b.ok(/descartar/i.test(t.texto("#vpeMJustTitulo")), "pergunta o motivo do descarte");
-  el("vpeMJust").value = "e-mail duplicado";
-  t.clicar(botao("Descartar"));
-  await t.assentar(60);
-  const desc = t.chamadas.filter(c => c.fn === "voucherPedidosDescartar").pop();
-  b.igual(desc && desc.args[1], "e-mail duplicado", "o segundo clique descarta com o motivo");
+  b.passo("8b. Marcar Associado num não encontrado registra a confirmação e libera a emissão");
+  t.clicar("#vpeMSind [data-arg='ASSOCIADO']");
+  await t.assentar(120);
+  b.ok(t.chamadas.some(c => c.fn === "voucherPedidosConfirmarAssociado"), "a tela registrou a confirmação manual de associado");
+  b.ok(/associado confirmado por/.test(t.texto("#vpeMSub")), "o pedido mostra quem confirmou", t.texto("#vpeMSub"));
+  b.ok(doc.querySelector("#vpeMSind .on-assoc"), "e Associado continua marcado depois de reconferir");
+  b.ok(botao("👁 Ver prévia do certificado"), "a emissão fica disponível (pela prévia)", rotulos().join(", "));
+
+  b.passo("9. Não associado: um clique envia a orientação presencial (texto do usuário, saudação pelo turno)");
+  await decidir("NAO_ASSOCIADO", false);
+  const txt = el("vpeMResposta").value;
+  b.ok(/^(Bom dia|Boa tarde|Boa noite)!/.test(txt), "abre com a saudação do turno", txt.slice(0, 20));
+  b.ok(/Verificamos que você não consta como associado ao SINDEDUCAÇÃO-ES/.test(txt) &&
+    /das 9h às 10h ou das 15h às 16h/.test(txt) && /prazo para retirada do voucher é de até 15 dias úteis/.test(txt),
+    "o texto é o aprovado");
+  b.ok(/Marcelha Aline/.test(txt), "assinatura padrão da Secretaria");
+  b.ok(botao("📍 Enviar orientação presencial") && !botao("🎓 Emitir e enviar"), "só o envio da orientação", rotulos().join(", "));
+  b.ok(el("vpeMDados").style.display === "none", "os campos da emissão somem");
+  b.ok(el("vpeMVoltarModelo").style.display === "none", "e o 'Voltar ao modelo' (do pedir o que falta) some, para não apagar a orientação");
+  t.clicar(botao("📍 Enviar orientação presencial"));
+  await t.assentar(80);
+  const sede = t.chamadas.filter(c => c.fn === "voucherPedidosResponder").pop();
+  b.ok(sede && sede.args[1] === "SEDE" && /Verificamos que você não consta/.test(sede.args[2]), "enviou como SEDE com esse texto");
+
 
   b.fluxo("PEDIDOS POR E-MAIL · Tela · 5. Concluído");
   b.passo("10. Pedido concluído não tem ação, e os campos ficam travados");
   win.VPE.abrir(idDe("ana@exemplo.com"));
   await t.assentar(60);
-  b.igual(rotulos(), ["Fechar"], "só o botão de fechar");
+  b.igual(rotulos(), ["Voltar"], "só o botão de voltar");
   b.ok(doc.querySelector("#vpeMCampos [data-k='cpf']").disabled, "campos travados");
 
   b.naoTestavel("aparência, CSS e a prévia do PDF no iframe", "jsdom não desenha — conferir no navegador");

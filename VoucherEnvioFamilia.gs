@@ -115,13 +115,17 @@ function voucherEnviarFamiliaPorEmail_(protocolos, opcoes, sessao) {
 
     var msg = {
       to: para,
-      subject: "Certificados de Bolsa de Estudo — protocolos " + incluidos.map(function (i) { return i.protocolo; }).join(", "),
+      subject: voucherAssuntoNominal_(incluidos),
       htmlBody: voucherCorpoEmailFamilia_(incluidos, comAnexo),
       name: "SindEducação-ES"
     };
     msg.remetente = envioRemetentePorSessao_(sessao);   // 26/11/2026
     if (ccNoUnico) msg.cc = ccNoUnico;
-    var anexosTodos = incluidos.map(function (i) { return blobs[i.protocolo]; }).filter(function (x) { return !!x; });
+    /* Nome nominal só na CÓPIA que vai ao aluno/responsável; os blobs originais (usados no e-mail da escola) ficam intactos. */
+    var anexosTodos = incluidos.map(function (i) {
+      var bl = blobs[i.protocolo];
+      return bl ? voucherAnexoNominal_(bl.copyBlob ? bl.copyBlob() : bl, i) : null;
+    }).filter(function (x) { return !!x; });
     if (anexosTodos.length) msg.attachments = anexosTodos;
     voucherEnviarMsg_(msg);
     var emails = 1;
@@ -131,9 +135,7 @@ function voucherEnviarFamiliaPorEmail_(protocolos, opcoes, sessao) {
         var grupo = emailsInst[em];
         var m = {
           to: em,
-          subject: grupo.length === 1
-            ? "Certificado de Bolsa de Estudo — protocolo " + grupo[0].protocolo
-            : "Certificados de Bolsa de Estudo — protocolos " + grupo.map(function (i) { return i.protocolo; }).join(", "),
+          subject: voucherAssuntoNominal_(grupo),
           htmlBody: grupo.length === 1 ? voucherCorpoEmail_(grupo[0], !!blobs[grupo[0].protocolo]) : voucherCorpoEmailFamilia_(grupo, grupo.every(function (i) { return !!blobs[i.protocolo]; })),
           name: "SindEducação-ES"
         };

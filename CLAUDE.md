@@ -247,6 +247,8 @@ Uma função só é dada como concluída quando o processo inteiro roda do gatil
 
 ## 📋 COBRAR O QUE ESTÁ PENDENTE DE VERIFICAÇÃO
 
+**Também ler `docs/PENDENCIAS-DECISAO.md`** (o que o usuário mandou guardar: decisões e trabalho ainda não feitos, ex.: simplificação das telas de Voucher).
+
 **Ler `docs/PENDENTE-VERIFICACAO.md` no começo de cada sessão e cobrar o que
 estiver aberto**, antes de propor trabalho novo. Pedido do usuário em
 2026-08-11: *"eu testo mais adiante.. Salve para me cobrar"*.
@@ -681,6 +683,15 @@ contador e o advogado da escola conferem.
 
 Exceção: o módulo de Negociação Coletiva trabalha sobre o texto negociado e
 pode usar a numeração dele.
+
+## 🎨 IDENTIDADE DO SISGEP × LOGO DO SINDEDUCAÇÃO (usuário, 08/12/2026)
+
+O SISGEP tem identidade visual própria, aprovada (logo hexágono "S" azul/verde, frase "A inteligência que transforma a gestão.",
+paleta #061A40 / #006CE5 / #00CDBB / #FFFFFF; arquivo SISGEP_logo_aprovada.png, 1065×345, fundo branco). Decisão: *"a gente vai começar aos
+poucos a utilizar isso que foi aprovado"*; *"tudo que tiver com a logo do SindEducação mantém"* — o SindEducação-ES é o projeto piloto em que o
+SISGEP é desenvolvido com problemas reais. Portanto: **NÃO trocar nem remover nenhuma logo do SindEducação** (certificados, ofícios, e-mails,
+timbrados, telas); a marca do SISGEP entra **só onde o sistema se identifica como produto**, aos poucos, cada lugar com mockup antes e "sim".
+**Não trocar a paleta/tipografia do sistema** sem decisão dele. Imagem embutida: reduzida (~25 KB) por causa do limite de tamanho do Apps Script.
 
 ## Padrão visual obrigatório (Design System)
 

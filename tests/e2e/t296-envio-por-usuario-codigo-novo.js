@@ -39,6 +39,6 @@ b.fluxo("ENVIO POR USUÁRIO · escopo da ligação");
 const raiz = path.join(__dirname, "../..");
 const quem = fs.readdirSync(raiz).filter((f) => f.endsWith(".gs") && f !== "EnvioPorUsuario.gs" && /envioPelaSecretaria_|envioRemetentePorSessao_|envioViaSecretariaDisponivel_/.test(fs.readFileSync(path.join(raiz, f), "utf8")));
 /* 26/11/2026: ligado (com o "sim" do usuário) só em certificado de voucher e declaração — ver t297. */
-b.igual(quem.sort(), ["DeclaracaoDiretor.gs", "EmailOficios.gs", "VoucherEnvio.gs", "VoucherEnvioFamilia.gs"], "só o certificado de voucher, a declaração e o caminho único de envio usam as funções novas", quem.join(", "));
+b.igual(quem.sort(), ["DeclaracaoDiretor.gs", "EmailOficios.gs", "VoucherEnvio.gs", "VoucherEnvioFamilia.gs", "VoucherRelacaoEscola.gs"], "só o certificado de voucher (inclusive a relação da escola incluída na tela, 10/12/2026), a declaração e o caminho único de envio usam as funções novas", quem.join(", "));
 b.naoTestavel("o envio de verdade pelo leitor da Secretaria e a pasta Itens enviados", "só no ar, com o leitor ligado");
 b.resumo();

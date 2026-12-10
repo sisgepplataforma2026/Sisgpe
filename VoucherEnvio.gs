@@ -300,7 +300,7 @@ function voucherEnviarPorEmail_(protocolo, opcoes, sessao) {
     if (opcoes.anexarPdf !== false && pronto.linkPdf) {
       try {
         var id = voucherIdDoLink_(pronto.linkPdf);
-        if (id) anexos.push(DriveApp.getFileById(id).getBlob());
+        if (id) anexos.push(voucherAnexoNominal_(DriveApp.getFileById(id).getBlob(), pronto));
       } catch (e) {
         /* Anexo falhou. Não trava o envio, mas o texto do e-mail deixa de dizer
          * "anexo" e a tela de quem envia mostra o ATENÇÃO. */
@@ -310,7 +310,7 @@ function voucherEnviarPorEmail_(protocolo, opcoes, sessao) {
 
     var msg = {
       to: para,
-      subject: "Certificado de Bolsa de Estudo — protocolo " + pronto.protocolo,
+      subject: voucherAssuntoNominal_([pronto]),
       htmlBody: voucherCorpoEmail_(pronto, anexos.length > 0),
       name: "SindEducação-ES"
     };

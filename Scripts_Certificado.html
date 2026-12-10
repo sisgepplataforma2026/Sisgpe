@@ -514,9 +514,9 @@
       </div>
       <div class="cert-mcard" id="certMcardPendente" onclick="certFiltrarPorStatus('PENDENTE')">
         <div class="cert-mac mac-amber"></div>
-        <div class="cert-mcard-top"><span class="cert-mlbl">Pendentes</span><div class="cert-mico mico-amber">⏳</div></div>
+        <div class="cert-mcard-top"><span class="cert-mlbl">Aguardando aprovação</span><div class="cert-mico mico-amber">⏳</div></div>
         <div class="cert-mval" id="certStatPendente">—</div>
-        <div class="cert-msub">Aguardando análise</div>
+        <div class="cert-msub">Falta conferir e aprovar</div>
       </div>
       <div class="cert-mcard" id="certMcardAnalise" onclick="certFiltrarPorStatus('ANALISE')">
         <div class="cert-mac mac-blue"></div>
@@ -651,7 +651,7 @@
                        passos a mais. -->
                   <option value="BLOQUEADA_POR_REGRA">Fora da regra</option>
                   <option value="AGUARDANDO_ATENDIMENTO_PRESENCIAL">Atendimento presencial</option>
-                  <option value="PENDENTE">Pendente</option>
+                  <option value="PENDENTE">Aguardando aprovação</option>
                   <option value="ANALISE">Em Análise</option>
                   <option value="APROVADO">Aprovado</option>
                   <option value="INDEFERIDO">Indeferido</option>
@@ -1593,7 +1593,7 @@
     <div id="certNvSindAviso" style="display:none;padding:8px 22px 0;font-size:12.5px;font-weight:700;color:#92400e;">Para salvar, escolha Associado ou Não associado no começo do formulário. <a href="#" id="certNvSindIr" style="color:var(--blue,#1565C0);font-weight:800;">Ir para o campo</a></div>
     <div class="cert-modal-foot">
       <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvCancelar">Cancelar</button>
-      <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certNvSalvarAnalise">Salvar em análise</button>
+      <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certNvSalvarAnalise">Salvar para conferir depois</button>
       <button type="button" class="cert-btn cert-btn-success cert-btn-sm" id="certNvSalvarAprovar">Salvar e aprovar</button>
     </div>
   </div>
@@ -2566,7 +2566,7 @@ function badgeStatus(s){
   var cls={'PENDENTE':'badge-pendente','ANALISE':'badge-analise','APROVADO':'badge-aprovado','INDEFERIDO':'badge-indeferido','EMITIDO':'badge-emitido'};
   var ico={'PENDENTE':'⏳','ANALISE':'🔍','APROVADO':'✅','INDEFERIDO':'❌','EMITIDO':'📄'};
   var st=String(s||'').toUpperCase();
-  return '<span class="cert-badge '+(cls[st]||'badge-pendente')+'">'+(ico[st]||'•')+' '+cert_escHtml(s||'—')+'</span>';
+  return '<span class="cert-badge '+(cls[st]||'badge-pendente')+'">'+(ico[st]||'•')+' '+cert_escHtml(st==='PENDENTE' ? 'Aguardando aprovação' : (s||'—'))+'</span>';
 }
 
 /* ── QUEM É O BENEFICIÁRIO DA LINHA ──────────────────────────────────────
@@ -4669,8 +4669,10 @@ function nvTravaDesenhar(r){
         +(_nvPodeExcecao?'<button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvAbrirExcecao">Autorizar exceção</button>':'')
       +'</div>'
       +'<div id="certNvExcecaoBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #fecaca;">'
+        +'<div class="cert-nv-trava-l" style="margin-bottom:6px;">Já existe voucher neste período. Só um por semestre. Para abrir mesmo assim, é preciso justificar.</div>'
         +'<label class="cert-nv-lbl" style="color:#991b1b;">Por que este caso é exceção?</label>'
         +'<textarea class="cert-nv-in" id="certNvExcecaoTexto" rows="2" style="resize:vertical;" placeholder="o que faz este caso sair da regra"></textarea>'
+        +'<div id="certNvExcecaoAviso" class="cert-nv-trava-l" style="margin-top:5px;font-weight:700;">Explique o motivo com pelo menos 15 caracteres. Faltam 15.</div>'
         +'<div class="cert-nv-trava-l" style="margin-top:5px;">Fica gravado com o seu nome, na linha e na trilha de auditoria.</div>'
         +'<div class="cert-nv-trava-acoes">'
           +'<button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvExcecaoCancelar">Cancelar</button>'
@@ -4693,9 +4695,25 @@ function nvTravaDesenhar(r){
       if(cx){ cx.style.display='block'; }
       if(g('certNvExcecaoTexto')) g('certNvExcecaoTexto').focus();
     });
+    /* 08/12/2026 (pedido do usuário): a regra dos 15 caracteres fica à vista, na caixa. */
+    function excAviso(txt, cor){
+      var av = g('certNvExcecaoAviso'); if(!av) return;
+      av.textContent = txt; av.style.color = cor || '';
+    }
+    function excFaltam(){
+      var q = String((g('certNvExcecaoTexto')||{}).value||'').trim().length;
+      return q >= 15 ? 0 : 15 - q;
+    }
+    var tx = g('certNvExcecaoTexto');
+    if(tx) tx.addEventListener('input', function(){
+      var f = excFaltam();
+      if(f > 0) excAviso('Explique o motivo com pelo menos 15 caracteres. Faltam '+f+'.', '');
+      else excAviso('Motivo com tamanho suficiente. Clique em Confirmar exceção.', '#0f8a5f');
+    });
     var cb = g('certNvExcecaoCancelar');
     if(cb) cb.addEventListener('click', function(){
       _nvExcecao = null;
+      excAviso('Explique o motivo com pelo menos 15 caracteres. Faltam 15.', '');
       if(g('certNvExcecaoBox')) g('certNvExcecaoBox').style.display='none';
       if(g('certNvExcecaoTexto')) g('certNvExcecaoTexto').value='';
       nvSalvarHabilitar();
@@ -4706,6 +4724,7 @@ function nvTravaDesenhar(r){
       /* O mesmo mínimo do servidor. Barrar aqui é cortesia; o servidor
          reconfere, porque a tela não é onde a regra mora. */
       if(txt.length < 15){
+        excAviso('Explique o motivo com pelo menos 15 caracteres. Faltam '+excFaltam()+'.', '#b91c1c');
         cert_msg('Escreva o motivo da exceção — ao menos 15 caracteres.','warn');
         if(g('certNvExcecaoTexto')) g('certNvExcecaoTexto').focus();
         return;
@@ -4715,6 +4734,9 @@ function nvTravaDesenhar(r){
          quando a solicitação for gravada. Enquanto isso, ela é o lembrete de
          que este salvamento é uma exceção, e não uma solicitação comum. */
       nvSalvarHabilitar();
+      var sitEsc = g('certNvSituacao') ? g('certNvSituacao').value : '';
+      if(sitEsc === 'ASSOCIADO' || sitEsc === 'NAO_ASSOCIADO') excAviso('Exceção autorizada. Agora salve a solicitação.', '#0f8a5f');
+      else excAviso('Exceção autorizada. Falta escolher a Situação para poder salvar.', '#b45309');
       cert_msg('Exceção preparada. Agora é só salvar — o motivo vai junto.','ok');
     });
 
