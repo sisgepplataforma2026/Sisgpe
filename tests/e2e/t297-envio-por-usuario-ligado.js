@@ -114,7 +114,7 @@ g.enviarComoRascunhoSISGEP_({ to: "escola@exemplo.com", subject: "Ofício 232/20
 b.ok(leitor.length === 0 && amb.outbox.length === 1, "quem não marca o remetente (ofício, recibo) segue pela conta do sistema, mesmo com o leitor ligado");
 const raiz = path.join(__dirname, "../..");
 const usam = fs.readdirSync(raiz).filter((f) => f.endsWith(".gs") && f !== "EnvioPorUsuario.gs" && /envioRemetentePorSessao_|envioPelaSecretaria_|envioViaSecretariaDisponivel_/.test(fs.readFileSync(path.join(raiz, f), "utf8"))).sort();
-b.igual(usam, ["DeclaracaoDiretor.gs", "EmailOficios.gs", "VoucherEnvio.gs", "VoucherEnvioFamilia.gs"], "só estes quatro arquivos usam as funções novas");
+b.igual(usam, ["DeclaracaoDiretor.gs", "EmailOficios.gs", "VoucherEnvio.gs", "VoucherEnvioFamilia.gs", "VoucherRelacaoEscola.gs"], "só estes arquivos usam as funções novas (nenhum de ofício nem de recibo; a relação da escola é voucher, 10/12/2026)");
 ["FilaOficios.gs", "Oficios.gs", "Recibo.gs", "ReciboDiversos.gs", "RelatoriosOficios.gs", "OficiosReenvioMotivo.gs"].forEach((f) => {
   const t = fs.existsSync(path.join(raiz, f)) ? fs.readFileSync(path.join(raiz, f), "utf8") : "";
   b.ok(!/envioRemetentePorSessao_|\.remetente\s*=/.test(t), f + ": não marca remetente (continua como antes)");

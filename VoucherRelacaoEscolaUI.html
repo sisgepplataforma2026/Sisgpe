@@ -28,6 +28,11 @@
 .vre-etapa2 { margin-top: 12px; border-top: 2px solid var(--g200); padding-top: 10px; text-align: left; }
 .vre-etapa2 textarea { width: 100%; box-sizing: border-box; min-height: 300px; padding: 10px; border: 1px solid var(--g200); border-radius: 10px; font: 13px/1.5 inherit; font-family: inherit; }
 .vre-msg { margin: 10px 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; text-align: left; background: var(--amber-lt); color: #92400e; }
+.vre-inc-c { margin-bottom: 12px; }
+.vre-inc-c > label:first-child { display: block; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--g500); margin-bottom: 3px; }
+.vre-inc-c input[type=text], .vre-inc-c input[type=email], .vre-inc-c textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--g200); border-radius: 8px; font-size: 13px; font-family: inherit; }
+.vre-drop { display: block; border: 2px dashed var(--g300, #94a3b8); border-radius: 12px; padding: 24px; text-align: center; background: var(--g50); color: var(--g800); cursor: pointer; font-size: 13px; }
+.vre-drop.sobre { background: var(--blue-lt); border-color: var(--blue); }
 #vrePrevia .of-modal { max-width: 860px; }
 #vrePreviaWrap { overflow: hidden; width: 100%; border: 1px solid var(--g200); border-radius: 10px; background: #fff; }
 #vrePreviaFrame { width: 794px; height: 1123px; border: 0; transform-origin: top left; background: #fff; }
@@ -66,6 +71,34 @@
       </div>
     </div>
     <div class="of-modal-foot" id="vreAcoes"></div>
+  </div>
+</div>
+
+<div class="of-modal-overlay" id="vreInc">
+  <div class="of-modal" style="max-width:640px;">
+    <div class="of-modal-head">
+      <div><div class="of-modal-head-title">＋ Incluir relação da escola</div></div>
+      <button type="button" class="of-modal-close" data-vre="fecharInc">✕</button>
+    </div>
+    <div class="of-modal-body" style="text-align:left;">
+      <div id="vreIncMsg"></div>
+      <div class="vre-inc-c"><label for="vreIncEscola">Escola (opcional)</label>
+        <input type="text" id="vreIncEscola" placeholder="Nome da escola, se a relação não trouxer"></div>
+      <div class="vre-inc-c"><label for="vreIncEmail">E-mail da escola — para onde vai a resposta</label>
+        <input type="email" id="vreIncEmail" placeholder="escola@exemplo.com.br">
+        <div class="vre-orig">Os certificados serão enviados para este endereço.</div></div>
+      <div class="vre-inc-c"><label>A relação</label>
+        <label for="vreIncArq" class="vre-drop" id="vreIncDrop">📎 Arraste aqui a foto, o PDF ou a planilha<br>
+          <span style="font-size:12px;">ou <b>escolher arquivo</b> · pode colar a foto (Ctrl+V)</span></label>
+        <input type="file" id="vreIncArq" accept="image/*,application/pdf,.csv,.txt,text/csv,text/plain" style="display:none;">
+        <div class="vre-orig" id="vreIncArqNome"></div></div>
+      <div class="vre-inc-c"><label for="vreIncTexto">Ou cole o texto da relação</label>
+        <textarea id="vreIncTexto" rows="2" placeholder="Para planilha ou lista copiada"></textarea></div>
+    </div>
+    <div class="of-modal-foot">
+      <button type="button" class="btn btn-outline" data-vre="fecharInc">Cancelar</button>
+      <button type="button" class="btn btn-navy" id="vreIncOk" data-vre="continuarInc">Continuar → abrir a relação</button>
+    </div>
   </div>
 </div>
 
@@ -110,6 +143,7 @@
   function abrir(opcoes) {
     var modal = el("vpeModal");
     var id = modal ? modal.getAttribute("data-pedido") : "";
+    if (opcoes && opcoes.id) { id = opcoes.id; opcoes = { reler: opcoes.reler, texto: opcoes.texto }; }
     if (!id) { aviso("Abra o pedido da escola primeiro.", "err"); return; }
     estado = { id: id, linhas: [], cab: {}, remetente: "", modalidades: [], sujas: {}, regras: {}, editouTexto: false,
                confirmando: false, ocupado: true, timer: null };
@@ -140,7 +174,7 @@
 
   function reler() {
     var texto = el("vreTextoColado").value;
-    abrir({ reler: true, texto: texto });
+    abrir({ reler: true, texto: texto, id: estado.id });
   }
 
   /* ── desenho ── */
@@ -398,7 +432,79 @@
 
   function fechar() { el("vreModal").classList.remove("aberto"); }
 
-  var ACOES = { abrir: function () { abrir(); }, fechar: fechar, reler: reler, marcarBase: marcarBase, verPrevias: verPrevias, enviar: enviar,
+
+  /* ── incluir a relação direto na tela (10/12/2026) ── */
+  var inc = { nome: "", mime: "", base64: "", ocupado: false };
+  function incMsg(t) { el("vreIncMsg").innerHTML = t ? "<div class='vre-msg'>" + esc(t) + "</div>" : ""; }
+  function incluir() {
+    inc = { nome: "", mime: "", base64: "", ocupado: false };
+    el("vreIncEscola").value = ""; el("vreIncEmail").value = ""; el("vreIncTexto").value = "";
+    el("vreIncArq").value = ""; el("vreIncArqNome").textContent = ""; incMsg("");
+    el("vreIncOk").disabled = false;
+    el("vreInc").classList.add("aberto");
+  }
+  function fecharInc() { el("vreInc").classList.remove("aberto"); }
+  function guardarArquivo(arq) {
+    if (!arq) return;
+    incMsg("");
+    var ler = function (dataUrl, mime, nome, tam) {
+      inc.base64 = String(dataUrl).split(",")[1] || ""; inc.mime = mime; inc.nome = nome;
+      el("vreIncArqNome").textContent = "Arquivo: " + nome + " (" + (Math.round(tam / 1024 / 102.4) / 10) + " MB)  — para trocar, escolha outro.";
+    };
+    var nome = arq.name || ("foto-" + Date.now() + ".jpg");
+    var leitor = new FileReader();
+    leitor.onerror = function () { incMsg("Não consegui ler o arquivo."); };
+    leitor.onload = function () {
+      if (/^image\//.test(arq.type) && arq.size > 1200000) {
+        /* foto de celular é grande: reduz para caber (a leitura da IA não precisa de mais que isso) */
+        var img = new Image();
+        img.onload = function () {
+          var f = Math.min(1, 2200 / Math.max(img.width, img.height));
+          var c = document.createElement("canvas"); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          var url = c.toDataURL("image/jpeg", 0.85);
+          ler(url, "image/jpeg", nome.replace(/\.[^.]+$/, "") + ".jpg", Math.round(url.length * 0.75));
+        };
+        img.onerror = function () { ler(leitor.result, arq.type, nome, arq.size); };
+        img.src = leitor.result;
+      } else ler(leitor.result, arq.type || "application/octet-stream", nome, arq.size);
+    };
+    leitor.readAsDataURL(arq);
+  }
+  function continuarInc() {
+    if (inc.ocupado) return;
+    var texto = el("vreIncTexto").value;
+    if (!inc.base64 && !String(texto).trim()) { incMsg("Anexe a foto, o PDF ou a planilha da relação (ou cole o texto)."); return; }
+    inc.ocupado = true; el("vreIncOk").disabled = true; incMsg("Guardando a relação…");
+    rodar("voucherRelacaoIncluir", [{ email: el("vreIncEmail").value, escola: el("vreIncEscola").value,
+      nomeArquivo: inc.nome, mime: inc.mime, base64: inc.base64, texto: texto }], function (r) {
+      inc.ocupado = false; el("vreIncOk").disabled = false;
+      if (!r.ok) { incMsg(r.mensagem || "Não consegui incluir a relação."); return; }
+      fecharInc();
+      abrir({ id: r.id, texto: r.textoColado || "" });
+    });
+  }
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "vreIncArq") guardarArquivo(ev.target.files && ev.target.files[0]);
+  });
+  document.addEventListener("paste", function (ev) {
+    if (!el("vreInc").classList.contains("aberto")) return;
+    var itens = (ev.clipboardData && ev.clipboardData.items) || [];
+    for (var i = 0; i < itens.length; i++) {
+      if (itens[i].kind === "file") { guardarArquivo(itens[i].getAsFile()); ev.preventDefault(); return; }
+    }
+  });
+  ["dragover", "dragleave", "drop"].forEach(function (nomeEv) {
+    document.addEventListener(nomeEv, function (ev) {
+      var d = el("vreIncDrop");
+      if (!d || !ev.target || !ev.target.closest || !ev.target.closest("#vreIncDrop")) return;
+      ev.preventDefault();
+      d.classList.toggle("sobre", nomeEv === "dragover");
+      if (nomeEv === "drop" && ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) guardarArquivo(ev.dataTransfer.files[0]);
+    });
+  });
+
+  var ACOES = { abrir: function () { abrir(); }, fechar: fechar, incluir: incluir, fecharInc: fecharInc, continuarInc: continuarInc, reler: reler, marcarBase: marcarBase, verPrevias: verPrevias, enviar: enviar,
                 previa: previa, fecharPrevia: function () { el("vrePrevia").classList.remove("aberto"); },
                 refazerTexto: function () { estado.editouTexto = false; mostrarEtapa2(true); } };
   document.addEventListener("click", function (ev) {

@@ -207,8 +207,10 @@ function vreMontarEntrada_(reg, textoColado) {
   var usados = 0;
   infos.forEach(function (info) {
     var n = info.indice;
-    var m = entrantes[info.msg];
-    var a = m ? (m.getAttachments({ includeInlineImages: false, includeAttachments: true }) || [])[info.pos] : null;
+    var m = info.manual ? null : entrantes[info.msg];
+    var a = null;
+    if (info.manual) { try { a = DriveApp.getFileById(String(info.fileId)).getBlob(); } catch (eM) { a = null; } }
+    else a = m ? (m.getAttachments({ includeInlineImages: false, includeAttachments: true }) || [])[info.pos] : null;
     if (!a) { lista.push("Anexo " + n + ": " + info.nome + " — não está mais na caixa"); return; }
     var tipo = String(a.getContentType() || "").toLowerCase();
     var tam = a.getSize ? a.getSize() : (a.getBytes() || []).length;
@@ -226,6 +228,10 @@ function vreMontarEntrada_(reg, textoColado) {
       lista.push("Anexo " + n + ": " + info.nome + " (" + tipo + ") — NÃO lido (formato ou tamanho; cole o texto na tela)");
     }
   });
+  if (reg.__manual) {
+    var dm = vpeJson_(reg.DADOS_JSON, {});
+    if (String(dm.textoManual || "").trim()) texto += "\n\n--- Texto da relação (colado ao incluir) ---\n" + String(dm.textoManual);
+  }
   if (String(textoColado || "").trim()) texto += "\n\n--- Texto colado pela Secretaria ---\n" + String(textoColado).substring(0, 20000);
   return { texto: texto, blocos: blocos, lista: lista };
 }
@@ -384,6 +390,7 @@ function vreRegrasLinha_(L, todas, cabecalho) {
 /* ═══════════════ O QUE A TELA CHAMA ═══════════════ */
 
 function vreExigir_(idPedido, sessao) {
+  if (vreEhManual_(idPedido)) return vreExigirManual_(idPedido);
   var reg = vpeExigirPedido_(idPedido, sessao);
   if (reg.ESTADO === VPE_ESTADOS.CONCLUIDO) throw new Error("Este pedido já foi concluído.");
   if (reg.ESTADO === VPE_ESTADOS.EMITIDO) throw new Error("O voucher deste pedido já foi emitido e aguarda envio.");
@@ -693,11 +700,12 @@ function voucherRelacaoEnviar(idPedido, texto, tokenSessao) {
       var corpo = n === 0 ? sepA.corpoHtml : vpeTextoParaHtml_("Continuação (parte " + (n + 1) + " de " + partes.length +
         "): certificados dos demais alunos da relação, em anexo.");
       var ids = parte.itens.map(function (it) { return it.idPdf; }).filter(String);
-      para = vpeResponderThread_(reg, corpo, ids, quem, sepA.assinaturaHtml);
-      var ref = VPE_ULTIMA_SAIDA_ID;
+      var ref = "";
+      if (reg.__manual) { para = vreEnviarNovoEmail_(reg, corpo + sepA.assinaturaHtml, ids, n, partes.length); }
+      else { para = vpeResponderThread_(reg, corpo, ids, quem, sepA.assinaturaHtml); ref = VPE_ULTIMA_SAIDA_ID; }
       parte.itens.forEach(function (it) {
         voucherRegistrarEnvio_(it.linha.PROTOCOLO, "EMAIL", para + " · relação da escola, resposta ao pedido por e-mail, pela caixa da Secretaria",
-          sessao, { acao: "EMAIL_NA_FILA", ref: ref });
+          sessao, { acao: reg.__manual ? "EMAIL_ENVIADO" : "EMAIL_NA_FILA", ref: ref });
         it.linha.ESTADO = "ENVIADO"; it.linha.ATUALIZADO_EM = new Date(); vreGravar_(it.linha, sh);
       });
     });
@@ -706,14 +714,20 @@ function voucherRelacaoEnviar(idPedido, texto, tokenSessao) {
     });
 
     reg.ESTADO = VPE_ESTADOS.CONCLUIDO;
-    reg.ACAO = "RELACAO_ESCOLA_NA_FILA";
+    reg.ACAO = reg.__manual ? "RELACAO_ESCOLA_ENVIADA" : "RELACAO_ESCOLA_NA_FILA";
     reg.DECIDIDO_POR = quem;
     reg.DECIDIDO_EM = new Date();
     reg.ATUALIZADO_EM = new Date();
     reg.ERRO = "";
-    vpeGravar_(reg);
+    vpeGravar_(reg, reg.__manual ? vreManualAba_() : undefined);
     var nSim = sim.length, nNao = dentro.length - sim.length;
     vpeAuditar_("RELACAO_ESCOLA_ENVIADA", reg, nSim + " certificado(s) e " + nNao + " orientação(ões) para " + para, sessao);
+    if (reg.__manual) {
+      return { ok: true, enviados: nSim, orientados: nNao, partes: partes.length,
+               mensagem: "E-mail enviado pela Secretaria para " + para + " (" + nSim + " certificado(s) em anexo" +
+                 (nNao ? ", " + nNao + " colaborador(es) orientado(s) a vir à sede" : "") +
+                 (partes.length > 1 ? "; em " + partes.length + " e-mails, pelo tamanho dos anexos" : "") + ")." };
+    }
     return { ok: true, enviados: nSim, orientados: nNao, partes: partes.length,
              mensagem: "Resposta para " + para + " na fila da Secretaria — sai em até 15 minutos (" + nSim +
                " certificado(s) em anexo" + (nNao ? ", " + nNao + " colaborador(es) orientado(s) a vir à sede" : "") +
@@ -721,4 +735,87 @@ function voucherRelacaoEnviar(idPedido, texto, tokenSessao) {
   } catch (e) {
     return { ok: false, mensagem: e.message };
   }
+}
+
+
+/* ═══════════════ INCLUIR A RELAÇÃO DIRETO NA TELA (10/12/2026) ═══════════════
+   Pedido do usuário: poder incluir a relação sem esperar o e-mail da escola. O pedido nasce numa aba PRÓPRIA
+   (Voucher_RelacaoManual), com as mesmas colunas de Voucher_PedidosEmail, e NÃO na aba dos pedidos por e-mail:
+   a limpeza da leitura (vpeLimparForaDaPonte_) apaga o que não tem conversa na ponte, e este pedido não tem.
+   Sem conversa para responder, o e-mail sai NOVO, pelo leitor da Secretaria (envioPelaSecretaria_). Nenhuma função
+   existente foi alterada. Nada é emitido nem enviado ao incluir. */
+
+var VRE_ABA_MANUAL = "Voucher_RelacaoManual";
+var VRE_MANUAL_PREFIXO = "MAN_";
+var VRE_MANUAL_MAX_BYTES = 4500000;
+
+function vreEhManual_(id) { return String(id || "").indexOf(VRE_MANUAL_PREFIXO) === 0; }
+
+function vreManualAba_() {
+  var ss = SpreadsheetApp.openById(PLANILHA_ID);
+  var sh = ss.getSheetByName(VRE_ABA_MANUAL);
+  if (!sh) {
+    sh = ss.insertSheet(VRE_ABA_MANUAL);
+    sh.getRange(1, 1, 1, VPE_COLUNAS.length).setValues([VPE_COLUNAS]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function vreExigirManual_(id) {
+  var reg = vpeLinhaPor_(vreManualAba_(), "ID_PEDIDO", id);
+  if (!reg) throw new Error("Relação não encontrada.");
+  if (reg.ESTADO === VPE_ESTADOS.CONCLUIDO) throw new Error("Este pedido já foi concluído.");
+  if (reg.ESTADO === VPE_ESTADOS.EMITIDO) throw new Error("O voucher deste pedido já foi emitido e aguarda envio.");
+  reg.__manual = true;
+  return reg;
+}
+
+/** Guarda o anexo na pasta de documentos do Voucher e cria o pedido. dados: {email, escola, nomeArquivo, mime, base64, texto}. */
+function voucherRelacaoIncluir(dados, tokenSessao) {
+  try {
+    var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    dados = dados || {};
+    var email = String(dados.email || "").trim().toLowerCase();
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) return { ok: false, mensagem: "Informe o e-mail da escola — é para lá que vão os certificados." };
+    vpeChecarDestinoAmbiente_(email);
+    var texto = String(dados.texto || "").trim();
+    if (!dados.base64 && !texto) return { ok: false, mensagem: "Anexe a foto, o PDF ou a planilha da relação (ou cole o texto)." };
+    var id = VRE_MANUAL_PREFIXO + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();
+    var anexos = [];
+    if (dados.base64) {
+      var bytes = Utilities.base64Decode(String(dados.base64));
+      if (bytes.length > VRE_MANUAL_MAX_BYTES) return { ok: false, mensagem: "O arquivo é grande demais (" + Math.round(bytes.length / 1048576 * 10) / 10 + " MB; o limite é 4,5 MB). Reduza a foto ou mande por e-mail." };
+      var mime = String(dados.mime || "application/octet-stream");
+      var nome = String(dados.nomeArquivo || "relacao").replace(/[\\\/:*?"<>|]+/g, "_").substring(0, 80);
+      var arq = obterPastaVoucherDocumentos_().createFile(Utilities.newBlob(bytes, mime, "Relação de gratuidades - " + id + " - " + nome));
+      anexos.push({ indice: 1, nome: nome, tipo: mime, manual: true, fileId: arq.getId() });
+    }
+    var agora = new Date();
+    var campos = {};
+    if (String(dados.escola || "").trim()) campos.escola = { valor: String(dados.escola).trim(), origem: "informada ao incluir a relação" };
+    vpeGravar_({
+      ID_PEDIDO: id, THREAD_ID: "", ULTIMA_MENSAGEM_ID: "", CAIXA: "SECRETARIA", RECEBIDO_EM: agora, ATUALIZADO_EM: agora,
+      REMETENTE_EMAIL: email, REMETENTE_NOME: String(dados.escola || "").trim(), ASSUNTO: "Relação de gratuidades (incluída na tela)",
+      ESTADO: VPE_ESTADOS.PRECISA_VOCE, DADOS_JSON: JSON.stringify({ campos: campos, textoManual: texto.substring(0, 20000) }),
+      ANEXOS_JSON: JSON.stringify(anexos), ACAO: "RELACAO_MANUAL",
+      DECIDIDO_POR: sessao.email || sessao.usuario || ""
+    }, vreManualAba_());
+    vpeAuditar_("RELACAO_INCLUIDA", { ID_PEDIDO: id, ESTADO: VPE_ESTADOS.PRECISA_VOCE }, "Relação incluída na tela para " + email + (anexos.length ? " (com anexo)" : " (só texto)"), sessao);
+    return { ok: true, id: id, textoColado: texto };
+  } catch (e) {
+    return { ok: false, mensagem: e.message };
+  }
+}
+
+/** E-mail NOVO pela Secretaria (o pedido incluído na tela não tem conversa para responder). Devolve o destinatário. */
+function vreEnviarNovoEmail_(reg, htmlCompleto, idsPdf, n, total) {
+  var para = String(reg.REMETENTE_EMAIL || "").trim();
+  if (!para) throw new Error("A relação não tem o e-mail da escola.");
+  if (!envioViaSecretariaDisponivel_()) throw new Error("O leitor da Secretaria não está ligado: não dá para enviar por ele agora.");
+  var anexos = (idsPdf || []).map(function (i) { return DriveApp.getFileById(String(i)).getBlob(); });
+  var assunto = "Vouchers de bolsa de estudos — relação de gratuidades" + (total > 1 ? " (parte " + (n + 1) + " de " + total + ")" : "");
+  envioPelaSecretaria_({ to: para, subject: assunto, htmlBody: htmlCompleto, attachments: anexos },
+    String(htmlCompleto).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " "));
+  return para;
 }
