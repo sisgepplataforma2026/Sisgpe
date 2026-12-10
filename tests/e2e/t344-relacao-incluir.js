@@ -103,4 +103,14 @@ const at = g.voucherRelacaoAbrir(it.id, { texto: it.textoColado }, TOKEN);
 b.ok(at.ok && at.linhas.length === 2, "a IA lê o texto colado", at.mensagem);
 b.igual(SIM.chamadasIA.length, ia1 + 1, "uma chamada");
 
+b.fluxo("INCLUIR RELAÇÃO · planilha Excel (.xlsx) vira texto");
+const shared = '<sst><si><t>Aluno</t></si><si><t>Colaborador</t></si><si><t>Felipe Oliveira Costa</t></si><si><r><t>Adriana </t></r><r><t>Fonseca &amp; Costa</t></r></si><si><t>6º</t></si></sst>';
+const folha = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>4</v></c></row>' +
+  '<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c><c r="C2"><v>6</v></c><c r="D2" t="inlineStr"><is><t>Fund</t></is></c></row><row r="3"><c r="A3"/></row></sheetData></worksheet>';
+const txt = g.vreXlsxXmlParaTexto_(shared, [folha]);
+b.igual(txt, "Aluno ; Colaborador ; 6º\nFelipe Oliveira Costa ; Adriana Fonseca & Costa ; 6 ; Fund", "lê textos compartilhados, número, texto na célula e entidades; pula linha vazia");
+b.igual(g.vreEhXlsx_("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "x"), true, "reconhece xlsx pelo tipo");
+b.igual(g.vreEhXlsx_("application/octet-stream", "Relacao 2027.XLSX"), true, "e pelo nome");
+b.igual(g.vreEhXlsx_("application/pdf", "r.pdf"), false, "PDF não é planilha");
+
 b.resumo();
