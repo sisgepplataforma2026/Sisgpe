@@ -165,23 +165,23 @@ b.ok(chamadasIA.find(c => c.caso === "ANA").anexos === 2, "os dois anexos da Ana
 b.ok(JSON.parse(entrada.find(r => r.THREAD_ID === thAna.id).ANEXOS_JSON).every(a => a.fileId),
   "os anexos foram guardados no Drive pelo leitor");
 
-b.passo("1a. O botão lê no máximo 5 por vez e diz quantos faltam");
-/* Seis pedidos novos de uma vez: o "Ler agora" processa 5 e avisa do sexto. */
-for (let k = 1; k <= 6; k++) {
+b.passo("1a. O botão lê no máximo 15 por vez (era 5 até 10/12/2026) e diz quantos faltam");
+/* Dezoito pedidos novos de uma vez: o "Ler agora" processa 15 e avisa dos outros. */
+for (let k = 1; k <= 18; k++) {
   EXTRACOES["LOTE" + k] = base({ titular: { nome: "Lote " + k, cpf: "" } });
   novaThread("voucher lote " + k, "lote" + k + "@exemplo.com", "Voucher, por favor. CASO:LOTE" + k, []);
 }
 const rLote = lerUmClique();
-b.igual(rLote.lidas, 5, "leu 5", rLote.mensagem);
-/* Sobram 2: o sexto lote e o pedido cuja leitura pela IA falhou, que é
+b.igual(rLote.lidas, 15, "leu 15", rLote.mensagem);
+/* Sobram 4: os três lotes além dos 15 e o pedido cuja leitura pela IA falhou, que é
    tentado de novo a cada leitura até a IA voltar. */
-b.igual(rLote.restantes, 2, "e sobraram 2 (o sexto e o que a IA não leu)");
-b.ok(/Faltam 2/.test(rLote.mensagem), "a mensagem diz quantos faltam", rLote.mensagem);
+b.igual(rLote.restantes, 4, "e sobraram 4 (três lotes e o que a IA não leu)");
+b.ok(/Faltam 4/.test(rLote.mensagem), "a mensagem diz quantos faltam", rLote.mensagem);
 const rLote2 = lerUmClique();
-b.igual(rLote2.lidas, 2, "o clique seguinte lê o que faltou");
+b.igual(rLote2.lidas, 4, "o clique seguinte lê o que faltou");
 b.ok(!rLote2.restantes, "e não sobra nada");
-const lotes = g.vpeLinhas_().filter(r => /^lote\d@/.test(String(r.REMETENTE_EMAIL)));
-b.igual(lotes.length, 6, "os seis estão na fila");
+const lotes = g.vpeLinhas_().filter(r => /^lote\d+@/.test(String(r.REMETENTE_EMAIL)));
+b.igual(lotes.length, 18, "os dezoito estão na fila");
 /* Tiram-se da contagem dos cards adiante: descartados aqui mesmo. */
 lotes.forEach(r => g.voucherPedidosDescartar(r.ID_PEDIDO, "teste do teto por leitura", TOKEN));
 

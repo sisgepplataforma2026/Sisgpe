@@ -1686,7 +1686,7 @@ function voucherPedidosPainel(caixa, tokenSessao) {
 function voucherPedidosLerAgora(tokenSessao) {
   try {
     exigirModulo_(tokenSessao, "beneficios", false);
-    var r = vpeLerCaixa_({ maxProcessar: 5, limiteMs: 150000 });
+    var r = vpeLerCaixa_({ maxProcessar: 15, limiteMs: 150000 });
     if (r.ocupado) return { ok: false, mensagem: "A leitura já está rodando. Tente de novo em um minuto." };
     if (r.semPonte) return { ok: false, mensagem: "A ponte da Secretaria ainda não foi ligada (VOUCHER_PEDIDOS_PONTE_ID)." };
     r.ok = true;
