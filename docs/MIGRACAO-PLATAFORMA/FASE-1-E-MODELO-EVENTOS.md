@@ -177,14 +177,18 @@ Todas levam `organizacaoId`, `criadoEm`, `atualizadoEm`, `criadoPor`, `atualizad
 | Dono de `Eventos_CartoesExternos*` e `Compasso_Recibos_Lotes` | decisão do usuário |
 | Como a bilheteria (TickOne) será lida na plataforma nova (hoje: robô no GitHub Actions) | mantém-se o robô como está na Fase 1; reavaliar no módulo |
 
-## 5. Decisões que preciso do usuário
+## 5. Decisões do usuário (respondidas em 10/12/2026)
 
-1. **Repositório novo e privado** para a plataforma? (Só crio quando você pedir.) E o repositório atual, que é **público** e expõe IDs de pastas e planilhas: passa a privado?
-2. **Conta de cobrança** da nuvem aceita, com alerta de orçamento? Qual limite mensal?
-3. **Perfis e e-mails:** quem é administrador (Wanderson e Marcela)? Quem fica como portaria? A presidência continua por link?
-4. **Escola de teste:** qual escola e qual endereço de e-mail recebe tudo fora da produção?
-5. **`organizacaoId` desde já**, pensando em comercializar? (recomendado)
-6. **Região São Paulo?**
+| # | Pergunta | Resposta | Situação |
+|---|---|---|---|
+| 1 | Repositório novo e privado para a plataforma; o atual (público) passa a privado? | **"Correto"** — sim aos dois | Nada executado ainda. Eu **não** tenho admin no repositório atual (`admin: false`): a troca de visibilidade é do usuário (Settings › General › Danger Zone). Conferido: o código não depende de o repositório ser público (único uso de API do GitHub: o disparo do robô de ingressos, `CompassoIngressosDados.gs:729`, com token). **Não visto:** o plano da organização no GitHub — repositório privado pode limitar os minutos de Actions. O repositório novo só é criado quando o usuário pedir. |
+| 2 | Conta de cobrança da nuvem, com alerta de orçamento | **Aceita** (perguntou se há opção gratuita) | **Falta o limite mensal do alerta.** O plano gratuito (Spark) **não** permite Cloud Run; precisa do Blaze (pago por uso, com cotas gratuitas). O alerta **não corta** o serviço: teto automático é uma decisão à parte. |
+| 3 | Perfis e e-mails | **"Wanderson"** | Administrador: Wanderson. **Faltam:** se a Marcela também é administradora (o `CLAUDE.md` registra os dois como administradores), quem fica na portaria, e se a presidência continua por link. |
+| 4 | Escola de teste e e-mail que recebe tudo fora da produção | **"Tenho uma escola de teste criada"** | **Faltam** o nome da escola e o e-mail/WhatsApp de destino. Esse dado **não** vai para o código nem para o repositório: fica em configuração privada do ambiente. |
+| 5 | `organizacaoId` desde já | **"Pode sim"** | Decidido: todo dado da plataforma nova leva `organizacaoId`. |
+| 6 | Região São Paulo | **"Sim, pode"** | Decidido: `southamerica-east1`. **Pendente:** confirmar o preço/cotas gratuitas dessa região no Cloud Run (a pesquisa de 10/12 não achou em qual faixa ela cai) antes de fixar. |
+
+**Falta para começar:** limite mensal do alerta (2), perfis completos (3) e nome/e-mail da escola de teste (4). Antes de qualquer criação: **aprovação do desenho das telas** (`docs/mock-fatia-fina-plataforma.png` e `docs/mock-fatia-fina-eventos-real.png`).
 
 ## 6. Próximo passo (só depois da sua aprovação)
 Detalhar o **desenho das telas da fatia fina** (REGRA Nº 0.5: layout antes de implementar) e só então criar o repositório e o projeto de homologação.
