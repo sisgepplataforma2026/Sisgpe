@@ -198,3 +198,13 @@ Detalhar o **desenho das telas da fatia fina** (REGRA Nº 0.5: layout antes de i
 Imagens: docs/mock-fatia-fina-eventos-real.png e docs/mock-fatia-fina-plataforma.png (8 ajustes aplicados). Nada implementado ainda.
 
 Bloqueios para começar a construir (dependem do usuário): limite do alerta mensal de gasto; perfis (Marcela, portaria, presidência por link); nome e e-mail da escola de teste (fora do repositório); conta de cobrança (plano Blaze); repositório novo privado e o atual passar a privado.
+
+## Decisão de 10/12/2026 — custo zero e sem banco por enquanto
+
+Usuário: *"Quero gastar nada por enquanto, já gasto com API e IA"* e *"não teremos nada de banco por enquanto"*.
+
+- **Nada na nuvem com cobrança possível** sem aprovação dele. Não criar projeto, conta de cobrança nem Blaze.
+- **Sem banco de dados** (Firestore adiado). O acesso a dados fica atrás da interface `RepositorioEventos` (repositório novo, `api/src/eventos.ts`); hoje só existe a implementação em memória usada nos testes.
+- Efeito: a fatia fina fica em **código e testes locais**. Ligar em homologação (login Google real, tela publicada) fica adiado até ele decidir custo e banco.
+- Os critérios de aceite que dependem de nuvem/banco (alerta de orçamento, gravação com auditoria em banco, mesmo código em produção) ficam **abertos**, não cumpridos.
+- Apps Script e planilhas continuam sendo a única fonte de dados real.
