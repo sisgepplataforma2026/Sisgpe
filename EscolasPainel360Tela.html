@@ -75,7 +75,7 @@ function blocoCadastro(it){
     +kv("E-MAILS",emails?e(emails):nao("não informado"))
     +kv("TELEFONE",(tel||wa)?e([tel,wa].filter(Boolean).join(" · ")):nao("não informado"))
     +kv("RESPONSÁVEL",resp?e(resp+(cargo?" · "+cargo:"")):nao("não informado"));
-  return card("🪪 Cadastro","Fonte: aba Escolas (a que você já edita)",corpo);
+  return card("🆔 Cadastro","Fonte: aba Escolas (a que você já edita)",corpo);
 }
 
 function blocoFalta(it){
