@@ -226,3 +226,10 @@ Usuário: *"Os demais, a gente pode importar, porque a gente tem um sistema em p
 - Leitura registrada: **os outros módulos (menos Eventos) podem ir para a plataforma nova, um de cada vez**, porque o Apps Script em produção continua funcionando como rede de segurança até cada corte.
 - Vale o que já estava combinado: Apps Script intacto (REGRA Nº -3), teste com a escola de teste, nada em produção sem ordem e "PUBLICAR PRODUCAO", sem custo e sem banco por enquanto.
 - **Falta decidir qual módulo vai primeiro** (e, sem banco, como ele guarda dado).
+
+## Estado em 11/12/2026 — API de homologação publicada (custo zero)
+
+- Repositório novo e privado: `sisgepplataforma2026/sisgepplataforma2026`. Banco: Firestore `sisgep-homologacao` (plano Spark, só dado fictício). API: Cloudflare Workers (plano gratuito), publicada por GitHub Actions manual.
+- **Provado (usuário, no navegador):** `/saude` responde `{"ok":true}`; `/eventos` sem login responde `{"erro":"nao_autenticado"}`; rota desconhecida responde `nao_encontrado`.
+- **Não provado:** login Google real (o Worker nega toda credencial hoje); leitura de Eventos pelo Worker (depende do login); limite de 10 ms de CPU do plano gratuito com a assinatura da chave do banco.
+- Pendente de segurança: apagar na Cloudflare o token antigo `sisgep-publicar-api` (apareceu em capturas); trocar o token atual quando conveniente.
