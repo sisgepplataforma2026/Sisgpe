@@ -1073,6 +1073,7 @@ function voucherModalidadeTexto_(valor) {
     EDUCACAO_INFANTIL: "Educação Infantil",
     ENSINO_FUNDAMENTAL: "Ensino Fundamental",
     ENSINO_MEDIO: "Ensino Médio",
+    PRE_VESTIBULAR: "Pré-Vestibular",
     TECNICO: "Técnico",
     GRADUACAO: "Graduação",
     POS_GRADUACAO: "Pós-Graduação",

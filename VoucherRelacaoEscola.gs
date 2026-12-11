@@ -333,7 +333,7 @@ function vreAplicarEdicoes_(linhasAba, edicoes, cab, sh) {
           var c = vreCpfLer_(e.cpf);
           if (c !== vreCpfLer_(L.CPF)) { L.CPF = c ? "'" + c : ""; L.ORIGEM_CPF = c ? "digitado por " + (e.__quem || "você") : ""; mudou = true; }
         }
-        if (e.modalidade !== undefined && (e.modalidade === "" || VPE_MODALIDADES.concat(["PRE_VESTIBULAR"]).indexOf(e.modalidade) > -1)) { L.MODALIDADE = e.modalidade; mudou = true; }
+        if (e.modalidade !== undefined && (e.modalidade === "" || VPE_MODALIDADES.indexOf(e.modalidade) > -1)) { L.MODALIDADE = e.modalidade; mudou = true; }
         if (e.ordemFilho !== undefined) { L.ORDEM_FILHO = String(e.ordemFilho || "").replace(/\D/g, ""); mudou = true; }
       }
       ["escola", "instituicao", "regime", "periodo"].forEach(function (k) {
@@ -432,7 +432,7 @@ function voucherRelacaoAbrir(idPedido, opcoes, tokenSessao) {
     if (salvas.length && !(opcoes.reler && !criadas)) {
       return { ok: true, remetente: String(reg.REMETENTE_EMAIL || ""), cabecalho: vreCabecalhoDaLinha_(salvas[0]),
                linhas: salvas.map(vreLinhaParaTela_), resumo: vreResumo_(salvas), reaberta: true,
-               modalidades: VPE_MODALIDADES.concat(["PRE_VESTIBULAR"]) };
+               modalidades: VPE_MODALIDADES };
     }
     if (salvas.length) {   // reler: descarta a leitura anterior (nada tinha sido criado)
       salvas.forEach(function (L) { sh.getRange(L.__linha, 1, 1, sh.getLastColumn()).clearContent(); });
@@ -474,7 +474,7 @@ function voucherRelacaoAbrir(idPedido, opcoes, tokenSessao) {
     vpeAuditar_("RELACAO_LIDA", reg, leitura.linhas.length + " linhas lidas da relação da escola", sessao);
     var gravadas = vreLinhasDoPedido_(idPedido, sh);
     return { ok: true, remetente: String(reg.REMETENTE_EMAIL || ""), cabecalho: cab, linhas: gravadas.map(vreLinhaParaTela_),
-             resumo: vreResumo_(gravadas), reaberta: false, modalidades: VPE_MODALIDADES.concat(["PRE_VESTIBULAR"]) };
+             resumo: vreResumo_(gravadas), reaberta: false, modalidades: VPE_MODALIDADES };
   } catch (e) {
     return { ok: false, mensagem: e.message };
   }

@@ -630,6 +630,7 @@
                   <option value="EDUCACAO_INFANTIL">Ed. Infantil</option>
                   <option value="ENSINO_FUNDAMENTAL">Ens. Fundamental</option>
                   <option value="ENSINO_MEDIO">Ens. Médio</option>
+                  <option value="PRE_VESTIBULAR">Pré-Vestibular</option>
                   <option value="TECNICO">Técnico</option>
                   <option value="GRADUACAO">Graduação</option>
                   <option value="POS_GRADUACAO">Pós-Graduação</option>
@@ -1483,6 +1484,7 @@
             <option value="EDUCACAO_INFANTIL">Educação Infantil (4–5)</option>
             <option value="ENSINO_FUNDAMENTAL">Ensino Fundamental</option>
             <option value="ENSINO_MEDIO">Ensino Médio</option>
+            <option value="PRE_VESTIBULAR">Pré-Vestibular</option>
             <option value="TECNICO">Técnico</option>
             <option value="GRADUACAO">Graduação</option>
             <option value="POS_GRADUACAO">Pós-Graduação</option>
@@ -2123,7 +2125,7 @@ var CERT_EDIT_GRUPOS = [
     ['parentesco','Parentesco'],['dataNascimento','Data de nascimento'],['idadeBeneficiario','Idade'],['enteadoDeclaradoIR','Enteado declarado no IR']]],
   ['Instituição de ensino', [['instituicao','Instituição'],['cnpjInstituicao','CNPJ da instituição'],['emailInstituicao','E-mail da instituição']]],
   ['Curso e desconto', [['modalidade','Modalidade',[['','—'],['CRECHE','Creche'],['EDUCACAO_INFANTIL','Educação Infantil'],['ENSINO_FUNDAMENTAL','Ensino Fundamental'],
-      ['ENSINO_MEDIO','Ensino Médio'],['TECNICO','Técnico'],['GRADUACAO','Graduação'],['POS_GRADUACAO','Pós-Graduação']]],
+      ['ENSINO_MEDIO','Ensino Médio'],['PRE_VESTIBULAR','Pré-Vestibular'],['TECNICO','Técnico'],['GRADUACAO','Graduação'],['POS_GRADUACAO','Pós-Graduação']]],
     ['area','Área'],['curso','Curso'],['regime','Regime',[['','—'],['ANUAL','Anual'],['SEMESTRAL','Semestral']]],['periodo','Período (ex.: 2027 ou 2027/1)'],['percentual','Percentual (%)']]]
 ];
 function certEditDesenhar_(valores){
@@ -2613,7 +2615,7 @@ function certBeneficiarioEtiqueta(s){
 
 /* Nível legível (mesmo nome do filtro de Modalidade); código desconhecido aparece como veio; o código cru fica no title. */
 function certNivelRotulo(v){
-  var m = {CRECHE:'Creche', EDUCACAO_INFANTIL:'Ed. Infantil', ENSINO_FUNDAMENTAL:'Ens. Fundamental', ENSINO_MEDIO:'Ens. Médio', TECNICO:'Técnico',
+  var m = {CRECHE:'Creche', EDUCACAO_INFANTIL:'Ed. Infantil', ENSINO_FUNDAMENTAL:'Ens. Fundamental', ENSINO_MEDIO:'Ens. Médio', PRE_VESTIBULAR:'Pré-Vestibular', TECNICO:'Técnico',
            GRADUACAO:'Graduação', POS_GRADUACAO:'Pós-Graduação', MESTRADO:'Mestrado', DOUTORADO:'Doutorado'};
   var k = String(v||'').trim().toUpperCase();
   return m[k] || String(v||'—');
@@ -4103,6 +4105,7 @@ function nvBenefAdicionar(dados){
    +       '<option value="EDUCACAO_INFANTIL">Educação Infantil (4–5)</option>'
    +       '<option value="ENSINO_FUNDAMENTAL">Ensino Fundamental</option>'
    +       '<option value="ENSINO_MEDIO">Ensino Médio</option>'
+   +       '<option value="PRE_VESTIBULAR">Pré-Vestibular</option>'
    +       '<option value="TECNICO">Técnico</option>'
    +       '<option value="GRADUACAO">Graduação</option>'
    +       '<option value="POS_GRADUACAO">Pós-Graduação</option>'

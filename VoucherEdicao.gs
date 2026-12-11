@@ -41,7 +41,7 @@ var VEDIT_CAMPOS = {
   periodo:           { col: ["PERIODO_REFERENCIA"], rot: "Período", tipo: "periodo", certificado: true },
   percentual:        { col: ["PERCENTUAL_APLICADO"], rot: "Percentual", tipo: "percentual", certificado: true }
 };
-var VEDIT_MODALIDADES = ["CRECHE", "EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "TECNICO", "GRADUACAO", "POS_GRADUACAO"];
+var VEDIT_MODALIDADES = ["CRECHE", "EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "TECNICO", "GRADUACAO", "POS_GRADUACAO"];
 
 function veditTexto_(v) {
   if (v === null || v === undefined) return "";

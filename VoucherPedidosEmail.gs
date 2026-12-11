@@ -98,7 +98,7 @@ var VPE_CAIXAS = {
 var VPE_HORARIO_SEDE = "Das 9h às 10h e das 15h às 16h";
 
 var VPE_MODALIDADES = ["EDUCACAO_INFANTIL", "CRECHE", "ENSINO_FUNDAMENTAL",
-  "ENSINO_MEDIO", "TECNICO", "GRADUACAO", "POS_GRADUACAO"];
+  "ENSINO_MEDIO", "PRE_VESTIBULAR", "TECNICO", "GRADUACAO", "POS_GRADUACAO"];
 var VPE_AREAS = ["ENGENHARIA", "HUMANAS", "SAUDE"];
 var VPE_BENEFICIARIOS = ["TITULAR", "FILHO", "ENTEADO", "CONJUGE"];
 
@@ -809,7 +809,7 @@ function vpePromptExtracao_(textoEmail, listaAnexos, abertos) {
     '  "titular": {"nome": "", "cpf": "", "telefone": ""},',
     '  "beneficiario": {"tipo": "TITULAR|FILHO|ENTEADO|CONJUGE", "nome": "", "data_nascimento": "dd/mm/aaaa"},',
     '  "curso": "",',
-    '  "modalidade": "EDUCACAO_INFANTIL|CRECHE|ENSINO_FUNDAMENTAL|ENSINO_MEDIO|TECNICO|GRADUACAO|POS_GRADUACAO|",',
+    '  "modalidade": "EDUCACAO_INFANTIL|CRECHE|ENSINO_FUNDAMENTAL|ENSINO_MEDIO|PRE_VESTIBULAR|TECNICO|GRADUACAO|POS_GRADUACAO|",',
     '  "area": "ENGENHARIA|HUMANAS|SAUDE|",',
     '  "instituicao_ensino": "",',
     '  "periodo": "AAAA/S",',
