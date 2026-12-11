@@ -274,7 +274,8 @@ function el(id) { return doc.getElementById(id); }
   const cab = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x||"").trim());
   const ult = sh.getRange(sh.getLastRow(),1,1,sh.getLastColumn()).getValues()[0];
   function v(n){ const i=cab.indexOf(n); return i===-1?"":ult[i]; }
-  b.igual(String(v("STATUS_SOLICITACAO")), "APROVADO", "status APROVADO");
+  /* 11/12/2026: Salvar e aprovar é um clique só — aprova e já gera o certificado, então a linha termina EMITIDO. */
+  b.ok(["APROVADO","EMITIDO"].indexOf(String(v("STATUS_SOLICITACAO"))) > -1, "aprovada, e já emitida pelo mesmo clique", String(v("STATUS_SOLICITACAO")));
   b.igual(String(v("CANAL_ENTRADA")), "EMAIL", "canal EMAIL, não PORTAL");
   b.ok(!!String(v("USUARIO_VALIDACAO")), "com o aprovador gravado", String(v("USUARIO_VALIDACAO")));
   b.ok(!!String(v("NUMERO_PROTOCOLO")), "e com protocolo", String(v("NUMERO_PROTOCOLO")));

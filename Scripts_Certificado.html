@@ -5543,9 +5543,28 @@ function nvSalvar(aprovar){
       cert_msg('✅ '+r.mensagem+(avisoEscola ? ' ⚠ '+avisoEscola : ''), avisoEscola ? 'warn' : 'ok');
       nvFechar();
       cert_carregarLista();
+      /* 11/12/2026 (usuário, "ok"): Salvar e aprovar é UM clique — aprovou, gera o certificado e abre o envio. Só associado (não associado é presencial, em papel), só quando aprovou, só um beneficiário (com cartões extras segue o caminho de antes). */
+      if(aprovar && dados.situacaoSindical === 'ASSOCIADO' && r.protocolo && /APROVAD/i.test(String(r.status||''))) nvEmitirDepoisDeAprovar(r.protocolo);
     })
     .withFailureHandler(function(err){ cert_resetBtn(btn); cert_msg('Erro: '+((err&&err.message)||''),'erro'); })
     .voucherCriarSolicitacao(Object.assign(dados, nvEscolaDifTop()), certToken());
+}
+
+/* Gera o certificado da solicitação recém-aprovada — a MESMA geração do botão "Gerar certificado" (gerarDocumentoCertBolsaCompleto, percentual lido da solicitação) — e abre a tela de envio. Se falhar, a solicitação continua aprovada e o aviso diz como gerar pela lista. */
+function nvEmitirDepoisDeAprovar(protocolo){
+  if(typeof toast === 'function') toast('Aprovado. Gerando o certificado…','info',4000);
+  google.script.run
+    .withSuccessHandler(function(resp){
+      if(!resp || !resp.ok){
+        cert_msg('A solicitação foi aprovada (protocolo '+protocolo+'), mas o certificado não foi gerado: '+((resp&&resp.mensagem)||'erro')+' — gere pela lista.','warn');
+        return;
+      }
+      cert_msg('✅ Certificado gerado. Código: <strong>'+(resp.codigoValidacao||'—')+'</strong>','ok');
+      cert_carregarLista();
+      envAbrir(protocolo);
+    })
+    .withFailureHandler(function(err){ cert_msg('Aprovada (protocolo '+protocolo+'), mas o certificado falhou: '+((err&&err.message)||'')+' — gere pela lista.','warn'); })
+    .gerarDocumentoCertBolsaCompleto(protocolo, 'CERTIFICADO', {}, certToken());
 }
 
 window.certAbrirNovaSolicitacao = nvAbrir;

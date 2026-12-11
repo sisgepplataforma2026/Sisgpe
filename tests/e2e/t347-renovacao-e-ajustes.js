@@ -46,4 +46,8 @@ b.ok(/dataNascimento: \(function/.test(ler("VoucherInstituicoes.gs")), "o servid
 b.fluxo("BOTÕES E TELA DE ENVIO");
 b.ok(/id="certBtnIncluirRel" data-vre="incluir"/.test(html), "'Incluir relação' também na aba Solicitações");
 b.ok(/envFechar\(\); if\(_solAtual && _solAtual\.protocolo === protocolo\) cert_fecharModal\(\)/.test(html), "depois do e-mail enviado a tela fecha sozinha");
+b.fluxo("SALVAR E APROVAR · um clique só");
+b.ok(/if\(aprovar && dados\.situacaoSindical === 'ASSOCIADO' && r\.protocolo && \/APROVAD\/i\.test\(String\(r\.status\|\|''\)\)\) nvEmitirDepoisDeAprovar\(r\.protocolo\)/.test(html), "aprovou + associado + um beneficiário: gera o certificado e abre o envio");
+b.ok(/function nvEmitirDepoisDeAprovar[\s\S]*?envAbrir\(protocolo\)[\s\S]*?gerarDocumentoCertBolsaCompleto\(protocolo, 'CERTIFICADO', \{\}, certToken\(\)\)/.test(html), "usa a mesma geração do botão e abre o envio");
+b.ok(!/nvEmitirDepoisDeAprovar\(/.test(html.slice(html.indexOf("var avisosLote"), html.indexOf("var avisosLote") + 400)), "o caminho com cartões extras não gera sozinho");
 b.resumo();
