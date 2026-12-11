@@ -72,6 +72,21 @@
 #vpeSecao .vpe-lista { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 #vpeSecao .vpe-item { background: var(--surface); border: var(--border); border-radius: 14px; padding: 12px 14px;
   display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: var(--sh-xs); }
+#vpeSecao .vpe-fc { background: var(--surface); border: var(--border); border-radius: 14px; box-shadow: var(--sh-xs); overflow: hidden; }
+#vpeSecao .vpe-fh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+#vpeSecao .vpe-av { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex: none; }
+#vpeSecao .vpe-ets { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#vpeSecao .vpe-et { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
+#vpeSecao .vpe-et.ok { background: #dcfce7; color: #166534; }
+#vpeSecao .vpe-et.al { background: #fef3c7; color: #92400e; }
+#vpeSecao .vpe-et.er { background: #fee2e2; color: #991b1b; }
+#vpeSecao .vpe-falta { margin: 0 16px 8px; font-size: 12.5px; background: #fffbeb; border: 1px dashed #d97706; color: #92400e; border-radius: 8px; padding: 6px 10px; }
+#vpeSecao .vpe-fl { display: flex; align-items: center; gap: 12px; padding: 9px 16px 9px 13px; border-top: 1px solid var(--g100, #f1f5f9); border-left: 4px solid #16a34a; }
+#vpeSecao .vpe-fl.al { border-left-color: #d97706; }
+#vpeSecao .vpe-fl.er { border-left-color: #dc2626; }
+#vpeSecao .vpe-fl.ne { border-left-color: var(--g400, #94a3b8); }
+#vpeSecao .vpe-fl .btn { margin-left: auto; flex: none; }
+#vpeSecao .vpe-fl-d { font-size: 13px; font-weight: 700; color: var(--g900); }
 #vpeSecao .vpe-grupo { margin-top: 8px; font-size: 12px; color: #3730a3; background: #e0e7ff; border-radius: 8px; padding: 5px 10px; display: inline-block; }
 #vpeSecao .vpe-grupo button { border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0 4px; }
 #vpeSecao .vpe-jatem { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #92400e; background: #fef3c7; border-left: 4px solid #d97706; border-radius: 8px; padding: 6px 10px; }
@@ -833,21 +848,42 @@ var VPE = (function () {
         if (ch && sub[ch]) { sub[ch].outros.push(i); return; }
         var l = { p: i, outros: [] }; if (ch) sub[ch] = l; linhas.push(l);
       });
-      var topo = "<div class='vpe-item-nome'>👤 " + esc(nome || f.itens[0].remetente) + "</div><div class='vpe-item-meta'>" +
-        (cpf ? esc(cpf) + " · " : "") + f.itens.length + (f.itens.length === 1 ? " e-mail" : " e-mails juntados") +
-        (nEnd > 1 ? " · de " + nEnd + " endereços" : "") + "</div>";
+      var quem = nome || f.itens[0].remetente || "";
+      var ini = quem.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).slice(0, 2).join("").toUpperCase() || "?";
+      var cont = { PRONTO: 0, FALTA: 0, outros: 0 }, jaTem = false, falta = [];
+      linhas.forEach(function (l) {
+        var i = l.p;
+        if (i.estado === "PRONTO") cont.PRONTO++; else if (i.estado === "FALTA_DOC") cont.FALTA++; else cont.outros++;
+        [i].concat(l.outros).forEach(function (x) {
+          if (av[x.id] && av[x.id].jaTem) jaTem = true;
+          (x.pendencias || []).forEach(function (p) { var t = p.split("|"); if (t[0] === "FALTA") { var tx = t.slice(1).join("|"); if (falta.indexOf(tx) === -1) falta.push(tx); } });
+        });
+      });
+      var ets = "";
+      if (cont.PRONTO) ets += "<span class='vpe-et ok'>" + cont.PRONTO + (cont.PRONTO === 1 ? " pronto" : " prontos") + "</span>";
+      if (cont.FALTA) ets += "<span class='vpe-et al'>" + cont.FALTA + " falta documento</span>";
+      if (cont.outros) ets += "<span class='vpe-et er'>" + cont.outros + " precisa de você</span>";
+      if (jaTem) ets += "<span class='vpe-et al'>⚠ já tem voucher</span>";
+      if (f.itens.length > 1) ets += "<span class='vpe-et'>📧 " + f.itens.length + " e-mails</span>";
+      var ult = f.itens[0];
+      var topo = "<div class='vpe-fh'><div class='vpe-av'>" + esc(ini) + "</div><div><div class='vpe-item-nome'>" + esc(quem) + "</div><div class='vpe-item-meta'>" +
+        (cpf ? esc(cpf) + " · " : "CPF não lido · ") + f.itens.length + (f.itens.length === 1 ? " e-mail" : " e-mails juntados") +
+        (nEnd > 1 ? " · de " + nEnd + " endereços" : "") + (ult.recebidoTs ? " · " + espera(ult.recebidoTs) : "") + "</div></div><div class='vpe-ets'>" + ets + "</div></div>" +
+        (falta.length ? "<div class='vpe-falta'><b>O que falta nesta pessoa:</b> " + falta.map(esc).join(" · ") + "</div>" : "");
       var corpo = linhas.map(function (l) {
         var i = l.p, r = ROTULOS[i.estado] || ROTULOS[i.estado === "CONCLUIDO" ? "CONCLUIDO_HOJE" : "PRECISA_VOCE"];
+        var cor = i.estado === "PRONTO" || i.estado === "CONCLUIDO" ? "" : i.estado === "FALTA_DOC" ? " al" : i.estado === "NAO_ENCONTRADO" ? " er" : " ne";
         var desc = [i.beneficiario || "Titular", i.periodo, i.curso, i.percentual ? i.percentual + "%" : ""]
           .filter(function (x) { return x !== undefined && x !== null && String(x).trim() !== ""; }).map(esc).join(" · ");
         var mais = l.outros.length ? "<div class='vpe-grupo'>📧 " + (l.outros.length + 1) + " e-mails deste aluno: " +
           [i].concat(l.outros).map(function (x) { return "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + esc(x.recebidoEm) + "</button>"; }).join("·") + "</div>" : "";
         var jt = null; [i].concat(l.outros).forEach(function (x) { if (!jt && av[x.id] && av[x.id].jaTem) jt = av[x.id].jaTem; });
-        var ja = jt ? "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") + ". A emissão será barrada pela trava de duplicidade.</div>" : "";
-        return "<div class='vpe-item' style='margin:6px 0 0 14px;'><div><div class='vpe-item-meta'>" + r[0] + " " + desc + " · " + esc(i.recebidoEm) + "</div>" +
-          resumoDoItem(i) + mais + ja + "</div><button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
+        var ja = jt ? "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") + ". A emissão será barrada pela trava de duplicidade." +
+          (jt.protocolo ? "<button type='button' data-vpe='verVoucher' data-arg='" + esc(jt.protocolo) + "'>Ver voucher</button>" : "") + "</div>" : "";
+        return "<div class='vpe-fl" + cor + "'><div><div class='vpe-fl-d'>" + r[0] + " " + desc + " <span class='vpe-item-meta'>· " + esc(i.recebidoEm) + "</span></div>" +
+          resumoDoItem(i) + mais + ja + "</div><button type='button' class='btn " + (i.estado === "PRONTO" || i.estado === "PRECISA_VOCE" ? "btn-navy" : "btn-outline") + "' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
       }).join("");
-      return "<div class='vpe-item' style='display:block;'>" + topo + corpo + "</div>";
+      return "<div class='vpe-fc'>" + topo + corpo + "</div>";
     }).join("");
   }
 

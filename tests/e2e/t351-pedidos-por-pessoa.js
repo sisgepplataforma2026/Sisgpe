@@ -70,7 +70,7 @@ const itens = () => Array.from(doc.querySelectorAll("#vpeLista .vpe-item"));
   t.win.VPE.carregar();
   await t.assentar(80);
   b.igual(el("vpeFVer").value, "pessoa", "a tela abre em 'uma ficha por pessoa'");
-  const fichas = Array.from(doc.querySelectorAll("#vpeLista > .vpe-item"));
+  const fichas = Array.from(doc.querySelectorAll("#vpeLista > .vpe-fc"));
   b.igual(fichas.length, 3, "4 e-mails viram 3 fichas", fichas.map(x => x.textContent.slice(0, 90)).join(" | "));
   const fAna = fichas.find(x => /ANA/i.test(x.querySelector(".vpe-item-nome").textContent));
   b.ok(/2 e-mails juntados/.test(fAna.textContent), "a ficha da Ana diz '2 e-mails juntados'", fAna.textContent.slice(0, 160));
