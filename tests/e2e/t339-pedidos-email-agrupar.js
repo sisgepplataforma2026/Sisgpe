@@ -58,6 +58,8 @@ const prev = g.voucherCriarSolicitacao({ situacaoSindical: "ASSOCIADO", cpf: "52
 
 const t = dom.montar(g, ["VoucherPedidosEmailUI.html"], { token: TOKEN });
 const doc = t.doc;
+/* 11/12/2026: a tela abre em "uma ficha por pessoa"; este teste cobre o modo "um cartão por e-mail" (o de antes). */
+doc.getElementById("vpeFVer").value = "email";
 const el = id => doc.getElementById(id);
 const itens = () => Array.from(doc.querySelectorAll("#vpeLista .vpe-item"));
 

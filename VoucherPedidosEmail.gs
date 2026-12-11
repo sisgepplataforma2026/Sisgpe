@@ -1633,6 +1633,9 @@ function vpeResumoItem_(r, envios) {
     caixa: String(r.CAIXA || ""),
     remetente: String(r.REMETENTE_EMAIL || ""),
     nome: v("nome") || String(r.REMETENTE_NOME || ""),
+    /* 11/12/2026 (usuário: "uma pessoa, uma ficha"): chave para juntar os e-mails da mesma pessoa — CPF inteiro; sem CPF, o e-mail do remetente. Só nome NUNCA junta. Campo novo, não muda nenhum outro. */
+    pessoa: String(cpf || "").replace(/\D/g, "").length === 11 ? "CPF:" + String(cpf).replace(/\D/g, "")
+      : (String(r.REMETENTE_EMAIL || "").indexOf("@") > 0 ? "MAIL:" + String(r.REMETENTE_EMAIL).toLowerCase() : ""),
     cpfMascarado: cpf ? cpf.replace(/^(\d{3})\d{6}(\d{2})$/, "$1.***.***-$2") : "",
     periodo: v("periodo"),
     curso: v("curso"),

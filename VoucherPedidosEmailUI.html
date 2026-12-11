@@ -220,6 +220,7 @@
       <select id="vpeFSemestre"><option value="">Semestre: todos</option></select>
       <select id="vpeFEscola"><option value="">Escola: todas</option></select>
       <select id="vpeFPara"><option value="">Para: titular e dependente</option><option value="TITULAR">Só titular</option><option value="DEPENDENTE">Só dependente</option></select>
+      <select id="vpeFVer" title="Como agrupar a lista"><option value="pessoa">Uma ficha por pessoa</option><option value="email">Um cartão por e-mail (como antes)</option></select>
       <select id="vpeFOrdem" title="Ordem da lista"><option value="recentes">Mais recentes primeiro</option><option value="antigos">Mais antigos primeiro</option><option value="situacao">Por situação (prontos primeiro)</option></select>
       <label class="vpe-fdata">Recebido de <input type="date" id="vpeFDe"></label>
       <label class="vpe-fdata">até <input type="date" id="vpeFAte"></label>
@@ -769,6 +770,7 @@ var VPE = (function () {
         ? "Nada neste estado." : "Nenhum pedido aguardando. Os novos aparecem aqui depois da leitura da caixa.") + "</div>";
       return;
     }
+    if (el("vpeFVer") && el("vpeFVer").value === "pessoa") { desenharPorPessoa(itens); return; }
     /* UM CARTÃO POR PESSOA E SEMESTRE (desenho aprovado em 09/12/2026): e-mails
        com a mesma chave (CPF + beneficiário + semestre, lida pela IA) se juntam
        no do mais urgente/antigo. Sem chave (CPF ou semestre não lidos) não se
@@ -811,6 +813,41 @@ var VPE = (function () {
         "</div><div class='vpe-item-meta'>" + (meta ? meta + " · " : "") + quando + " · " + esc(i.remetente) + "</div>" +
         resumoDoItem(i) + extra +
         "</div><button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
+    }).join("");
+  }
+
+  /* UMA FICHA POR PESSOA (11/12/2026, pedido do usuário): os e-mails da mesma pessoa — mesmo CPF, ou sem CPF o mesmo endereço — viram uma ficha só, com uma linha por beneficiário/semestre. Só junta por chave segura; nome parecido nunca junta. Nada sai daqui: abrir, validar e pedir documento seguem pelo pedido aberto. */
+  function desenharPorPessoa(itens) {
+    var av = estado.avisos || {}, mapa = {}, fichas = [];
+    itens.forEach(function (i) {
+      var k = i.pessoa || ("ID:" + i.id);
+      if (!mapa[k]) { mapa[k] = { itens: [] }; fichas.push(mapa[k]); }
+      mapa[k].itens.push(i);
+    });
+    el("vpeLista").innerHTML = fichas.map(function (f) {
+      var nome = "", cpf = "", ends = {};
+      f.itens.forEach(function (x) { if (!nome && x.nome) nome = x.nome; if (!cpf && x.cpfMascarado) cpf = x.cpfMascarado; if (x.remetente) ends[x.remetente.toLowerCase()] = 1; });
+      var nEnd = Object.keys(ends).length, sub = {}, linhas = [];
+      f.itens.forEach(function (i) {
+        var ch = (av[i.id] && av[i.id].chave) || "";
+        if (ch && sub[ch]) { sub[ch].outros.push(i); return; }
+        var l = { p: i, outros: [] }; if (ch) sub[ch] = l; linhas.push(l);
+      });
+      var topo = "<div class='vpe-item-nome'>👤 " + esc(nome || f.itens[0].remetente) + "</div><div class='vpe-item-meta'>" +
+        (cpf ? esc(cpf) + " · " : "") + f.itens.length + (f.itens.length === 1 ? " e-mail" : " e-mails juntados") +
+        (nEnd > 1 ? " · de " + nEnd + " endereços" : "") + "</div>";
+      var corpo = linhas.map(function (l) {
+        var i = l.p, r = ROTULOS[i.estado] || ROTULOS[i.estado === "CONCLUIDO" ? "CONCLUIDO_HOJE" : "PRECISA_VOCE"];
+        var desc = [i.beneficiario || "Titular", i.periodo, i.curso, i.percentual ? i.percentual + "%" : ""]
+          .filter(function (x) { return x !== undefined && x !== null && String(x).trim() !== ""; }).map(esc).join(" · ");
+        var mais = l.outros.length ? "<div class='vpe-grupo'>📧 " + (l.outros.length + 1) + " e-mails deste aluno: " +
+          [i].concat(l.outros).map(function (x) { return "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + esc(x.recebidoEm) + "</button>"; }).join("·") + "</div>" : "";
+        var jt = null; [i].concat(l.outros).forEach(function (x) { if (!jt && av[x.id] && av[x.id].jaTem) jt = av[x.id].jaTem; });
+        var ja = jt ? "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") + ". A emissão será barrada pela trava de duplicidade.</div>" : "";
+        return "<div class='vpe-item' style='margin:6px 0 0 14px;'><div><div class='vpe-item-meta'>" + r[0] + " " + desc + " · " + esc(i.recebidoEm) + "</div>" +
+          resumoDoItem(i) + mais + ja + "</div><button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
+      }).join("");
+      return "<div class='vpe-item' style='display:block;'>" + topo + corpo + "</div>";
     }).join("");
   }
 
@@ -1319,7 +1356,7 @@ var VPE = (function () {
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k")) regrasDepois();
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k") === "tipoBeneficiario") ajustarBeneficiario();
     if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-falta-chk")) itensMudaram();
-    if (ev.target && ["vpeFSemestre", "vpeFEscola", "vpeFPara", "vpeFAntigos", "vpeFDe", "vpeFAte", "vpeFOrdem"].indexOf(ev.target.id) > -1) desenharLista();
+    if (ev.target && ["vpeFSemestre", "vpeFEscola", "vpeFPara", "vpeFAntigos", "vpeFDe", "vpeFAte", "vpeFOrdem", "vpeFVer"].indexOf(ev.target.id) > -1) desenharLista();
     if (ev.target && ["vpeESemestre", "vpeEEscola", "vpeEConferido"].indexOf(ev.target.id) > -1) desenharEmitidos();
     if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-emi-chk")) {
       estado.marcadosEmi[ev.target.getAttribute("data-id")] = ev.target.checked; contarEmi();

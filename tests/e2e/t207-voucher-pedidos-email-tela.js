@@ -68,6 +68,8 @@ const idDe = email => g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === email).ID_P
 
 const t = dom.montar(g, ["VoucherPedidosEmailUI.html"], { token: TOKEN });
 const win = t.win, doc = t.doc;
+/* 11/12/2026: a tela abre em "uma ficha por pessoa"; este teste cobre o modo "um cartão por e-mail" (o de antes). */
+doc.getElementById("vpeFVer").value = "email";
 /* A outra aba é a tela de Gestão de Bolsas (Scripts_Certificado). Aqui só o
    contêiner dela, para provar que a aba esconde e mostra. */
 const solic = doc.createElement("div"); solic.id = "secCertificadoAdmin"; solic.textContent = "Gestão de Bolsas";
