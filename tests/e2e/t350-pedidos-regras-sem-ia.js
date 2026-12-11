@@ -1,0 +1,166 @@
+/**
+ * t350 — PEDIDOS DE VOUCHER LIDOS SEM IA (OCR do Drive + regras), 11/12/2026.
+ *
+ * O usuário: créditos da API acabaram, "não quero gastar mais com isso";
+ * autorizou o desvio de UMA linha no SISGEP (vpeProcessarThread_) e UMA no
+ * leitor (ciclo da caixa), escolhidos por propriedade:
+ *   VOUCHER_PEDIDOS_MOTOR = REGRAS  (SISGEP)   ·   LEITOR_MOTOR = REGRAS (leitor)
+ * E: "mesmo se a leitura não estiver legível, a gente pode solicitar um novo
+ * documento" — anexo ilegível não conta como entregue e vira pendência.
+ *
+ * O que se prova aqui: com a IA SEM CRÉDITO nos dois projetos, o pedido é
+ * copiado, lido, conferido e cai no estado certo; nenhuma chamada à API sai;
+ * sem a propriedade, o caminho da IA é o de sempre.
+ *
+ * O que NÃO se prova (REGRA Nº -1, "não testado"): o OCR de verdade do Drive
+ * num contracheque escaneado ou numa foto de RG — aqui o texto do OCR é dado
+ * pelo teste. Só a homologação com documentos reais mede a taxa de acerto.
+ */
+const b = require("./base");
+const { g, amb } = b.subir({});
+b.seedUsuarios(g);
+const TOKEN = b.logar(g, "wanderson");
+g.setupVoucherModuleFase1();
+g.PropertiesService.getScriptProperties().setProperty("ANTHROPIC_API_KEY", "chave-de-teste");
+
+const ss = g.SpreadsheetApp.openById(g.PLANILHA_ID);
+const shA = ss.getSheetByName("Associados") || ss.insertSheet("Associados");
+shA.appendRow(["CPF", "Nome", "Filiado", "E-mail", "Celular", "Nome fantasia"]);
+const CPF_ANA = "11144477735", CPF_BIA = "52998224725", CPF_NAO = "39053344705";
+shA.appendRow([CPF_ANA, "ANA MARIA SOUZA", "SIM", "ana@exemplo.com", "27999990001", "COLEGIO ALFA"]);
+shA.appendRow([CPF_BIA, "BEATRIZ LIMA COSTA", "SIM", "bia@exemplo.com", "27999990002", "ESCOLA BETA"]);
+shA.appendRow([CPF_NAO, "NAIR NOGUEIRA", "NAO", "nair@exemplo.com", "27999990003", "ESCOLA GAMA"]);
+
+const SIM = require("./vpe-simulador").instalar(g, amb);
+const { chamadasIA, novaThread, chamadasIALeitor, estadoIALeitor } = SIM;
+const pdf = SIM.pdf, jpg = SIM.jpg;
+
+/* ── os créditos acabaram nos dois projetos ── */
+estadoIALeitor.fora = true;
+SIM.estadoIA.voltou = false;
+const fetchSisgep = g.UrlFetchApp.fetch;
+let iaSisgep = 0;
+g.UrlFetchApp.fetch = function (url, params) {
+  if (String(url).indexOf("api.anthropic.com") > -1) {
+    iaSisgep++;
+    return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: "Your credit balance is too low" } }) };
+  }
+  return fetchSisgep(url, params);
+};
+g.PropertiesService.getScriptProperties().setProperty("VOUCHER_PEDIDOS_MOTOR", "REGRAS");
+SIM.leitor.PropertiesService.getScriptProperties().setProperty("LEITOR_MOTOR", "REGRAS");
+/* A limpeza única da Entrada (29/10/2026) já rodou no ar; sem esta marca ela
+   tentaria a IA uma vez — chamada recusada por falta de crédito não é cobrada. */
+SIM.leitor.PropertiesService.getScriptProperties().setProperty("LIMPEZA_V2_OK", "1");
+
+/* ── o OCR do Drive, simulado pelo nome do arquivo ── */
+const OCR = {};
+const ocrChamados = [];
+g.docIA_ocrParaTexto_ = function (b64, nome) { ocrChamados.push(nome); return OCR[nome] || ""; };
+
+const ler = () => {
+  SIM.ciclo();
+  for (let k = 0; k < 20; k++) { const r = g.voucherPedidosLerAgora(TOKEN); if (!r.restantes) break; }
+};
+const pedidoDa = (th) => g.vpeLinhas_().find(r => r.THREAD_ID === th.id);
+const pend = (r) => JSON.parse(r.PENDENCIAS_JSON || "[]").map(p => p.texto).join(" | ");
+const dados = (r) => JSON.parse(r.DADOS_JSON || "{}");
+const campo = (r, k) => ((dados(r).campos || {})[k] || {}).valor || "";
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 1. Peças soltas (sem planilha)");
+
+b.igual(g.vprCpfs_("CPF 111.444.777-35, tel (27) 99813-5965"), [CPF_ANA], "CPF com dígito válido é lido; telefone de 11 dígitos não vira CPF");
+b.igual(g.vprCompetencia_(g.vpeNorm_("Demonstrativo de pagamento - Competência: 11/2026 - Admissão 03/02/2019")), "11/2026",
+  "competência: a data ao lado do rótulo, não a de admissão");
+b.igual(g.vprCompetencia_(g.vpeNorm_("HOLERITE  NOVEMBRO/2026  LÍQUIDO")), "11/2026", "competência por extenso: NOVEMBRO/2026");
+b.igual(g.vprNascimento_("Nasceu em 10 de março de 2017, às 08h", g.vpeNorm_("Nasceu em 10 de março de 2017")), "10/03/2017",
+  "data de nascimento por extenso na certidão");
+b.igual(g.vprCurso_("4º ano do ensino fundamental", g.vpeNorm_("4º ano do ensino fundamental")).modalidade, "ENSINO_FUNDAMENTAL", "4º ano → fundamental");
+b.igual(g.vprCurso_("graduação em Enfermagem na Multivix", g.vpeNorm_("graduação em Enfermagem na Multivix")).area, "SAUDE", "Enfermagem → área saúde");
+b.igual(g.vprTipoPeloTexto_(g.vpeNorm_("REPÚBLICA FEDERATIVA DO BRASIL CARTEIRA NACIONAL DE HABILITAÇÃO")), "CNH", "CNH reconhecida pelo texto");
+const sem = g.vprLerDocumento_("", "rg.jpg", 1);
+b.ok(sem.legivel === false && sem.tipo === "RG", "OCR vazio: o tipo vem do nome do arquivo e o anexo é ILEGÍVEL", JSON.stringify(sem));
+b.igual(g.leitorClassificarRegras_ === undefined, true, "a regra do leitor mora no projeto do leitor, não no SISGEP");
+b.igual(SIM.leitor.leitorClassificarRegras_("Assunto: Certificado de bolsa 2027\nsegue documentação").tipo, "VOUCHER", "leitor: pedido de bolsa → VOUCHER");
+b.igual(SIM.leitor.leitorClassificarRegras_("Assunto: Envio da Relação de Desconto da Taxa Negocial").tipo, "FINANCEIRO", "leitor: taxa negocial → Contribuições, não voucher");
+b.igual(SIM.leitor.leitorClassificarRegras_("Assunto: Lida: ofício").resposta, "NAO", "leitor: o que não é voucher não vira pedido");
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 2. Sem crédito nenhum, o pedido completo fica PRONTO");
+
+OCR["contracheque-ana.pdf"] = "DEMONSTRATIVO DE PAGAMENTO\nCOLEGIO ALFA LTDA  CNPJ 12.345.678/0001-90\nCompetência: " +
+  b.mes(-1) + "\nNome do funcionário\nANA MARIA SOUZA\nPROVENTOS  DESCONTOS  LÍQUIDO 3.210,00";
+OCR["rg-ana.jpg"] = "REPÚBLICA FEDERATIVA DO BRASIL\nSECRETARIA DE SEGURANÇA PÚBLICA\nCARTEIRA DE IDENTIDADE\nNOME\nANA MARIA SOUZA\n" +
+  "DATA DE NASCIMENTO 05/05/1985\nCPF 111.444.777-35";
+const thAna = novaThread("Voucher 2027/1", "Ana Souza <ana@exemplo.com>",
+  "Bom dia, quero o voucher para a graduação em Pedagogia na Faculdade Multivix, 2027/1. Seguem os documentos.",
+  [pdf("contracheque-ana.pdf"), jpg("rg-ana.jpg")]);
+const iaLeitorAntes = chamadasIALeitor.length;
+ler();
+const rAna = pedidoDa(thAna);
+b.ok(!!rAna, "o leitor copiou o pedido para a ponte mesmo com a IA dele sem crédito");
+b.igual(chamadasIALeitor.length - iaLeitorAntes, 0, "o leitor não chamou a API");
+b.igual(iaSisgep, 0, "o SISGEP não chamou a API");
+b.ok(ocrChamados.indexOf("contracheque-ana.pdf") > -1 && ocrChamados.indexOf("rg-ana.jpg") > -1, "os dois anexos passaram pelo OCR do Drive");
+b.igual(rAna && rAna.ESTADO, "PRONTO", "Ana: filiada, contracheque do mês passado, RG legível → PRONTO", rAna && pend(rAna));
+b.igual(rAna && campo(rAna, "cpf"), CPF_ANA, "CPF do titular lido do RG");
+b.igual(rAna && campo(rAna, "periodo"), "2027/1", "semestre lido do e-mail");
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 3. Filho: o nome e a idade vêm da certidão");
+
+OCR["cc-bia.pdf"] = "RECIBO DE PAGAMENTO DE SALÁRIO\nESCOLA BETA\nReferência: " + b.mes(0) + "\nEmpregado\nBEATRIZ LIMA COSTA\nVENCIMENTOS DESCONTOS LÍQUIDO";
+OCR["cnh-bia.pdf"] = "CARTEIRA NACIONAL DE HABILITAÇÃO\nNOME\nBEATRIZ LIMA COSTA\nCPF 529.982.247-25\nDATA NASCIMENTO 01/02/1988";
+OCR["certidao-pedro.pdf"] = "REGISTRO CIVIL DAS PESSOAS NATURAIS\nCERTIDÃO DE NASCIMENTO\nNOME\nPEDRO LIMA COSTA\n" +
+  "DATA DE NASCIMENTO 10/03/2017\nFILIAÇÃO BEATRIZ LIMA COSTA";
+const thBia = novaThread("Certificado de bolsa 2027", "bia@exemplo.com",
+  "Boa tarde! Solicito o certificado de bolsa para o meu filho Pedro, 4º ano do ensino fundamental, Escola Beta, ano letivo de 2027.",
+  [pdf("cc-bia.pdf"), pdf("cnh-bia.pdf"), pdf("certidao-pedro.pdf")]);
+ler();
+const rBia = pedidoDa(thBia);
+b.igual(rBia && campo(rBia, "tipoBeneficiario"), "FILHO", "filho reconhecido pelo texto e pela certidão");
+b.igual(rBia && campo(rBia, "nomeBeneficiario"), "PEDRO LIMA COSTA", "nome completo do dependente tirado da certidão (o e-mail só diz \"Pedro\")");
+b.ok(rBia && rBia.ESTADO !== "NAO_ENCONTRADO", "Beatriz é encontrada na base pelo CPF da CNH", rBia && rBia.ESTADO + " · " + pend(rBia));
+b.ok(rBia && !/\bidade\b|24 anos/i.test(pend(rBia)), "9 anos: sem pendência de idade", rBia && pend(rBia));
+b.ok(rBia && /ordem do filho/i.test(pend(rBia)), "o e-mail não diz se é o 1º, 2º ou 3º filho: a regra da CCT pergunta à Secretaria (não adivinha)", rBia && pend(rBia));
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 4. Ilegível vira pedido de reenvio, nunca documento aceito");
+
+OCR["cc-ana2.pdf"] = OCR["contracheque-ana.pdf"];
+OCR["foto-rg.jpg"] = "   ";   // foto escura: o OCR não acha nada
+const thIleg = novaThread("bolsa", "ana@exemplo.com",
+  "Quero o voucher de Letras na Faculdade Multivix 2027/1. CPF 111.444.777-35",
+  [pdf("cc-ana2.pdf"), jpg("foto-rg.jpg")]);
+ler();
+const rIleg = pedidoDa(thIleg);
+const anexosIleg = JSON.parse((rIleg && rIleg.ANEXOS_JSON) || "[]");
+const fotoRg = anexosIleg.find(a => a.nome === "foto-rg.jpg");
+b.ok(fotoRg && fotoRg.legivel === false, "o RG ilegível aparece marcado como ilegível no painel", JSON.stringify(fotoRg));
+b.ok(rIleg && rIleg.ESTADO !== "PRONTO", "com o RG ilegível o pedido NÃO fica pronto", rIleg && rIleg.ESTADO);
+b.ok(rIleg && /RG|CNH|identidade|documento/i.test(pend(rIleg)), "a pendência pede o documento de novo", rIleg && pend(rIleg));
+b.ok(rIleg && !/nome do curso/i.test(pend(rIleg)), "\"voucher de Letras\": o curso é reconhecido pelo nome", rIleg && pend(rIleg));
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 5. Não associado continua barrado");
+
+OCR["cc-nair.pdf"] = "DEMONSTRATIVO DE PAGAMENTO\nCompetência " + b.mes(-1) + "\nNome do funcionário\nNAIR NOGUEIRA\nPROVENTOS LÍQUIDO";
+OCR["rg-nair.pdf"] = "CARTEIRA DE IDENTIDADE\nNOME\nNAIR NOGUEIRA\nCPF 390.533.447-05";
+const thNair = novaThread("voucher", "nair@exemplo.com", "Quero voucher de bolsa para Pedagogia 2027/1 na Faculdade Multivix.",
+  [pdf("cc-nair.pdf"), pdf("rg-nair.pdf")]);
+ler();
+const rNair = pedidoDa(thNair);
+b.ok(rNair && rNair.ESTADO !== "PRONTO", "Nair (na base, NÃO filiada) não fica pronta", rNair && rNair.ESTADO + " · " + pend(rNair));
+
+/* ══════════════════════════════════════════════════════════════════════ */
+b.fluxo("REGRAS · 6. Sem a propriedade, o caminho da IA é o de sempre");
+
+g.PropertiesService.getScriptProperties().deleteProperty("VOUCHER_PEDIDOS_MOTOR");
+const antes = iaSisgep;
+let erro = "";
+try { g.vpeExtrairPedido_("texto", [], ["2027/1"], []); } catch (e) { erro = String(e.message); }
+b.igual(iaSisgep - antes, 1, "sem VOUCHER_PEDIDOS_MOTOR, vpeExtrairPedido_ chama a IA (vpeChamarIA_)");
+b.ok(/credit balance/i.test(erro), "e o erro de crédito da IA aparece como antes", erro);
+
+b.resumo();

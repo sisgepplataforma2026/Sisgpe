@@ -1217,7 +1217,7 @@ function vpeProcessarThread_(thread, entrantes, reg, buscarAssociado, sh, forcar
 
   var ext;
   try {
-    ext = vpeNormalizarExtracao_(vpeChamarIA_(vpePromptExtracao_(texto, lista, abertos), blocos));
+    ext = vpeNormalizarExtracao_(vpeExtrairPedido_(texto, lista, abertos, blocos));
   } catch (e) {
     reg.ESTADO = VPE_ESTADOS.PRECISA_VOCE;
     reg.ERRO = String(e.message || e).substring(0, 500);
