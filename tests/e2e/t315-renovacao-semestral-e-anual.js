@@ -12,17 +12,19 @@ b.seedUsuarios(g);
 const TOKEN = b.logar(g, "wanderson");
 g.setupVoucherModuleFase1();
 const hoje = new Date(), ano = hoje.getFullYear(), sem = hoje.getMonth() + 1 <= 6 ? 1 : 2;
+/* 11/12/2026: renovar aponta para o semestre SEGUINTE ao último; o último destes é o semestre anterior ao de hoje, então o seguinte é o de hoje. */
+const ULT_SEM = sem === 1 ? (ano - 1) + "/2" : ano + "/1";
 function pedido(cpf, nome, benef, ordem, modalidade, curso, regime, periodo) {
   const r = g.voucherCriarSolicitacao({ situacaoSindical: "ASSOCIADO", cpf, nome, email: "x@exemplo.com", escola: "COLEGIO ONDE TRABALHA", instituicao: "COLEGIO " + benef,
     tipoBeneficiario: "FILHO", beneficiario: benef, ordemFilho: ordem, modalidade, curso, percentual: 50, regime, periodo, aprovar: true }, TOKEN);
   if (!r || !r.ok) throw new Error("não criou " + benef + ": " + JSON.stringify(r));
 }
 const FAM = "52998224725", SO_ANUAL = "11144477735", SO_SEM = "39053344705";
-pedido(FAM, "MAE MISTA", "ANA SEMESTRAL", "1", "GRADUACAO", "Engenharia", "SEMESTRAL", "2020/1");
+pedido(FAM, "MAE MISTA", "ANA SEMESTRAL", "1", "GRADUACAO", "Engenharia", "SEMESTRAL", ULT_SEM);
 pedido(FAM, "MAE MISTA", "BRENO ANUAL VENCIDO", "2", "ENSINO_FUNDAMENTAL", "Fundamental", "ANUAL", "2020");
 pedido(FAM, "MAE MISTA", "CARLA ANUAL COBRE", "3", "ENSINO_MEDIO", "Medio", "ANUAL", String(ano));
 pedido(SO_ANUAL, "PAI ANUAL", "DUDA ANUAL COBRE", "1", "ENSINO_FUNDAMENTAL", "Fundamental", "ANUAL", String(ano));
-pedido(SO_SEM, "PAI SEM", "EDU SEMESTRAL", "1", "GRADUACAO", "Direito", "SEMESTRAL", "2020/2");
+pedido(SO_SEM, "PAI SEM", "EDU SEMESTRAL", "1", "GRADUACAO", "Direito", "SEMESTRAL", ULT_SEM);
 
 (async function () {
   const t = dom.montar(g, ["Scripts_Certificado.html"], { token: TOKEN });

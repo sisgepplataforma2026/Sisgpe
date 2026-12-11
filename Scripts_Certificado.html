@@ -498,6 +498,7 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button type="button" class="cert-btn cert-btn-violet cert-btn-sm" id="certBtnNova">➕ Nova solicitação</button>
+        <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certBtnIncluirRel" data-vre="incluir">＋ Incluir relação da escola</button>
         <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certBtnRecarregar">↻ Atualizar</button>
         <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certBtnExportarCsv">📤 Exportar CSV</button>
       </div>
@@ -1376,6 +1377,18 @@
         <div class="cert-nv-campo"><label class="cert-nv-lbl">Nome do associado</label><input class="cert-nv-in" id="certNvNome"></div>
         <div class="cert-nv-campo"><label class="cert-nv-lbl">E-mail</label><input class="cert-nv-in" id="certNvEmail"></div>
         <div class="cert-nv-campo"><label class="cert-nv-lbl">Telefone</label><input class="cert-nv-in" id="certNvTelefone"></div>
+      <!-- 11/12/2026 (usuário): a faixa sobe para logo abaixo dos dados do associado. A FAIXA DE RENOVACAO — so aparece quando a memoria acha alguem.
+           Comeca escondida e some quando nao ha o que renovar: faixa vazia
+           na tela e ruido que a pessoa aprende a ignorar, e no dia em que
+           tiver conteudo ela ja nao olha mais. -->
+      <div class="cert-nv-renov" id="certNvRenov" style="display:none;grid-column:1/-1;">
+        <div class="cert-nv-renov-tit" id="certNvRenovTit"></div>
+        <div id="certNvRenovLista"></div>
+        <div class="cert-nv-renov-acoes">
+          <button type="button" class="cert-btn cert-btn-navy cert-btn-sm" id="certNvRenovarBtn"></button>
+          <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvRenovarNao">Montar na mão</button>
+        </div>
+      </div>
         <!-- QUANDO O ASSOCIADO PEDIU, que não é quando a secretaria digita.
              O pedido chega por e-mail e é transcrito dias depois; até
              30/09/2026 a data gravada era a do clique, e o prazo de
@@ -1554,18 +1567,6 @@
         </div>
       </div>
 
-      <!-- A FAIXA DE RENOVACAO — so aparece quando a memoria acha alguem.
-           Comeca escondida e some quando nao ha o que renovar: faixa vazia
-           na tela e ruido que a pessoa aprende a ignorar, e no dia em que
-           tiver conteudo ela ja nao olha mais. -->
-      <div class="cert-nv-renov" id="certNvRenov" style="display:none;">
-        <div class="cert-nv-renov-tit" id="certNvRenovTit"></div>
-        <div id="certNvRenovLista"></div>
-        <div class="cert-nv-renov-acoes">
-          <button type="button" class="cert-btn cert-btn-navy cert-btn-sm" id="certNvRenovarBtn"></button>
-          <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvRenovarNao">Montar na mão</button>
-        </div>
-      </div>
 
       <!-- ══════════════════════════════════════════════════════════════
            OUTROS BENEFICIARIOS — o bloco repetivel, no padrao de Oficios.
@@ -1593,6 +1594,7 @@
 
     <!-- Aviso do Salvar apagado (27/11/2026): quem está no fim do formulário não vê o campo "Situação sindical", que fica no começo. -->
     <div id="certNvSindAviso" style="display:none;padding:8px 22px 0;font-size:12.5px;font-weight:700;color:#92400e;">Para salvar, escolha Associado ou Não associado no começo do formulário. <a href="#" id="certNvSindIr" style="color:var(--blue,#1565C0);font-weight:800;">Ir para o campo</a></div>
+    <div id="certNvConferiBox" style="display:none;padding:8px 22px 0;"><label class="cert-env-check"><input type="checkbox" id="certNvConferi"> Conferi todos os dados preenchidos pela renovação (libera o Salvar)</label></div>
     <div class="cert-modal-foot">
       <button type="button" class="cert-btn cert-btn-secondary cert-btn-sm" id="certNvCancelar">Cancelar</button>
       <button type="button" class="cert-btn cert-btn-gold cert-btn-sm" id="certNvSalvarAnalise">Salvar para conferir depois</button>
@@ -3613,8 +3615,10 @@ function envEnviarEmail(){
       /* Recarrega o preparo em vez de acrescentar a linha na mão: o
          histórico passa a vir do rastro gravado, que é a fonte, e não de
          uma cópia montada no navegador que pode divergir dela. */
-      envAbrir(protocolo);
+      envAbrir(protocolo);   /* recarrega o histórico (a fonte é o rastro gravado) antes de fechar */
       cert_carregarLista();
+      /* 11/12/2026 (usuário): "quando emitir tem que fechar automaticamente" — enviado com sucesso, a tela fecha sozinha para começar outra solicitação. O envio fica no histórico e a mensagem de sucesso já apareceu. Só fecha se ainda for o mesmo protocolo na tela. */
+      setTimeout(function(){ if(!_envAtual || _envAtual.protocolo === protocolo){ envFechar(); if(_solAtual && _solAtual.protocolo === protocolo) cert_fecharModal(); } }, 1500);
     })
     .withFailureHandler(function(err){cert_resetBtn(btn);cert_msg('Erro: '+((err&&err.message)||''),'erro');})
     [envIrmaosMarcados().length ? 'voucherEnviarFamiliaPorEmail' : 'voucherEnviarPorEmail'](
@@ -3828,6 +3832,8 @@ var NV_MAX_DEPENDENTES = 3;
    "Montar na mao" fecha a faixa sem preencher nada.
    ══════════════════════════════════════════════════════════════════════ */
 var _nvFamilia = [];
+/* Renovação aplicada: o Salvar só libera depois do "Conferi" (11/12/2026). */
+var _nvRenovConferir = false;
 /* O CPF cuja família já foi buscada — evita repetir a chamada a cada
    tecla depois que o CPF ficou completo. */
 var _nvFamiliaCpf = '';
@@ -3857,6 +3863,18 @@ function nvQuemPara(tipo, ordem){
    renovada em dois pedidos — a faixa separa os dois grupos e cada botão preenche o formulário, nos campos que já existem, com o período e o regime daquele grupo.
    Semestral → o semestre de hoje. Anual → o ano de hoje, ou o ano seguinte ao último quando o último já cobre o ano de hoje ("anual de 2027 só renova em 2028");
    esse anual que já cobre o ano vem DESMARCADO, com o aviso. */
+/* 11/12/2026 (usuário): renovar aponta para o semestre SEGUINTE ao último do beneficiário (2027/1 → 2027/2; 2027/2 → 2028/1), não para o de hoje. Sem último legível, vale o corrente. Se o semestre ainda não estiver aberto, a trava de período do formulário avisa — o servidor é quem decide. */
+function nvRenovProximoSem(d){
+  var m = String((d && d.ultimoPeriodo) || '').match(/^(\d{4})\/([12])$/);
+  if(!m) return nvPeriodoCorrente();
+  return m[2] === '1' ? { ano: m[1], semestre: '2' } : { ano: String(Number(m[1]) + 1), semestre: '1' };
+}
+function nvRenovSemDoGrupo(lista){
+  var base = (lista || _nvFamilia).filter(function(d){ return nvRenovTipo(d) === 'SEM'; });
+  if(!base.length) return nvPeriodoCorrente();
+  var mx = base.map(nvRenovProximoSem).sort(function(a,b){ return (Number(a.ano)*10+Number(a.semestre)) - (Number(b.ano)*10+Number(b.semestre)); });
+  return mx[mx.length-1];
+}
 function nvRenovTipo(d){
   var reg = String((d && d.regime) || '').toUpperCase(), up = String((d && d.ultimoPeriodo) || '').trim();
   if(reg.indexOf('ANUAL') > -1) return 'ANUAL';
@@ -3914,7 +3932,8 @@ function nvFamiliaDesenhar(lista){
 
   if(misto){
     var rot = { SEM: 'Semestrais', ANUAL: 'Anuais' };
-    var botao = { SEM: 'Renovar semestrais em ' + p.ano + '/' + p.semestre, ANUAL: 'Renovar anuais em ' + nvRenovAnoDoGrupo() };
+    var psem = nvRenovSemDoGrupo();
+    var botao = { SEM: 'Renovar semestrais em ' + psem.ano + '/' + psem.semestre, ANUAL: 'Renovar anuais em ' + nvRenovAnoDoGrupo() };
     g('certNvRenovLista').innerHTML = ['SEM','ANUAL'].map(function(k){
       return '<div class="cert-nv-renov-grupo">' + rot[k] + '</div>'
            + idx[k].map(function(i){ return item(_nvFamilia[i], i); }).join('')
@@ -3925,7 +3944,7 @@ function nvFamiliaDesenhar(lista){
     g('certNvRenovLista').innerHTML = _nvFamilia.map(item).join('');
     if(btn){
       btn.style.display = '';
-      btn.textContent = idx.ANUAL.length ? 'Renovar em ' + nvRenovAnoDoGrupo() + ' (anual)' : 'Renovar em ' + p.ano + '/' + p.semestre;
+      btn.textContent = idx.ANUAL.length ? 'Renovar em ' + nvRenovAnoDoGrupo() + ' (anual)' : 'Renovar em ' + nvRenovSemDoGrupo().ano + '/' + nvRenovSemDoGrupo().semestre;
     }
   }
   faixa.style.display = '';
@@ -3974,11 +3993,21 @@ function nvFamiliaRenovar(grupo){
     if(el && primeiro[chave]) el.value = primeiro[chave];
   });
 
+  if(g('certNvNasc') && primeiro.dataNascimento && !primeiro.ehTitular){
+    g('certNvNasc').value = primeiro.dataNascimento;
+    if(typeof nvNascCalcular === 'function') nvNascCalcular();
+  }
+  /* ORIGEM À VISTA em cada campo copiado (Regra 0.6): nada vem calado. */
+  ['certNvOrgInst','certNvOrgEmailInst','certNvOrgPct','certNvOrgRegime'].forEach(function(id){ nvOrigem(g(id), 'RENOVACAO'); });
+  _nvRenovConferir = true;
+  if(g('certNvConferi')) g('certNvConferi').checked = false;
+  if(g('certNvConferiBox')) g('certNvConferiBox').style.display = '';
+
   marcados.slice(1).forEach(function(d){
     nvBenefAdicionar({
       quem: nvQuemPara(d.tipo, d.ordemFilho),
       nome: d.nome, instituicao: d.instituicao,
-      modalidade: d.modalidade, curso: d.curso, percentual: d.percentual
+      modalidade: d.modalidade, curso: d.curso, percentual: d.percentual, nasc: d.dataNascimento || ''
     });
   });
 
@@ -3992,8 +4021,9 @@ function nvFamiliaRenovar(grupo){
     if(g('certNvPeriodoSem')) g('certNvPeriodoSem').value = '';
   } else {
     if(grupo === 'SEM' && g('certNvRegime') && String(g('certNvRegime').value||'').toUpperCase().indexOf('ANUAL') > -1) g('certNvRegime').value = 'SEMESTRAL';
-    if(g('certNvPeriodoAno'))  g('certNvPeriodoAno').value  = p.ano;
-    if(g('certNvPeriodoSem'))  g('certNvPeriodoSem').value  = p.semestre;
+    var ps = nvRenovSemDoGrupo(marcados);
+    if(g('certNvPeriodoAno'))  g('certNvPeriodoAno').value  = ps.ano;
+    if(g('certNvPeriodoSem'))  g('certNvPeriodoSem').value  = ps.semestre;
   }
   nvPeriodoSincronizarRegime();
   nvSalvarHabilitar();
@@ -4172,6 +4202,7 @@ function nvBenefAdicionar(dados){
     _pedidoNv.addEventListener('input', _recalc); _pedidoNv.addEventListener('change', _recalc);
   }
   nvBenefNascSincronizar(c);
+  if(dados.nasc){ c.querySelector('.js-nasc').value = dados.nasc; nvBenefNascCalcular(c); }
 
   lista.appendChild(c);
   nvBenefRenumerar();
@@ -4502,6 +4533,9 @@ function nvLimpar(){
   /* A faixa de renovação também: sem isto, o próximo atendimento abriria
      com a família do associado anterior — e ela vem MARCADA. */
   _nvFamilia = []; _nvFamiliaCpf = '';
+  _nvRenovConferir = false;
+  if(g('certNvConferiBox')) g('certNvConferiBox').style.display='none';
+  if(g('certNvConferi')) g('certNvConferi').checked=false;
   if(g('certNvRenov')) g('certNvRenov').style.display='none';
   if(g('certNvRenovLista')) g('certNvRenovLista').innerHTML='';
   if(g('certNvTrava')) g('certNvTrava').innerHTML='';
@@ -4539,7 +4573,8 @@ function nvOrigem(el, origem){
     CADASTRO_ESCOLAS:   ['hist','do cadastro de Escolas'],
     MESMO_GRUPO:        ['hist','do cadastro de Escolas · mesmo grupo'],
     MESMA_ESCOLA:       ['hist','copiado da escola'],
-    HOJE:               ['padrao','hoje — corrija se o e-mail é mais antigo']
+    HOJE:               ['padrao','hoje — corrija se o e-mail é mais antigo'],
+    RENOVACAO:          ['hist','do voucher anterior — confira']
   };
   var m = mapa[origem];
   el.innerHTML = m ? '<span class="cert-nv-org '+m[0]+'">'+m[1]+'</span>' : '';
@@ -4791,7 +4826,8 @@ function nvSalvarHabilitar(){
      que eu já tinha corrigido — era o botão desabilitado, que faz o clique
      não acontecer. Um teste que só olhasse a função de salvar não veria. */
   var _sitOk = !!g('certNvSituacao') && (g('certNvSituacao').value==='ASSOCIADO' || g('certNvSituacao').value==='NAO_ASSOCIADO');
-  var travado = (!!_nvBloqueio && !_nvExcecao && !nvBenefCards().length) || !_sitOk;
+  var travado = (!!_nvBloqueio && !_nvExcecao && !nvBenefCards().length) || !_sitOk
+    || (_nvRenovConferir && !(g('certNvConferi') && g('certNvConferi').checked));
   var _avSind = g('certNvSindAviso'); if(_avSind) _avSind.style.display = _sitOk ? 'none' : 'block';
   ['certNvSalvarAnalise','certNvSalvarAprovar'].forEach(function(id){
     var b = g(id);
@@ -6047,6 +6083,7 @@ function initInterno(){
      "copiado da escola", que é mentira com etiqueta. */
   if(g('certNvEscola')) g('certNvEscola').addEventListener('input', nvMesmaEscolaAtualizar);
   if(g('certNvRenovarBtn')) g('certNvRenovarBtn').addEventListener('click', nvFamiliaRenovar);
+  if(g('certNvConferi')) g('certNvConferi').addEventListener('change', nvSalvarHabilitar);
   if(g('certNvRenovLista')) g('certNvRenovLista').addEventListener('click', function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest('.js-renovGrupo') : null;
     if(b) nvFamiliaRenovar(String(b.getAttribute('data-grupo') || ''));

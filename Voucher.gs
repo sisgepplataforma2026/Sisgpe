@@ -1040,10 +1040,12 @@ function voucherAreaDoCurso_(curso) {
   if (!c) return { area: "", motivo: "" };
 
   var mapa = [
+    /* 11/12/2026 (usuário): Educação Física é 70% = HUMANAS. Vem ANTES de SAUDE e de ENGENHARIA ("fisica"). */
+    { area: "HUMANAS", termos: [ "educacao fisica" ] },
     { area: "SAUDE", termos: [
       "medicina", "enfermagem", "odontolog", "farmacia", "fisioterapia",
       "nutricao", "psicolog", "biomedicina", "veterinaria", "fonoaudiolog",
-      "terapia ocupacional", "educacao fisica", "estetica", "radiolog",
+      "terapia ocupacional", "estetica", "radiolog",
       "biolog", "obstetr" ] },
     { area: "ENGENHARIA", termos: [
       "engenharia", "arquitetura", "computacao", "sistemas de informacao",

@@ -496,10 +496,24 @@ function vpeAvaliar_(ext, ctx) {
     VPE_MODALIDADES.indexOf(String(ext.modalidade || "").toUpperCase()) > -1 ? String(ext.modalidade).toUpperCase() : "",
     "classificado pela IA pelo nome do curso");
   modalidade = String(modalidade || "").toUpperCase();
+  /* A regra escrita do sistema (nome do curso → área) vale mais que o palpite da IA; sem regra, fica a IA. */
+  var areaRegra = "";
+  try { areaRegra = (typeof voucherAreaDoCurso_ === "function" && curso) ? String(voucherAreaDoCurso_(curso).area || "") : ""; } catch (eA) {}
   var area = campo("area",
-    VPE_AREAS.indexOf(String(ext.area || "").toUpperCase()) > -1 ? String(ext.area).toUpperCase() : "",
-    "classificado pela IA pelo nome do curso");
+    areaRegra && VPE_AREAS.indexOf(areaRegra) > -1 ? areaRegra :
+    (VPE_AREAS.indexOf(String(ext.area || "").toUpperCase()) > -1 ? String(ext.area).toUpperCase() : ""),
+    areaRegra ? "regra do sistema pelo nome do curso" : "classificado pela IA pelo nome do curso");
   campo("instituicao", ext.instituicao || "", "escrito no e-mail");
+  /* 11/12/2026 (usuário): o e-mail da instituição digitado/lido no pedido tem que chegar à tela de envio do certificado. Vem do e-mail (IA) ou, na falta, do cadastro da instituição — com a origem à vista. */
+  var emailInst = String(ext.emailInstituicao || "").trim(), emailInstOrigem = "escrito no e-mail";
+  if (!emailInst && typeof buscarEmailRhEscolaVoucher_ === "function") {
+    try {
+      var nomeInst = (campos.instituicao && campos.instituicao.valor) || "";
+      var achadoInst = nomeInst ? String(buscarEmailRhEscolaVoucher_(nomeInst, "") || "").trim() : "";
+      if (achadoInst) { emailInst = achadoInst; emailInstOrigem = "do cadastro da instituição — confira"; }
+    } catch (eEI) {}
+  }
+  campo("emailInstituicao", emailInst, emailInstOrigem);
   campo("regime", String(ext.regime || "").toUpperCase() === "ANUAL" ? "ANUAL" : "SEMESTRAL",
     ext.regime ? "escrito no e-mail" : "padrão: semestral");
 
@@ -812,6 +826,7 @@ function vpePromptExtracao_(textoEmail, listaAnexos, abertos) {
     '  "modalidade": "EDUCACAO_INFANTIL|CRECHE|ENSINO_FUNDAMENTAL|ENSINO_MEDIO|PRE_VESTIBULAR|TECNICO|GRADUACAO|POS_GRADUACAO|",',
     '  "area": "ENGENHARIA|HUMANAS|SAUDE|",',
     '  "instituicao_ensino": "",',
+    '  "email_instituicao": "",',
     '  "periodo": "AAAA/S",',
     '  "regime": "SEMESTRAL|ANUAL|",',
     '  "ordem_filho": "",',
@@ -858,6 +873,7 @@ function vpeNormalizarExtracao_(j) {
     modalidade: String(j.modalidade || ""),
     area: String(j.area || ""),
     instituicao: String(j.instituicao_ensino || ""),
+    emailInstituicao: String(j.email_instituicao || "").trim(),
     periodo: String(j.periodo || ""),
     regime: String(j.regime || ""),
     ordemFilho: String(j.ordem_filho || ""),
@@ -2127,7 +2143,7 @@ function vpeConferirEmitir_(id, campos, opcoes, sessao, tokenSessao) {
         cpf: v("cpf"), nome: v("nome"), email: reg.REMETENTE_EMAIL, telefone: v("telefone"),
         escola: v("escola"), modalidade: v("modalidade"), area: v("area"), curso: v("curso"),
         regime: v("regime") || "SEMESTRAL", periodo: v("periodo"),
-        instituicao: v("instituicao"),
+        instituicao: v("instituicao"), emailInstituicao: v("emailInstituicao"),
         tipoBeneficiario: v("tipoBeneficiario") || "TITULAR",
         beneficiario: v("nomeBeneficiario") || v("nome"),
         dataNascimento: v("dataNascimento"),
