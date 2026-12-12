@@ -7201,6 +7201,6 @@ Entrada juntando os e-mails da mesma pessoa (CPF; sem CPF, o endereço do remete
 
 Só funciona com as propriedades `VOUCHER_PEDIDOS_MOTOR=REGRAS` (SISGEP) e `LEITOR_MOTOR=REGRAS` (leitor da Secretaria). Vazias = como antes. Nunca rodou com documento real (OCR do Drive). Decidir se liga na homologação para testar.
 
-## 📧 Envio do certificado com TODOS os e-mails da solicitação (12/12/2026) — SÓ NA HOMOLOGAÇÃO (188aee3), NÃO TESTADO no ar
+## 📧 Envio do certificado com TODOS os e-mails da solicitação (12/12/2026) — NO AR (produção 1fcbb32, 12/12/2026), NÃO TESTADO no ar
 
-Pedido do usuário: "se eu incluir outros emails ele não aparece quando o voucher emitido é para ser enviado". Agora cada e-mail vira um botãozinho (× tira, Enter acrescenta); todos do associado no Para, todos da instituição em cópia; inválido barra. Testado em jsdom/emulador (t352, t34). Falta no ar: Nova solicitação com 2 e-mails no associado e 2 na instituição → emitir → Enviar → conferir os 4 endereços na tela e no e-mail recebido (Para e Cc), e nos Itens enviados de quem enviou. Produção só com "pode publicar".
+Pedido do usuário: "se eu incluir outros emails ele não aparece quando o voucher emitido é para ser enviado". Agora cada e-mail vira um botãozinho (× tira, Enter acrescenta); todos do associado no Para, todos da instituição em cópia; inválido barra. Testado em jsdom/emulador (t352, t34). Falta no ar: Nova solicitação com 2 e-mails no associado e 2 na instituição → emitir → Enviar → conferir os 4 endereços na tela e no e-mail recebido (Para e Cc), e nos Itens enviados de quem enviou.
