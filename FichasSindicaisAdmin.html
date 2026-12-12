@@ -1048,8 +1048,8 @@ function fsaReenviarOficio(idFicha){
   if(typeof toast==='function') toast('Reenviando ofício '+of.numero+'…','info');
 
   google.script.run.withSuccessHandler(function(r){
-    if(r && r.ok===false){
-      if(typeof toast==='function') toast(r.mensagem||'Não foi possível reenviar.','erro',7000);
+    if(!r || r.erro || r.ok===false){
+      if(typeof toast==='function') toast((r&&r.mensagem)||'Não foi possível reenviar.','erro',7000);
       return;
     }
     if(typeof toast==='function'){

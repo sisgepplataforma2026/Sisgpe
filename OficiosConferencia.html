@@ -418,21 +418,31 @@
 
   function incluir() {
     var campo = el("modalEnvioNovoEmail");
-    var v = String((campo || {}).value || "").trim();
-    if (!v) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
-      if (typeof toast === "function") toast("E-mail inválido: " + v, "erro");
-      return;
-    }
-    for (var i = 0; i < lista.length; i++) {
-      if (lista[i].email.toLowerCase() === v.toLowerCase()) {
-        if (typeof toast === "function") toast("Este e-mail já está na lista.", "info");
-        return;
+    var bruto = String((campo || {}).value || "").trim();
+    if (!bruto) return;
+    /* 04/12/2026: aceita vários e-mails colados de uma vez (separados por ; , ou espaço). Antes o campo
+       conferia o texto inteiro como UM endereço e recusava em silêncio a lista com ";". */
+    var partes = bruto.split(/[;,\s]+/).filter(function (x) { return x.length > 0; });
+    var invalidos = [], repetidos = [], novos = 0;
+    partes.forEach(function (v) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { invalidos.push(v); return; }
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i].email.toLowerCase() === v.toLowerCase()) { repetidos.push(v); return; }
       }
+      lista.push({ email: v, marcado: true, falhas: 0, confirmacoes: 0,
+                   origem: "incluído agora por você" });
+      novos++;
+    });
+    if (novos > 0) pintar();
+    if (invalidos.length) {
+      var c2 = el("modalEnvioNovoEmail");
+      if (c2) c2.value = invalidos.join("; ");
+      if (typeof toast === "function") toast("E-mail inválido: " + invalidos.join(", "), "erro");
+    } else if (repetidos.length && novos === 0) {
+      if (typeof toast === "function") toast("Este e-mail já está na lista.", "info");
+    } else if (novos > 1 && typeof toast === "function") {
+      toast(novos + " e-mails incluídos.", "sucesso");
     }
-    lista.push({ email: v, marcado: true, falhas: 0, confirmacoes: 0,
-                 origem: "incluído agora por você" });
-    pintar();
   }
 
   /* Sem destinatário não há ofício: melhor desabilitar aqui do que deixar
