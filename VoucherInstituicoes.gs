@@ -654,6 +654,12 @@ function voucherDependentesConhecidos_(linhas, cab) {
       regime: String(v(linha, "REGIME") || "").trim(),
       percentual: v(linha, "PERCENTUAL_APLICADO"),
       idadeBeneficiario: v(linha, "IDADE_BENEFICIARIO"),
+      /* 11/12/2026 (usuário): a renovação traz tudo e a pessoa só confere. Texto yyyy-MM-dd (Date não atravessa o google.script.run). */
+      dataNascimento: (function (n) {
+        if (n instanceof Date) return isNaN(n.getTime()) ? "" : Utilities.formatDate(n, "America/Sao_Paulo", "yyyy-MM-dd");
+        var t = String(n || "").trim(), m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return m ? m[3] + "-" + m[2] + "-" + m[1] : (/^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "");
+      })(v(linha, "DATA_NASCIMENTO_BENEFICIARIO")),
       enteadoDeclaradoIR: String(v(linha, "ENTEADO_DECLARADO_IR") || "").trim(),
       ultimoPeriodo: (typeof voucherPeriodoTexto_ === "function")
         ? voucherPeriodoTexto_(v(linha, "PERIODO_REFERENCIA"))

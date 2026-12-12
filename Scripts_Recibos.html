@@ -1805,6 +1805,47 @@ function coletarBeneficiariosRecibo(){
   };
 }
 
+/* Aviso de diferença no demonstrativo: modal no padrão SISGEP (no lugar do confirm nativo).
+   Cancelar é o foco inicial e o que Esc faz — continuar exige clique deliberado. */
+function _confirmarDivergenciaRecibo_(res, cb){
+  var m = document.getElementById("modalDivergenciaRecibo");
+  if(!m){
+    cb(confirm((res.mensagem || "Foi encontrada diferença no demonstrativo.") +
+      "\n\nDeseja continuar e gerar os recibos mesmo assim?"));
+    return;
+  }
+  var tab = document.getElementById("divRecTabela");
+  tab.innerHTML = "";
+  [
+    ["Total do Processo/Alvará", res.valorTotalAlvara, false],
+    ["Soma dos Beneficiários", res.valorTotalSolicitado, false],
+    ["Diferença", res.diferencaDemonstrativo, true]
+  ].forEach(function(l){
+    if(l[1] == null || l[1] === "") return;
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:space-between;padding:11px 14px;font-size:13px;" +
+      (l[2] ? "background:#fffbeb;color:#92400e;font-weight:800;" : "border-bottom:1px solid var(--g200);");
+    var a = document.createElement("span"); a.textContent = l[0];
+    var b = document.createElement("span"); b.textContent = "R$ " + l[1];
+    if(!l[2]) b.style.fontWeight = "700";
+    row.appendChild(a); row.appendChild(b); tab.appendChild(row);
+  });
+  var bc = document.getElementById("btnDivRecCancelar");
+  var bk = document.getElementById("btnDivRecContinuar");
+  function fim(v){
+    m.style.display = "none";
+    document.removeEventListener("keydown", tecla, true);
+    bc.onclick = bk.onclick = null;
+    cb(v);
+  }
+  function tecla(e){ if(e.key === "Escape"){ e.stopPropagation(); fim(false); } }
+  bc.onclick = function(){ fim(false); };
+  bk.onclick = function(){ fim(true); };
+  document.addEventListener("keydown", tecla, true);
+  m.style.display = "flex";
+  bc.focus();
+}
+
 function executarGeracaoRecibo_(dados, btn){
   if(btn){
     btn.disabled = true;
@@ -1819,32 +1860,51 @@ function executarGeracaoRecibo_(dados, btn){
     "Iniciando geração..."
   );
 
-  var _polling = null;
+  /* 03/12/2026: a consulta de progresso espera a resposta anterior antes de
+     pedir de novo (antes: setInterval de 1,5 s, que empilhava consultas quando o
+     servidor demorava) e IGNORA a resposta que chega depois do fim (antes ela
+     reabria a janela "Emitindo Recibos" com o progresso antigo, para sempre). */
+  var _polling = true;
+  var _pollTimer = null;
 
-  _polling = setInterval(function(){
+  function _consultarProgressoRecibo_(){
+    if(!_polling) return;
     google.script.run
       .withSuccessHandler(function(prog){
-        if(!prog) return;
+        if(!_polling) return;
 
-        var msg = prog.status === "iniciando"
-          ? "Iniciando geração do lote..."
-          : prog.ultimo
-            ? "Gerando recibo de " + prog.ultimo.split(" ")[0] + "..."
-            : "Gerando documentos...";
+        if(prog){
+          var msg = prog.status === "iniciando"
+            ? "Iniciando geração do lote..."
+            : prog.ultimo
+              ? "Gerando recibo de " + prog.ultimo.split(" ")[0] + "..."
+              : "Gerando documentos...";
 
-        _mostrarProgressoRecibo_(
-          prog.atual || 0,
-          prog.total || total,
-          msg
-        );
+          _mostrarProgressoRecibo_(
+            prog.atual || 0,
+            prog.total || total,
+            msg
+          );
+        }
+
+        _pollTimer = setTimeout(_consultarProgressoRecibo_, 4000);
       })
-      .withFailureHandler(function(){})
+      .withFailureHandler(function(){
+        if(_polling) _pollTimer = setTimeout(_consultarProgressoRecibo_, 4000);
+      })
       .obterProgressoGeracao(SISGEP_TOKEN_SESSAO);
-  }, 1500);
+  }
+
+  function _pararProgressoRecibo_(){
+    _polling = false;
+    if(_pollTimer) clearTimeout(_pollTimer);
+  }
+
+  _pollTimer = setTimeout(_consultarProgressoRecibo_, 1500);
 
   google.script.run
     .withSuccessHandler(function(res){
-      clearInterval(_polling);
+      _pararProgressoRecibo_();
 
       if(res && res.precisaConfirmarDivergencia){
         _fecharProgressoRecibo_();
@@ -1854,27 +1914,24 @@ function executarGeracaoRecibo_(dados, btn){
           btn.innerText = "✅ Emitir Recibos";
         }
 
-        var seguir = confirm(
-          (res.mensagem || "Foi encontrada diferença no demonstrativo.") +
-          "\n\nDeseja continuar e gerar os recibos mesmo assim?"
-        );
+        _confirmarDivergenciaRecibo_(res, function(seguir){
+          if(!seguir){
+            setReciboStatus(
+              "Geração cancelada. Revise os valores antes de emitir.",
+              "warn"
+            );
+            return;
+          }
 
-        if(!seguir){
+          dados.confirmarDivergencia = true;
+
           setReciboStatus(
-            "Geração cancelada. Revise os valores antes de emitir.",
+            "Confirmação recebida. Gerando recibos...",
             "warn"
           );
-          return;
-        }
 
-        dados.confirmarDivergencia = true;
-
-        setReciboStatus(
-          "Confirmação recebida. Gerando recibos...",
-          "warn"
-        );
-
-        executarGeracaoRecibo_(dados, btn);
+          executarGeracaoRecibo_(dados, btn);
+        });
         return;
       }
 
@@ -1915,7 +1972,7 @@ function executarGeracaoRecibo_(dados, btn){
       modoReciboPosGeracao(res);
     })
     .withFailureHandler(function(err){
-      clearInterval(_polling);
+      _pararProgressoRecibo_();
       _fecharProgressoRecibo_();
 
       if(btn){
