@@ -549,6 +549,7 @@
   <button type="button" class="ce-tab ativo" data-tab="ceTabBase">🏫 Base de Escolas</button>
   <button type="button" class="ce-tab" data-tab="ceTabCadastro">✏️ Cadastrar / Editar</button>
   <button type="button" class="ce-tab" data-tab="ceTabReceita">🏛️ Captação Receita</button>
+  <button type="button" class="ce-tab" data-tab="ceTabPainel">🔎 Painel da Escola</button>
 </div>
 
 <!-- ═══════════════════════════════════════════
@@ -1108,6 +1109,8 @@
 
 </div>
 
+<?!= include('EscolasPainel360Tela'); ?>
+
 <script>
 (function(){
 "use strict";
@@ -1537,6 +1540,7 @@ function renderTabela(){
       +'</td>'
       +'<td class="no-clip"><div style="display:flex;gap:5px;">'
         +'<button class="ce-btn ce-btn-outline ce-btn-xs ce-btn-edit" data-idx="'+idx+'" title="Editar">✏️ Editar</button>'
+        +'<button class="ce-btn ce-btn-outline ce-btn-xs ce-btn-painel" data-idx="'+idx+'" data-painel="'+esc(JSON.stringify(item))+'" title="Painel da escola">🔎 Painel</button>'
         +(email?'<button class="ce-btn ce-btn-outline ce-btn-xs ce-btn-mail" data-email="'+esc(email)+'" data-nome="'+esc(nome)+'" title="Enviar e-mail" onclick="event.stopPropagation()">📧</button>':'')
         +(whatsNum?'<button class="ce-btn ce-btn-outline ce-btn-xs ce-btn-whats" data-num="'+esc(whatsNum)+'" data-nome="'+esc(nome)+'" title="Abrir WhatsApp" onclick="event.stopPropagation()">💬</button>':'')
       +'</div></td>'

@@ -121,13 +121,10 @@ const itens = () => Array.from(doc.querySelectorAll("#vpeLista .vpe-item"));
   b.ok(anaDepois && !anaDepois.querySelector(".vpe-grupo"), "o 'de' corta o e-mail mais antigo da Ana: ela fica com um e-mail só, sem o agrupamento", nomes5);
   b.ok(/BEATRIZ/i.test(nomes5) && /carlos|CARLOS|⚪/i.test(nomes5), "Bia (3 dias) e Carlos (1 dia) continuam", nomes5);
   el("vpeFDe").value = "";
-  /* dia (local) de 4 dias e 1h atrás: sempre um dia ANTES do e-mail da Bia (3d1h), seja qual for a hora em que o teste roda
-     (com "4 dias" redondo, perto da meia-noite o e-mail da Bia caía no mesmo dia e o teste quebrava) */
-  { const d = new Date(Date.now() - 4 * 86400000 - 3600000), z = n => String(n).padStart(2, "0");
-    el("vpeFAte").value = d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
+  el("vpeFAte").value = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
   el("vpeFAte").dispatchEvent(new t.win.Event("change", { bubbles: true }));
   await t.assentar(30);
-  b.igual(itens().length, 1, "o 'até' (há 4 dias) deixa só o e-mail antigo da Ana", itens().map(x => x.querySelector(".vpe-item-nome").textContent).join(" | "));
+  b.igual(itens().length, 1, "o 'até' (há 5 dias) deixa só o e-mail antigo da Ana", itens().map(x => x.querySelector(".vpe-item-nome").textContent).join(" | "));
   t.clicar(doc.querySelector("[data-vpe='limparFiltros']"));
   await t.assentar(30);
   b.igual(itens().length, 3, "Limpar filtros limpa as datas também");
