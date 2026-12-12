@@ -174,6 +174,11 @@ function voucherDadosEnvio_(protocolo) {
       temPdf: !!link,
       emailAssociado: emailAssociado,
       emailInstituicao: emailInstituicao,
+      /* 12/12/2026 (usuário): "se eu incluir outros emails ele não aparece quando o voucher emitido é para ser
+         enviado". TODOS os e-mails digitados na solicitação, para a tela de envio mostrar um por um. */
+      emailsAssociado: voucherListaEmails_(solic.EMAIL).lista,
+      emailsInstituicao: origemEmailInstituicao === "SOLICITACAO"
+        ? voucherListaEmails_(solic.EMAIL_INSTITUICAO).lista : (emailInstituicao ? [emailInstituicao] : []),
       /* "SOLICITACAO" = digitado por alguém · "CADASTRO" = achado na aba
        * Escolas, pode estar velho · "" = não achou, campo em branco. */
       origemEmailInstituicao: origemEmailInstituicao,
@@ -279,6 +284,12 @@ function voucherEnviarPorEmail_(protocolo, opcoes, sessao) {
     if (copia && copia.indexOf("@") < 1) {
       return { ok: false, mensagem: "O e-mail da instituição não parece válido: " + copia };
     }
+    /* VÁRIOS E-MAILS (12/12/2026): "a, b" no Para e na cópia. Cada um é conferido; um inválido barra o envio. */
+    var lPara = voucherListaEmails_(para), lCopia = voucherListaEmails_(copia);
+    if (lPara.invalidos.length) return { ok: false, mensagem: "E-mail do associado não parece válido: " + lPara.invalidos.join(", ") };
+    if (lCopia.invalidos.length) return { ok: false, mensagem: "O e-mail da instituição não parece válido: " + lCopia.invalidos.join(", ") };
+    para = lPara.lista.join(", ");
+    copia = lCopia.lista.join(", ");
     /* CÓPIA MARCADA TEM QUE TER E-MAIL — 29/10/2026, o usuário: "optativo,
        mas tem que ter o email". Antes, marcada e vazia, o certificado saía
        sem cópia e a tela dizia "enviado" — quem enviou achava que a escola
@@ -405,6 +416,18 @@ function voucherLinhaPorProtocolo_(ss, nomeAba, protocolo) {
 }
 
 /** O primeiro e-mail de um campo que pode trazer vários, separados por vírgula. */
+/** Todos os e-mails de um campo ("a@x; b@y, c@z"), sem repetir, em minúsculas, e os pedaços que não são e-mail. */
+function voucherListaEmails_(v) {
+  var lista = [], invalidos = [];
+  String(v == null ? "" : v).split(/[;,\s]+/).forEach(function (p) {
+    p = p.trim().toLowerCase();
+    if (!p) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p)) { invalidos.push(p); return; }
+    if (lista.indexOf(p) === -1) lista.push(p);
+  });
+  return { lista: lista, invalidos: invalidos };
+}
+
 function voucherPrimeiroEmail_(v) {
   var t = String(v == null ? "" : v).trim();
   if (!t) return "";

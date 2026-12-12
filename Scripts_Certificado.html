@@ -351,6 +351,14 @@
 #certEnvioBox .cert-env-input:focus { border-color: #1565C0; box-shadow: 0 0 0 4px rgba(21,101,192,.09); }
 #certLoteAprBox .cert-env-input:focus , #certEditBox .cert-env-input:focus { border-color: #1565C0; box-shadow: 0 0 0 4px rgba(21,101,192,.09); }
 #certEnvioBox .cert-env-input:disabled { background: #f8fafc; color: #94a3b8; }
+#certEnvioBox .cert-env-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 6px 8px; min-height: 40px; box-sizing: border-box; }
+#certEnvioBox .cert-env-chips:focus-within { border-color: #1565C0; box-shadow: 0 0 0 4px rgba(21,101,192,.09); }
+#certEnvioBox .cert-env-chips.desab { background: #f8fafc; opacity: .7; }
+#certEnvioBox .cert-env-chip { display: inline-flex; align-items: center; gap: 4px; background: #e0e7ff; color: #1e3a8a; border-radius: 99px; padding: 3px 4px 3px 10px; font-size: 12.5px; font-weight: 700; }
+#certEnvioBox .cert-env-chip.ruim { background: #fee2e2; color: #991b1b; }
+#certEnvioBox .cert-env-chip button { border: 0; background: #c7d2fe; color: #1e3a8a; border-radius: 50%; width: 18px; height: 18px; line-height: 18px; padding: 0; cursor: pointer; font-size: 12px; }
+#certEnvioBox .cert-env-chip.ruim button { background: #fecaca; color: #991b1b; }
+#certEnvioBox .cert-env-chip-in { flex: 1; min-width: 180px; border: 0; outline: none; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; padding: 4px; background: transparent; color: #1e293b; }
 #certLoteAprBox .cert-env-input:disabled , #certEditBox .cert-env-input:disabled { background: #f8fafc; color: #94a3b8; }
 #certEnvioBox .cert-env-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #334155; cursor: pointer; margin-bottom: 8px; }
 #certLoteAprBox .cert-env-check , #certEditBox .cert-env-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #334155; cursor: pointer; margin-bottom: 8px; }
@@ -1009,7 +1017,9 @@
       <div class="cert-section-title">E-mail</div>
       <div class="cert-env-campo">
         <label class="cert-env-lbl" for="certEnvPara">Para (associado)</label>
-        <input type="email" class="cert-env-input" id="certEnvPara" placeholder="e-mail do associado">
+        <input type="hidden" id="certEnvPara">
+        <div class="cert-env-chips" id="certEnvParaChips" data-ph="e-mail do associado"></div>
+        <div class="cert-env-dica" id="certEnvParaQtd"></div>
       </div>
 
       <div id="certEnvIrmaos" class="cert-lote-aviso" style="display:none;margin-top:10px;">
@@ -1022,7 +1032,9 @@
         Enviar cópia para a instituição de ensino
       </label>
       <div class="cert-env-campo">
-        <input type="email" class="cert-env-input" id="certEnvCopia" placeholder="e-mail da instituição">
+        <input type="hidden" id="certEnvCopia">
+        <div class="cert-env-chips" id="certEnvCopiaChips" data-ph="e-mail da instituição"></div>
+        <div class="cert-env-dica" id="certEnvCopiaQtd"></div>
         <div class="cert-env-dica" id="certEnvOrigemDica"></div>
       </div>
 
@@ -3393,6 +3405,7 @@ function envAbrir(protocolo){
   g('certEnvEmitido').textContent='—';
   g('certEnvPara').value  = '';
   g('certEnvCopia').value = '';
+  envChipsDesenhar('certEnvPara');
   /* A cópia nasce DESMARCADA a cada abertura — "optativo", disse o usuário
      em 29/10/2026. Marcar é decisão de quem envia, não herança do anterior. */
   if(g('certEnvCopiaAtiva')) g('certEnvCopiaAtiva').checked = false;
@@ -3440,8 +3453,9 @@ function envPintar(r){
   g('certEnvCurso').textContent  = [r.curso, r.periodo].filter(Boolean).join(' · ') || '—';
   g('certEnvEmitido').textContent= [r.emitidoEm, r.emitidoPor].filter(Boolean).join(' · ') || '—';
 
-  g('certEnvPara').value  = r.emailAssociado || '';
-  g('certEnvCopia').value = r.emailInstituicao || '';
+  g('certEnvPara').value  = ((r.emailsAssociado && r.emailsAssociado.length) ? r.emailsAssociado : [r.emailAssociado || '']).filter(Boolean).join(', ');
+  g('certEnvCopia').value = ((r.emailsInstituicao && r.emailsInstituicao.length) ? r.emailsInstituicao : [r.emailInstituicao || '']).filter(Boolean).join(', ');
+  envChipsDesenhar('certEnvPara'); envChipsDesenhar('certEnvCopia');
 
   /* A ORIGEM DO E-MAIL SUGERIDO, à vista.
      "CADASTRO" é palpite do sistema e pode estar desatualizado há anos.
@@ -3555,7 +3569,59 @@ function envSincronizarCopia(){
   var ativo = g('certEnvCopiaAtiva') ? g('certEnvCopiaAtiva').checked : true;
   var campo = g('certEnvCopia');
   if(campo) campo.disabled = !ativo;
+  envChipsDesenhar('certEnvCopia');
 }
+
+/* VÁRIOS E-MAILS NO ENVIO (12/12/2026, usuário: "se eu incluir outros emails ele não aparece quando o voucher
+   emitido é para ser enviado"). O campo escondido (certEnvPara / certEnvCopia) guarda a lista "a, b"; os
+   botõezinhos só mostram e editam essa lista. Todos do associado vão no Para; todos da instituição, em cópia. */
+function envListaDe(id){
+  var l=[]; String((g(id)&&g(id).value)||'').split(/[;,\s]+/).forEach(function(p){ p=p.trim(); if(p && l.indexOf(p)===-1) l.push(p); });
+  return l;
+}
+function envEmailOk(e){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); }
+function envChipsDesenhar(id, focar){
+  var box=g(id+'Chips'), campo=g(id); if(!box||!campo) return;
+  var lista=envListaDe(id), dis=!!campo.disabled;
+  box.classList.toggle('desab', dis);
+  box.innerHTML = lista.map(function(e,k){
+    return '<span class="cert-env-chip'+(envEmailOk(e)?'':' ruim')+'"'+(envEmailOk(e)?'':' title="Não parece um e-mail válido"')+'>'+cert_escHtml(e)+
+      (dis?'':'<button type="button" data-env-tirar="'+id+'" data-k="'+k+'" title="Tirar este e-mail">×</button>')+'</span>';
+  }).join('') + '<input type="text" class="cert-env-chip-in" id="'+id+'Novo" data-env-lista="'+id+'" placeholder="'+
+    cert_escHtml(lista.length ? '+ digite outro e-mail e Enter' : (box.getAttribute('data-ph')||'e-mail'))+'"'+(dis?' disabled':'')+'>';
+  var qtd=g(id+'Qtd');
+  if(qtd) qtd.textContent = lista.length>1 ? lista.length+' e-mails · vão todos '+(id==='certEnvPara'?'no "Para".':'em cópia.') : '';
+  if(focar && g(id+'Novo')) g(id+'Novo').focus();
+}
+function envChipsAdd(id, texto, focar){
+  var l=envListaDe(id);
+  String(texto||'').split(/[;,\s]+/).forEach(function(p){ p=p.trim(); if(p && l.indexOf(p)===-1) l.push(p); });
+  g(id).value=l.join(', ');
+  envChipsDesenhar(id, focar);
+}
+function envChipsTirar(id, k){
+  var l=envListaDe(id); l.splice(k,1); g(id).value=l.join(', '); envChipsDesenhar(id, true);
+}
+/* O que ficou digitado e sem Enter também vale, para não sumir no envio. */
+function envChipsFechar(id){ var n=g(id+'Novo'); if(n && n.value.trim()) envChipsAdd(id, n.value); }
+document.addEventListener('keydown', function(ev){
+  var t=ev.target; if(!t || !t.getAttribute || !t.getAttribute('data-env-lista')) return;
+  var id=t.getAttribute('data-env-lista');
+  if(ev.key==='Enter' || ev.key===',' || ev.key===';'){ ev.preventDefault(); if(t.value.trim()) envChipsAdd(id, t.value, true); }
+  else if(ev.key==='Backspace' && !t.value){ var l=envListaDe(id); if(l.length) envChipsTirar(id, l.length-1); }
+});
+document.addEventListener('focusout', function(ev){
+  var t=ev.target; if(!t || !t.getAttribute || !t.getAttribute('data-env-lista')) return;
+  if(t.value.trim()) envChipsAdd(t.getAttribute('data-env-lista'), t.value);
+});
+document.addEventListener('click', function(ev){
+  var b=ev.target && ev.target.closest ? ev.target.closest('[data-env-tirar]') : null; if(!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  envChipsTirar(b.getAttribute('data-env-tirar'), parseInt(b.getAttribute('data-k'),10));
+});
+document.addEventListener('input', function(ev){
+  var t=ev.target; if(t && (t.id==='certEnvPara' || t.id==='certEnvCopia')) envChipsDesenhar(t.id);
+});
 
 /* E-MAIL ÚNICO PARA O SOLICITANTE (24/11/2026): se o associado tem mais certificados
    prontos, o modal oferece mandar todos num e-mail só. Nada vem marcado sozinho:
@@ -3590,17 +3656,21 @@ function envIrmaosMarcados(){
 
 function envEnviarEmail(){
   if(!_envAtual){cert_msg('Nada preparado para enviar.','warn');return;}
-  var para = String(g('certEnvPara').value||'').trim();
-  if(!para){cert_msg('Informe o e-mail do associado.','warn');g('certEnvPara').focus();return;}
+  envChipsFechar('certEnvPara');
+  var para = envListaDe('certEnvPara').join(', ');
+  if(!para){cert_msg('Informe o e-mail do associado.','warn');envChipsDesenhar('certEnvPara',true);return;}
+  var ruinsPara = envListaDe('certEnvPara').filter(function(e){ return !envEmailOk(e); });
+  if(ruinsPara.length){cert_msg('E-mail do associado não parece válido: '+ruinsPara.join(', ')+'. Corrija ou tire (×).','warn');envChipsDesenhar('certEnvPara',true);return;}
 
   var enviarInst = g('certEnvCopiaAtiva').checked;
-  var copia = enviarInst ? String(g('certEnvCopia').value||'').trim() : '';
+  if(enviarInst) envChipsFechar('certEnvCopia');
+  var copia = enviarInst ? envListaDe('certEnvCopia').join(', ') : '';
   if(enviarInst && !copia){
     cert_msg('A cópia está marcada, mas falta o e-mail da instituição. Digite o e-mail ou desmarque a cópia.','warn');
-    g('certEnvCopia').focus();return;
+    envChipsDesenhar('certEnvCopia',true);return;
   }
-  if(enviarInst && copia.indexOf('@') < 1){
-    cert_msg('O e-mail da instituição não parece válido.','warn');g('certEnvCopia').focus();return;
+  if(enviarInst && envListaDe('certEnvCopia').some(function(e){ return !envEmailOk(e); })){
+    cert_msg('O e-mail da instituição não parece válido.','warn');envChipsDesenhar('certEnvCopia',true);return;
   }
 
   var btn=g('certEnvBtnEmail');
@@ -3616,9 +3686,10 @@ function envEnviarEmail(){
          histórico passa a vir do rastro gravado, que é a fonte, e não de
          uma cópia montada no navegador que pode divergir dela. */
       envAbrir(protocolo);   /* recarrega o histórico (a fonte é o rastro gravado) antes de fechar */
+      var seqDoEnvio = _envSeq;   /* se o modal for reaberto nesse 1,5 s, não fecha o que a pessoa abriu */
       cert_carregarLista();
       /* 11/12/2026 (usuário): "quando emitir tem que fechar automaticamente" — enviado com sucesso, a tela fecha sozinha para começar outra solicitação. O envio fica no histórico e a mensagem de sucesso já apareceu. Só fecha se ainda for o mesmo protocolo na tela. */
-      setTimeout(function(){ if(!_envAtual || _envAtual.protocolo === protocolo){ envFechar(); if(_solAtual && _solAtual.protocolo === protocolo) cert_fecharModal(); } }, 1500);
+      setTimeout(function(){ if(_envSeq === seqDoEnvio && (!_envAtual || _envAtual.protocolo === protocolo)){ envFechar(); if(_solAtual && _solAtual.protocolo === protocolo) cert_fecharModal(); } }, 1500);
     })
     .withFailureHandler(function(err){cert_resetBtn(btn);cert_msg('Erro: '+((err&&err.message)||''),'erro');})
     [envIrmaosMarcados().length ? 'voucherEnviarFamiliaPorEmail' : 'voucherEnviarPorEmail'](
