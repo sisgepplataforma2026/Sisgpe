@@ -7192,3 +7192,15 @@ Pedido do usuário: *"quando você faz a nova solicitação, tinha que ter uma o
 - Tela: dois botões, nenhum marcado ao abrir; Salvar apagado até escolher; reabrir limpa. Servidor (`voucherCriarSolicitacao`, função em uso, "sim" dado em 27/11): recusa solicitação nova sem ASSOCIADO/NAO_ASSOCIADO.
 - Modal Ver/Ações: botão "📧 Enviar e-mail" escondido para não associado SEM envio prévio (WhatsApp NÃO foi mexido — decidir).
 - Testado só em emulador/jsdom (t298, t299). **Falta no ar:** abrir Nova solicitação e ver nada marcado; tentar salvar sem escolher; salvar como Não associado e conferir "Só impresso" na lista e e-mail escondido no modal; salvar como Associado. Bolsas antigas gravadas como associado por engano: NÃO corrigidas (conferência só de leitura não aprovada).
+
+## 👤 Pedidos por e-mail: uma ficha por pessoa, refinada (11–12/12/2026) — NO AR (produção 502e619), NÃO TESTADO com os e-mails reais
+
+Entrada juntando os e-mails da mesma pessoa (CPF; sem CPF, o endereço do remetente; nome nunca junta), com avatar, chips-resumo, "O que falta nesta pessoa" e barra de cor por estado. Testado só em jsdom (t351, t339). Falta no ar: abrir a Entrada com os ~400 e-mails reais e conferir se alguém foi juntado errado ou ficou separado (depende da leitura do CPF); conferir a aparência no navegador. "Um cartão por e-mail" continua no seletor.
+
+## ⚙️ Motor de pedidos sem IA (PR #23) — NO AR, DESLIGADO
+
+Só funciona com as propriedades `VOUCHER_PEDIDOS_MOTOR=REGRAS` (SISGEP) e `LEITOR_MOTOR=REGRAS` (leitor da Secretaria). Vazias = como antes. Nunca rodou com documento real (OCR do Drive). Decidir se liga na homologação para testar.
+
+## 📧 Envio do certificado com TODOS os e-mails da solicitação (12/12/2026) — SÓ NA HOMOLOGAÇÃO (188aee3), NÃO TESTADO no ar
+
+Pedido do usuário: "se eu incluir outros emails ele não aparece quando o voucher emitido é para ser enviado". Agora cada e-mail vira um botãozinho (× tira, Enter acrescenta); todos do associado no Para, todos da instituição em cópia; inválido barra. Testado em jsdom/emulador (t352, t34). Falta no ar: Nova solicitação com 2 e-mails no associado e 2 na instituição → emitir → Enviar → conferir os 4 endereços na tela e no e-mail recebido (Para e Cc), e nos Itens enviados de quem enviou. Produção só com "pode publicar".
