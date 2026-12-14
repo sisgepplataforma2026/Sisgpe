@@ -203,4 +203,15 @@ b.fluxo("LEITOR · regras sem IA: o que é pedido de voucher e o que não é");
   };
   Object.keys(outro).forEach(k => b.igual(f(outro[k][0]).tipo, outro[k][1], k + " → " + outro[k][1] + " (não vira pedido de voucher)"));
 }
+
+b.fluxo("LEITOR · ligar/desligar pelo editor (projeto com mais de 50 propriedades)");
+{
+  const pr = SIM.leitor.PropertiesService.getScriptProperties();
+  const antes = pr.getProperty("LEITOR_MOTOR");
+  SIM.leitor.leitorDesligarMotorSemIA();
+  b.ok(!pr.getProperty("LEITOR_MOTOR"), "Desligar apaga LEITOR_MOTOR (volta para a IA)");
+  SIM.leitor.leitorLigarMotorSemIA();
+  b.igual(pr.getProperty("LEITOR_MOTOR"), "REGRAS", "Ligar grava LEITOR_MOTOR = REGRAS");
+  if (antes) pr.setProperty("LEITOR_MOTOR", antes);
+}
 b.resumo();
