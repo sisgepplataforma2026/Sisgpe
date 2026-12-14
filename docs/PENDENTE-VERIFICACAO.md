@@ -7208,3 +7208,11 @@ Pedido do usuário: "se eu incluir outros emails ele não aparece quando o vouch
 ## 🏫 Painel da Escola (360) — NO AR (produção a2dee77, 14/12/2026), NÃO TESTADO no ar
 
 Feito por outra sessão (3f94793, 1e1da20); publicado em produção a pedido do usuário. Só leitura: ofícios, cobrança e associados por escola; aba e botão 🔎 Painel no Cadastro de Escolas (3 linhas aditivas em CadastroEscolas.html). Testado só no emulador (t346, t276). Falta no ar: abrir Cadastro de Escolas → 🔎 Painel de uma escola com ofícios enviados e conferir se os números batem com o módulo de Ofícios; fonte ausente tem que aparecer como "não conferido", nunca 0.
+
+## 🔎 Anexo em nova guia, em todos os documentos (14/12/2026) — NÃO TESTADO no ar
+
+Pedido do usuário: "todos os documentos tem que ter uma opção de nova guia". Prévia de anexo (pedidos de voucher e Caixa de E-mails): barra presa no topo com "↗ Abrir em nova guia", e clicar na página abre também. Testado em jsdom (t219) e num Chromium com moldura igual à do Apps Script (abriu). Falta no ar: abrir um pedido, rolar o contracheque, clicar nele e ver o documento inteiro na nova guia.
+
+## 💯 Percentual do pedido: recalcula sozinho e altera à mão (14/12/2026, opção A + B) — NÃO TESTADO no ar
+
+Caso do usuário: lido como Psicologia (50%), corrigido para Marketing/Humanas, o alto continuava 50%. Agora acompanha os campos; "✏️ Alterar" põe o valor à mão com motivo obrigatório; a prévia grava na solicitação e anota no histórico do voucher (PERCENTUAL_MANUAL: valor, convenção, motivo, quem). Testado no emulador e jsdom (t353). Falta no ar: um pedido com área corrigida → ver o alto mudar; um com ✏️ Alterar → prévia e certificado com o valor à mão; conferir o 🕑 Histórico.

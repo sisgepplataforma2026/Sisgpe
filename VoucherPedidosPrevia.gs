@@ -65,13 +65,21 @@ function vpePrepararPrevia_(id, campos, opcoes, sessao, tokenSessao) {
       }
     }
     vpeChecarDestinoAmbiente_(reg.REMETENTE_EMAIL);
+    /* PERCENTUAL À MÃO (14/12/2026, opção B): só com motivo; fica no histórico do voucher quem alterou e por quê. */
+    var pctManual = null;
+    if (opcoes.percentualManual !== undefined && opcoes.percentualManual !== null && String(opcoes.percentualManual).trim() !== "") {
+      var pm = Number(String(opcoes.percentualManual).replace(",", "."));
+      if (isNaN(pm) || pm <= 0 || pm > 100) return { ok: false, mensagem: "O percentual precisa ser um número entre 1 e 100." };
+      if (String(opcoes.motivoPercentual || "").trim().length < 5) return { ok: false, mensagem: "Escreva o motivo de alterar o percentual." };
+      pctManual = { valor: pm, motivo: String(opcoes.motivoPercentual).trim() };
+    }
 
     /* ── 1. a solicitação ──
        A origem vai em três lugares, e não é redundância: OBSERVACOES é
        sobrescrita pela emissão (atualizarStatusSolicitacao_, comportamento
        antigo do módulo), então ela segue também como `observacao` da emissão
        — que a preserva junto do carimbo — e no HISTÓRICO, que é append-only. */
-    var protocolo = String(reg.PROTOCOLO || "");
+    var protocolo = String(reg.PROTOCOLO || ""), pctAntes = null;
     var obs = "Pedido por e-mail (" + reg.REMETENTE_EMAIL + ", " +
         Utilities.formatDate(new Date(reg.RECEBIDO_EM || new Date()), "America/Sao_Paulo", "dd/MM/yyyy HH:mm") +
         ", pedido " + reg.ID_PEDIDO + ")." +
@@ -115,6 +123,11 @@ function vpePrepararPrevia_(id, campos, opcoes, sessao, tokenSessao) {
          (voucherEditarSolicitacao: só as células que mudaram, histórico por campo, mesma trava de
          duplicidade). O percentual é recalculado pela regra da convenção. */
       var ed = vpeCamposParaEdicao_(v, quem);
+      if (pctManual) {
+        var solAntes = voucherLinhaPorProtocolo_(SpreadsheetApp.openById(PLANILHA_ID), VOUCHER_ABA_SOLICITACOES, protocolo);
+        pctAntes = solAntes ? Number(solAntes.PERCENTUAL_APLICADO) : null;
+        ed.percentual = pctManual.valor;
+      }
       var edr = voucherEditarSolicitacao(protocolo, ed, {}, tokenSessao);
       if (!edr || !edr.ok) {
         reg.ERRO = (edr && edr.mensagem) || "Não consegui aplicar a correção na solicitação.";
@@ -123,6 +136,21 @@ function vpePrepararPrevia_(id, campos, opcoes, sessao, tokenSessao) {
       }
       reg.ERRO = "";
       vpeGravar_(reg);
+    }
+
+    if (pctManual) {
+      var solP = voucherLinhaPorProtocolo_(SpreadsheetApp.openById(PLANILHA_ID), VOUCHER_ABA_SOLICITACOES, protocolo);
+      var gravado = solP ? Number(solP.PERCENTUAL_APLICADO) : null;
+      if (pctAntes === null) pctAntes = gravado;   // recém-criada: o que a criação calculou
+      if (gravado !== pctManual.valor) {
+        var edp = voucherEditarSolicitacao(protocolo, { percentual: pctManual.valor }, {}, tokenSessao);
+        if (!edp || !edp.ok) return { ok: false, protocolo: protocolo, mensagem: (edp && edp.mensagem) || "Não consegui gravar o percentual alterado." };
+      }
+      if (pctAntes !== pctManual.valor) {   // prévia repetida com o mesmo valor não anota de novo
+        var pctConv = vpeCamposParaEdicao_(v, quem).percentual;
+        voucherHistoricoAnotar_(protocolo, "PERCENTUAL_MANUAL", quem, "Percentual alterado à mão para " + pctManual.valor + "%" +
+          (pctConv ? " (convenção: " + pctConv + "%)" : "") + ". Motivo: " + pctManual.motivo);
+      }
     }
 
     /* ── 2. a prévia (nada é emitido nem enviado) ── */
@@ -216,7 +244,14 @@ function voucherPedidosRegras(id, campos, tokenSessao) {
         linhas.push({ tipo: "ok", texto: "Nenhum voucher anterior ocupa este período." });
       }
     }
-    return { ok: true, linhas: linhas };
+    /* 14/12/2026 (usuário: "tem que alterar ou permitir que eu altere"): o percentual do alto da tela acompanha os campos. */
+    var base = [v("modalidade"), v("modalidade").toUpperCase() === "GRADUACAO" ? v("area") : "", tipo]
+      .filter(String).map(function (x) {
+        var k = x.toUpperCase();
+        return ({ GRADUACAO: "graduação", SAUDE: "saúde", CONJUGE: "cônjuge", TECNICO: "técnico", EDUCACAO_INFANTIL: "educação infantil",
+                  ENSINO_MEDIO: "ensino médio", POS_GRADUACAO: "pós-graduação" })[k] || x.toLowerCase().replace(/_/g, " ");
+      }).join(" · ");
+    return { ok: true, linhas: linhas, percentual: regra && regra.apto && regra.percentual ? Number(regra.percentual) : "", base: base };
   } catch (e) {
     return { ok: false, mensagem: e.message };
   }

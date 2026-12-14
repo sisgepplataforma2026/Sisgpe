@@ -132,6 +132,10 @@
 #vpeModal .vpe-ok { background: var(--green-lt); color: var(--green-dk); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; }
 #vpeModal .vpe-pct { margin: 8px 0 12px; font-size: 13px; color: var(--g700); }
 #vpeModal .vpe-pct b { color: var(--navy); font-size: 16px; }
+#vpeModal .vpe-pct .btn { height: 26px; padding: 0 10px; font-size: 11.5px; margin-left: 6px; }
+#vpeModal .vpe-pct-man { margin-top: 8px; border: 1px dashed #d97706; background: #fffbeb; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 2; }
+#vpeModal .vpe-pct-man input { border: 1px solid var(--g200); border-radius: 6px; padding: 3px 6px; font-size: 12.5px; }
+#vpeModal .vpe-pct-man .av { color: #b45309; display: block; line-height: 1.4; }
 #vpeModal .of-modal-foot { flex-wrap: wrap; }
 #vpeModal .vpe-just { display: none; margin-top: 10px; }
 #vpeModal .vpe-sind { border: 1px solid var(--g200,#e2e8f0); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #f8fafc; }
@@ -306,7 +310,7 @@
           <div id="vpeMEscola" style="display:none;margin:8px 0;border:1px solid var(--amber,#d97706);background:var(--amber-lt,#fef3c7);border-radius:10px;padding:10px 12px;font-size:12.5px;"></div>
           <h4>Dados do pedido <span style="text-transform:none;letter-spacing:0;font-weight:600;">— confira e corrija</span></h4>
           <div class="vpe-campos" id="vpeMCampos"></div>
-          <div class="vpe-pct" id="vpeMPct"></div>
+          <div class="vpe-pct" id="vpeMPct"><span id="vpeMPctLinha"></span><div id="vpeMPctMan"></div></div>
           <div class="vpe-regras" id="vpeMRegras"></div>
           <div id="vpeMHist" style="display:none;"></div>
           </div>
@@ -975,9 +979,9 @@ var VPE = (function () {
     }).join("");
     ajustarBeneficiario();
     sisgepHistoricoVoucher(el("vpeMHist"), it.protocolo);
-    el("vpeMPct").innerHTML = d.percentual
-      ? "Percentual: <b>" + esc(d.percentual.valor) + "%</b> <small>(" + esc(d.percentual.origem) + ")</small>"
-      : "<small>Percentual calculado na criação, pela regra da convenção.</small>";
+    estado.pct = { conv: d.percentual ? d.percentual.valor : "", origem: d.percentual ? d.percentual.origem : "", base: "", recalc: false };
+    estado.pctManual = false; el("vpeMPctMan").innerHTML = "";
+    desenharPct();
 
     var temResposta = !concl && (it.estado === "FALTA_DOC" || it.estado === "NAO_ENCONTRADO" || it.estado === "PRECISA_VOCE" || it.estado === "AGUARDANDO");
     estado.temResposta = temResposta;
@@ -1007,10 +1011,51 @@ var VPE = (function () {
     rodar("voucherPedidosRegras", [id, camposDaTela()], function (r) {
       if (meu !== estado.regrasSeq || !estado.atual || estado.atual.item.id !== id) return;
       if (!r.ok) { box.innerHTML = ""; return; }
+      estado.pct = { conv: r.percentual || "", origem: "", base: r.base || "", recalc: true };
+      desenharPct();
       box.innerHTML = (r.linhas || []).map(function (l) {
         return "<div class='" + esc(l.tipo) + "'>" + (l.tipo === "ok" ? "✔ " : l.tipo === "aviso" ? "⚠ " : "✖ ") + esc(l.texto) + "</div>";
       }).join("");
     });
+  }
+  /* PERCENTUAL (14/12/2026, opção A + B): o do alto acompanha os campos (A); "✏️ Alterar" põe à mão, com motivo (B). */
+  function desenharPct() {
+    var d = estado.atual, p = estado.pct || {};
+    if (!d || !d.item) return;
+    var concl = d.item.estado === "CONCLUIDO" || d.item.estado === "EMITIDO";
+    var man = estado.pctManual ? String((el("vpeMPctValor") || {}).value || "").trim() : "";
+    var linha;
+    if (man) linha = "Percentual: <b>" + esc(man) + "%</b> <small>(alterado à mão" + (p.conv !== "" ? " — convenção: " + esc(p.conv) + "%" : "") + ")</small>";
+    else if (p.conv !== "" && p.conv !== undefined) linha = "Percentual: <b>" + esc(p.conv) + "%</b> <small>(" +
+      esc(p.recalc ? "recalculado: " + p.base : p.origem) + ")</small>";
+    else linha = "<small>" + (p.recalc ? "A convenção não prevê percentual para estes dados." : "Percentual calculado na criação, pela regra da convenção.") + "</small>";
+    if (!concl && !estado.pctManual) linha += "<button type='button' class='btn btn-outline' data-vpe='alterarPct'>✏️ Alterar</button>";
+    el("vpeMPctLinha").innerHTML = linha;
+    var av = el("vpeMPctAviso");
+    if (av) av.textContent = p.conv !== "" && p.conv !== undefined
+      ? "⚠ Fora da convenção (" + p.conv + "%). Fica registrado quem alterou e o motivo."
+      : "⚠ A convenção não prevê percentual para estes dados. Fica registrado quem alterou e o motivo.";
+  }
+  function alterarPct() {
+    estado.pctManual = true;
+    el("vpeMPctMan").innerHTML = "<div class='vpe-pct-man'>Percentual: <input id='vpeMPctValor' type='number' min='1' max='100' style='width:64px;' value='" +
+      esc(estado.pct && estado.pct.conv !== undefined ? estado.pct.conv : "") + "'> %<br>" +
+      "Motivo (obrigatório): <input id='vpeMPctMotivo' style='width:60%;' placeholder='por que fora da convenção'><br>" +
+      "<span class='av' id='vpeMPctAviso'></span>" +
+      "<button type='button' class='btn btn-outline' data-vpe='pctConvencao' style='height:26px;padding:0 10px;font-size:11.5px;margin-top:4px;'>Voltar ao da convenção</button></div>";
+    desenharPct();
+    el("vpeMPctValor").focus();
+  }
+  function pctConvencao() { estado.pctManual = false; el("vpeMPctMan").innerHTML = ""; desenharPct(); }
+  /* O que vai para a prévia: nada, se não foi alterado (ou ficou igual ao da convenção); senão valor + motivo. */
+  function pctParaEnviar() {
+    if (!estado.pctManual) return {};
+    var v = String(el("vpeMPctValor").value || "").trim().replace(",", "."), m = String(el("vpeMPctMotivo").value || "").trim();
+    if (!v || (estado.pct && String(estado.pct.conv) === v)) return {};
+    var n = Number(v);
+    if (isNaN(n) || n <= 0 || n > 100) { el("vpeMPctValor").focus(); return { erro: "O percentual precisa ser um número entre 1 e 100." }; }
+    if (m.length < 5) { el("vpeMPctMotivo").focus(); return { erro: "Escreva o motivo de alterar o percentual." }; }
+    return { percentualManual: n, motivoPercentual: m };
   }
   function regrasDepois() {
     if (estado.regrasTimer) clearTimeout(estado.regrasTimer);
@@ -1290,6 +1335,9 @@ var VPE = (function () {
       if (j === null) return;
       opc = { forcar: true, justificativa: j };
     }
+    var pm = pctParaEnviar();
+    if (pm.erro) { aviso(pm.erro, "warn"); return; }
+    if (pm.percentualManual) { opc.percentualManual = pm.percentualManual; opc.motivoPercentual = pm.motivoPercentual; }
     var id = estado.atual.item.id;
     travar(true);
     rodar("voucherPedidosPrevia", [id, camposDaTela(), opc], function (r) {
@@ -1384,7 +1432,7 @@ var VPE = (function () {
                 verAnexo: function (a) { verAnexo(Number(a)); }, salvar: salvar, validar: validar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
-                escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola,
+                escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,
                 limparFiltros: limparFiltros, limparFiltrosEmi: function () {
                   ["vpeEBusca", "vpeESemestre", "vpeEEscola", "vpeEConferido"].forEach(function (id) { el(id).value = ""; });
                   desenharEmitidos(); },
@@ -1418,6 +1466,7 @@ var VPE = (function () {
     if (!t) return;
     if (t.classList && t.classList.contains("vpe-falta-txt")) itensMudaram();
     if (t.getAttribute && t.getAttribute("data-k")) regrasDepois();
+    if (t.id === "vpeMPctValor") desenharPct();
     if (t.id === "vpeFBusca") desenharLista();
     if (t.id === "vpeEBusca") desenharEmitidos();
     if (t.id === "vpeMResposta") {
