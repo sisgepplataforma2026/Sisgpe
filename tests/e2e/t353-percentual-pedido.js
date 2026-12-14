@@ -98,8 +98,11 @@ const hist = prot => { const sh = ss.getSheetByName("Voucher_Historico"); if (!s
   b.ok(/Percentual 70%/.test(t.texto("#vpeMRegras")), "igual à linha de baixo");
   t.clicar("[data-vpe='alterarPct']");
   b.ok(el("vpeMPctValor") && el("vpeMPctValor").value === "70", "✏️ Alterar abre o campo com o da convenção");
-  b.ok(/Fora da convenção \(70%\)\. Fica registrado quem alterou e o motivo\./.test(t.texto("#vpeMPctMan")), "e o aviso, com as palavras do desenho");
+  b.ok(!/alterado à mão/.test(t.texto("#vpeMPctLinha")) && el("vpeMPctAviso").style.display === "none",
+    "com o mesmo valor da convenção (70), não diz 'alterado à mão' nem 'fora da convenção'", t.texto("#vpeMPctLinha"));
   t.digitar(el("vpeMPctValor"), "80");
+  b.ok(/Fora da convenção \(70%\)\. Fica registrado quem alterou e o motivo\./.test(t.texto("#vpeMPctMan")) && el("vpeMPctAviso").style.display !== "none",
+    "digitou 80: aparece o aviso, com as palavras do desenho");
   b.ok(/80%/.test(t.texto("#vpeMPctLinha")) && /alterado à mão/.test(t.texto("#vpeMPctLinha")), "o alto mostra 80% alterado à mão", t.texto("#vpeMPctLinha"));
   t.marcar("#vpeMConferi", true);
   const n0 = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;

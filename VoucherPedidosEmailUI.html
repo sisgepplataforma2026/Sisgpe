@@ -1024,6 +1024,7 @@ var VPE = (function () {
     if (!d || !d.item) return;
     var concl = d.item.estado === "CONCLUIDO" || d.item.estado === "EMITIDO";
     var man = estado.pctManual ? String((el("vpeMPctValor") || {}).value || "").trim() : "";
+    if (man && String(p.conv) === man) man = "";   // igual ao da convenção não é "alterado à mão"
     var linha;
     if (man) linha = "Percentual: <b>" + esc(man) + "%</b> <small>(alterado à mão" + (p.conv !== "" ? " — convenção: " + esc(p.conv) + "%" : "") + ")</small>";
     else if (p.conv !== "" && p.conv !== undefined) linha = "Percentual: <b>" + esc(p.conv) + "%</b> <small>(" +
@@ -1032,6 +1033,7 @@ var VPE = (function () {
     if (!concl && !estado.pctManual) linha += "<button type='button' class='btn btn-outline' data-vpe='alterarPct'>✏️ Alterar</button>";
     el("vpeMPctLinha").innerHTML = linha;
     var av = el("vpeMPctAviso");
+    if (av) av.style.display = man ? "" : "none";
     if (av) av.textContent = p.conv !== "" && p.conv !== undefined
       ? "⚠ Fora da convenção (" + p.conv + "%). Fica registrado quem alterou e o motivo."
       : "⚠ A convenção não prevê percentual para estes dados. Fica registrado quem alterou e o motivo.";
