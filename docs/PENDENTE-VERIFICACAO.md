@@ -7199,7 +7199,7 @@ Entrada juntando os e-mails da mesma pessoa (CPF; sem CPF, o endereço do remete
 
 ## ⚙️ Motor de pedidos sem IA (PR #23) — NO AR, DESLIGADO
 
-Só funciona com as propriedades `VOUCHER_PEDIDOS_MOTOR=REGRAS` (SISGEP) e `LEITOR_MOTOR=REGRAS` (leitor da Secretaria). Vazias = como antes. Nunca rodou com documento real (OCR do Drive). Decidir se liga na homologação para testar.
+Só funciona com as propriedades `VOUCHER_PEDIDOS_MOTOR=REGRAS` (SISGEP) e `LEITOR_MOTOR=REGRAS` (leitor da Secretaria). Vazias = como antes. LIGADO NA HOMOLOGAÇÃO em 14/12/2026 (usuário pôs VOUCHER_PEDIDOS_MOTOR=REGRAS no projeto de HML; "está lendo"). Produção continua com a IA. LEITOR_MOTOR NÃO foi ligado (o leitor é um só para HML e produção). Falta: conferir se os pedidos lidos vieram com nome, CPF, curso e documentos certos (OCR do Drive com documento real).
 
 ## 📧 Envio do certificado com TODOS os e-mails da solicitação (12/12/2026) — NO AR (produção 1fcbb32, 12/12/2026), NÃO TESTADO no ar
 
