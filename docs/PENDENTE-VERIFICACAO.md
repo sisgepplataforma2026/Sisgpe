@@ -7204,3 +7204,7 @@ Só funciona com as propriedades `VOUCHER_PEDIDOS_MOTOR=REGRAS` (SISGEP) e `LEIT
 ## 📧 Envio do certificado com TODOS os e-mails da solicitação (12/12/2026) — NO AR (produção 1fcbb32, 12/12/2026), NÃO TESTADO no ar
 
 Pedido do usuário: "se eu incluir outros emails ele não aparece quando o voucher emitido é para ser enviado". Agora cada e-mail vira um botãozinho (× tira, Enter acrescenta); todos do associado no Para, todos da instituição em cópia; inválido barra. Testado em jsdom/emulador (t352, t34). Falta no ar: Nova solicitação com 2 e-mails no associado e 2 na instituição → emitir → Enviar → conferir os 4 endereços na tela e no e-mail recebido (Para e Cc), e nos Itens enviados de quem enviou.
+
+## 🏫 Painel da Escola (360) — NO AR (produção a2dee77, 14/12/2026), NÃO TESTADO no ar
+
+Feito por outra sessão (3f94793, 1e1da20); publicado em produção a pedido do usuário. Só leitura: ofícios, cobrança e associados por escola; aba e botão 🔎 Painel no Cadastro de Escolas (3 linhas aditivas em CadastroEscolas.html). Testado só no emulador (t346, t276). Falta no ar: abrir Cadastro de Escolas → 🔎 Painel de uma escola com ofícios enviados e conferir se os números batem com o módulo de Ofícios; fonte ausente tem que aparecer como "não conferido", nunca 0.
