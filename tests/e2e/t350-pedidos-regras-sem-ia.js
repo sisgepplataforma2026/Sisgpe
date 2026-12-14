@@ -183,4 +183,24 @@ b.fluxo("REGRAS · caso real Marista Colatina (e-mail da escola, aluna do 7º an
   b.ok(!/ilegível/.test(r.resumo), "e o resumo não diz 'ilegível'", r.resumo);
   b.igual(r.titular.nome, "", "o associado (pai/mãe) não aparece no e-mail da escola: fica em branco para a Secretaria");
 }
+
+/* ── LEITOR: classificação por regra em pedidos típicos (14/12/2026) ── */
+b.fluxo("LEITOR · regras sem IA: o que é pedido de voucher e o que não é");
+{
+  const f = SIM.leitor.leitorClassificarRegras_;
+  const voucher = {
+    "e-mail da escola (Marista)": "Assunto: Solicitação de Certificado\nPreciso do certificado do sindicato para efetivar matrícula no colégio Marista de Colatina.",
+    "voucher direto": "Assunto: Voucher Bolsa de Estudos\nSolicito voucher para 2027/1, por gentileza.",
+    "desconto de 50% na faculdade": "Assunto: Desconto faculdade\nComo faço para conseguir o desconto de 50% na faculdade? Sou professora.",
+    "declaração para o desconto": "Assunto: declaração\nPreciso de uma declaração do sindicato para apresentar na escola do meu filho para conseguir o desconto"
+  };
+  Object.keys(voucher).forEach(k => b.igual(f(voucher[k]).tipo, "VOUCHER", k + " → VOUCHER (vai para os pedidos)"));
+  const outro = {
+    "desconto em folha": ["Assunto: desconto em folha\nA escola fez o desconto em folha da mensalidade sindical", "FINANCEIRO"],
+    "desconto sindical da escola": ["Assunto: x\nO desconto da contribuição sindical da escola veio errado", "FINANCEIRO"],
+    "ficha de sindicalização": ["Assunto: Ficha de sindicalização\nSegue ficha preenchida", "FILIACAO"],
+    "propaganda": ["Assunto: Oferta imperdível\nClique para descadastrar", "PROPAGANDA"]
+  };
+  Object.keys(outro).forEach(k => b.igual(f(outro[k][0]).tipo, outro[k][1], k + " → " + outro[k][1] + " (não vira pedido de voucher)"));
+}
 b.resumo();
