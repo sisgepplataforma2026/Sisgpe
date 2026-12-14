@@ -163,4 +163,24 @@ try { g.vpeExtrairPedido_("texto", [], ["2027/1"], []); } catch (e) { erro = Str
 b.igual(iaSisgep - antes, 1, "sem VOUCHER_PEDIDOS_MOTOR, vpeExtrairPedido_ chama a IA (vpeChamarIA_)");
 b.ok(/credit balance/i.test(erro), "e o erro de crédito da IA aparece como antes", erro);
 
+
+/* ── CASO REAL (14/12/2026, homologação): a escola escreve pedindo o certificado de uma aluna ── */
+b.fluxo("REGRAS · caso real Marista Colatina (e-mail da escola, aluna do 7º ano, matrícula 2027)");
+{
+  const TXT = "--- Mensagem de cpnap3.colatina@maristabrasil.org ---\nAssunto: Solicitação de Certificado\nBoa tarde!\n\n" +
+    "Preciso do certificado do sindicato para efetivar matrícula no colégio Marista de Colatina.\n7º Ano EFAF para matrícula 2027\n" +
+    "Fabrícia Ronchetti de Souza\n\nAtenciosamente,\n\nCoordenação Pedagógica - NAP3 - Fabrício Vicente";
+  OCR["declaracao-matricula.pdf"] = "COLEGIO MARISTA DE COLATINA\nDECLARACAO DE MATRICULA\nDeclaro para os devidos fins que a aluna esta pre matriculada no 7 ano do ensino fundamental para o ano letivo de 2027.";
+  const abertos = g.vpePeriodosAbertos_(new Date(2026, 11, 14));
+  const r = g.vpeRegrasExtrair_(TXT, ["Anexo 1: declaracao-matricula.pdf (application/pdf)"], abertos,
+    [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: "eA==" } }]);
+  b.igual(r.beneficiario.tipo, "FILHO", "7º ano → o beneficiário é dependente (quem trabalha não está no 7º ano)");
+  b.igual(r.beneficiario.nome, "FABRICIA RONCHETTI DE SOUZA", "o nome solto na linha vira o nome da aluna");
+  b.igual(r.modalidade, "ENSINO_FUNDAMENTAL", "EFAF = ensino fundamental");
+  b.ok(String(r.periodo).indexOf("2027") === 0, "'matrícula 2027' → período de 2027", r.periodo + " (abertos: " + abertos.join(",") + ")");
+  b.igual(r.instituicao_ensino, "Colégio Marista de Colatina", "'colégio Marista de Colatina' (com c minúsculo) é a instituição");
+  b.ok(r.anexos[0].legivel === true, "documento com texto de tipo que as regras não conhecem NÃO é 'ilegível'", JSON.stringify(r.anexos[0]));
+  b.ok(!/ilegível/.test(r.resumo), "e o resumo não diz 'ilegível'", r.resumo);
+  b.igual(r.titular.nome, "", "o associado (pai/mãe) não aparece no e-mail da escola: fica em branco para a Secretaria");
+}
 b.resumo();

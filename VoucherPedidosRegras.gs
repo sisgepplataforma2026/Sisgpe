@@ -81,9 +81,15 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
   }
 
   var curso = vprCurso_(t, tn);
+  /* Ensino básico (creche ao médio) é sempre de dependente: quem trabalha não está no 7º ano. */
+  if (!tipoBen && /CRECHE|EDUCACAO_INFANTIL|ENSINO_FUNDAMENTAL|ENSINO_MEDIO/.test(curso.modalidade)) tipoBen = "FILHO";
+  if (tipoBen && tipoBen !== "TITULAR" && !nomeBen) nomeBen = vprNomeSoltoNoCorpo_(t);
   var periodo = vpePeriodo_(t);
   if (!periodo) {
-    var ano = tn.match(/\b(?:ANO LETIVO|ANO|PARA|EM)\s*(?:DE\s*)?(20\d{2})\b/);
+    var ano = tn.match(/\b(?:ANO LETIVO|LETIVO|ANO|PARA|EM|MATRICULA|REMATRICULA)\s*(?:DE\s*)?(20\d{2})\b/) ||
+      /* um ano só, do atual em diante ("matrícula 2027") */
+      (function () { var anos = (tn.match(/\b20\d{2}\b/g) || []).filter(function (a) { return +a >= new Date().getFullYear(); });
+        anos = anos.filter(function (a, k) { return anos.indexOf(a) === k; }); return anos.length === 1 ? [anos[0], anos[0]] : null; })();
     if (ano) {
       var ab = (abertos || []).filter(function (p) { return p.indexOf(ano[1]) === 0; });
       periodo = ab[0] || "";
@@ -120,7 +126,9 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
 function vprLerDocumento_(ocr, nomeArquivo, indice) {
   var tn = vpeNorm_(ocr);
   var tipo = vprTipoPeloTexto_(tn) || "";
-  var legivel = !!tipo && tn.length >= 40;
+  /* 14/12/2026 (caso real, Marista Colatina): documento com texto mas de tipo que as regras não conhecem
+     (declaração de matrícula, ficha do colégio…) contava como ILEGÍVEL. Ilegível é só o que o OCR não leu. */
+  var legivel = tn.length >= 40;
   if (!tipo) tipo = vprTipoPeloNome_(nomeArquivo);
   var cpfs = vprCpfs_(ocr);
   var out = { indice: indice, tipo: tipo, nome_pessoa: "", cpf: cpfs[0] || "", rg: "", data_nascimento: "",
@@ -256,7 +264,7 @@ function vprCurso_(t, tn) {
   else if (/BERCARIO|\bCRECHE\b/.test(tn)) r.modalidade = "CRECHE";
   else if (/MATERNAL|EDUCACAO INFANTIL|\bINFANTIL\b|\bPRE ESCOLA\b|\bGRUPO [1-5]\b|\bG[1-5]\b|\bPRE [12]\b/.test(tn)) r.modalidade = "EDUCACAO_INFANTIL";
   else if (/\b[1-3] ?O? ANO (DO )?(ENSINO )?MEDIO\b|\bENSINO MEDIO\b|\b[1-3] ?O? (ANO|SERIE) (DO )?EM\b/.test(tn)) r.modalidade = "ENSINO_MEDIO";
-  else if (/\b[1-9] ?O? ANO\b|FUNDAMENTAL|\b[1-9] ?A? SERIE\b/.test(tn)) r.modalidade = "ENSINO_FUNDAMENTAL";
+  else if (/\b[1-9] ?O? ANO\b|FUNDAMENTAL|\bEFA[FI]\b|\b[1-9] ?A? SERIE\b/.test(tn)) r.modalidade = "ENSINO_FUNDAMENTAL";
 
   /* "voucher de Letras", "bolsa para Pedagogia": o nome do curso sozinho. */
   var conhecido = tn.match(/\b(PEDAGOGIA|LETRAS|DIREITO|ADMINISTRACAO|CIENCIAS CONTABEIS|PSICOLOGIA|ENFERMAGEM|MEDICINA|ODONTOLOGIA|FISIOTERAPIA|NUTRICAO|FARMACIA|BIOMEDICINA|EDUCACAO FISICA|ENGENHARIA [A-Z]+|ARQUITETURA E URBANISMO|ARQUITETURA|CIENCIA DA COMPUTACAO|SISTEMAS DE INFORMACAO|ANALISE E DESENVOLVIMENTO DE SISTEMAS|PUBLICIDADE E PROPAGANDA|JORNALISMO|HISTORIA|GEOGRAFIA|MATEMATICA|SERVICO SOCIAL|GESTAO [A-Z]+|RADIOLOGIA|FONOAUDIOLOGIA|MEDICINA VETERINARIA)\b/);
@@ -280,10 +288,24 @@ function vprCurso_(t, tn) {
 
 /** "Colégio São José", "Faculdade Multivix" — e as redes mais citadas. */
 function vprInstituicao_(t) {
-  var m = String(t || "").match(/\b(Col[ée]gio|Escola|Faculdade|Universidade|Centro Educacional|Centro de Educa[çc][ãa]o Infantil|Instituto|Rede)\s+((?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][\wÀ-ú'’\-]*|d[aeo]s?|e)(?:\s+(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][\wÀ-ú'’\-]*|d[aeo]s?|e)){0,5})/);
-  if (m) return (m[1] + " " + m[2].replace(/\s+(d[aeo]s?|e)$/i, "")).trim();
+  var m = String(t || "").match(/\b([Cc]ol[ée]gio|[Ee]scola|[Ff]aculdade|[Uu]niversidade|[Cc]entro [Ee]ducacional|[Cc]entro de [Ee]duca[çc][ãa]o [Ii]nfantil|[Ii]nstituto|Rede)\s+((?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][\wÀ-ú'’\-]*|d[aeo]s?|e)(?:\s+(?:[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][\wÀ-ú'’\-]*|d[aeo]s?|e)){0,5})/);
+  if (m) return (m[1].charAt(0).toUpperCase() + m[1].slice(1) + " " + m[2].replace(/\s+(d[aeo]s?|e)$/i, "")).trim();
   var r = vpeNorm_(t).match(/\b(MULTIVIX|UVV|FAESA|DOCTUM|SALESIANO|MARISTA|UNIVIX|EMESCAM|FDV|UNESC|PIO XII|CENTRO UNIVERSITARIO [A-Z]+)\b/);
   return r ? r[1] : "";
+}
+
+/** Nome completo sozinho numa linha do corpo ("Fabrícia Ronchetti de Souza"), antes da despedida.
+    Só o corpo de quem escreveu: cabeçalho "--- Mensagem de", "Assunto:" e a assinatura ficam de fora. */
+function vprNomeSoltoNoCorpo_(texto) {
+  var linhas = String(texto || "").split(/\r?\n/).map(function (l) { return l.trim(); });
+  for (var i = 0; i < linhas.length; i++) {
+    var l = linhas[i];
+    if (/^(atenciosamente|att\.?|obrigad|grat[ao]|cordialmente|abra[çc]os|sauda[çc][õo]es)/i.test(l)) break;
+    if (!l || /^---|^Assunto:/i.test(l)) continue;
+    if (/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:d[aeo]s?\s+|e\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+){1,5}$/.test(l) &&
+        !/^(Bom|Boa|Ol[áa]|Prezad|Caro|Cara|Senhor)/.test(l)) return vpeNorm_(l);
+  }
+  return "";
 }
 
 function vprTelefone_(t) {
