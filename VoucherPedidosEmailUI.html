@@ -456,14 +456,25 @@ function sisgepPreviaAnexo(caixa, r) {
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
     blobUrl = URL.createObjectURL(new Blob([bytes], { type: r.tipo || "application/octet-stream" }));
   } catch (x) {}
-  var links = "<div style='display:flex;gap:6px;flex-wrap:wrap;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>" +
-    (blobUrl ? "<a href='" + blobUrl + "' target='_blank' rel='noopener' class='btn btn-outline' style='padding:3px 10px;'>Abrir em nova aba</a>" : "") +
-    (r.driveUrl ? "<a href='" + e(r.driveUrl) + "' target='_blank' rel='noopener' class='btn btn-outline' style='padding:3px 10px;'>Abrir no Google Drive</a>" : "") +
-    "<span style='align-self:center;color:#64748b;'>" + e(r.nome) + "</span></div>";
-  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; return; }
+  /* 14/12/2026 (usuário: "todos os documentos tem que ter uma opção de nova guia"): a barra fica presa no
+     topo da prévia (não some ao rolar), "Abrir em nova guia" é o botão principal e clicar na página abre também. */
+  var temPagina = blobUrl && (/^image\//.test(r.tipo) || (/pdf/i.test(r.tipo) && bytes));
+  var links = "<div class='sisgep-prev-barra' style='position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>" +
+    (blobUrl ? "<a href='" + blobUrl + "' target='_blank' rel='noopener' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↗ Abrir em nova guia</a>" : "") +
+    (r.driveUrl ? "<a href='" + e(r.driveUrl) + "' target='_blank' rel='noopener' class='btn btn-outline' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>Abrir no Google Drive</a>" : "") +
+    (temPagina ? "<span class='sisgep-prev-dica' style='margin-left:auto;color:#1565C0;font-size:11px;font-weight:600;'>🔍 Clique na página para abrir em nova guia</span>" : "") +
+    "<span style='color:#64748b;" + (temPagina ? "" : "margin-left:auto;") + "'>" + e(r.nome) + "</span>" +
+    "</div>";
+  function abrirAoClicar(no) {
+    if (!no || !blobUrl) return;
+    no.style.cursor = "zoom-in"; no.title = "Clique para abrir em nova guia";
+    no.addEventListener("click", function () { window.open(blobUrl, "_blank", "noopener"); });
+  }
+  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); return; }
   if (!/pdf/i.test(r.tipo) || !bytes) { caixa.innerHTML = links + "<div style='padding:14px;font-size:12px;'>Formato sem prévia: " + e(r.tipo) + "</div>"; return; }
   caixa.innerHTML = links + "<div class='sisgep-pdf-paginas' style='padding:6px;'><div style='font-size:12px;color:#64748b;padding:10px;'>Desenhando o PDF…</div></div>";
   var alvo = caixa.querySelector(".sisgep-pdf-paginas");
+  abrirAoClicar(alvo);
   sisgepCarregarPdfJs_(function (pdfjs) {
     pdfjs.getDocument({ data: bytes }).promise.then(function (pdf) {
       alvo.innerHTML = "";
@@ -482,13 +493,13 @@ function sisgepPreviaAnexo(caixa, r) {
         });
       })(p);
       cadeia.then(function () {
-        if (pdf.numPages > n) alvo.insertAdjacentHTML("beforeend", "<div style='font-size:12px;color:#64748b;padding:6px;'>Mostrando " + n + " de " + pdf.numPages + " páginas — abra em nova aba para ver todas.</div>");
+        if (pdf.numPages > n) alvo.insertAdjacentHTML("beforeend", "<div style='font-size:12px;color:#64748b;padding:6px;'>Mostrando " + n + " de " + pdf.numPages + " páginas — abra em nova guia para ver todas.</div>");
       });
     }).catch(function () {
-      alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>Não deu para desenhar este PDF aqui. Use \"Abrir em nova aba\" ou \"Abrir no Google Drive\".</div>";
+      alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>Não deu para desenhar este PDF aqui. Use \"Abrir em nova guia\" ou \"Abrir no Google Drive\".</div>";
     });
   }, function () {
-    alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>A prévia de PDF não carregou. Use \"Abrir em nova aba\" ou \"Abrir no Google Drive\".</div>";
+    alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>A prévia de PDF não carregou. Use \"Abrir em nova guia\" ou \"Abrir no Google Drive\".</div>";
   });
 }
 </script>

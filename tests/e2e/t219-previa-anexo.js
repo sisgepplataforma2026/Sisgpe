@@ -32,12 +32,22 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
 
 (async function () {
   b.fluxo("PRÉVIA DE ANEXO");
-  b.passo("1. Imagem aparece direto, com 'Abrir em nova aba'");
+  b.passo("1. Imagem aparece direto, com 'Abrir em nova guia'");
   const c1 = caixa();
   win.sisgepPreviaAnexo(c1, { nome: "rg.jpg", tipo: "image/jpeg", dataUrl: "data:image/jpeg;base64,AAAA", driveUrl: "" });
   b.ok(c1.querySelector("img"), "a imagem está na tela");
-  b.ok(links(c1).some(l => /nova aba\|blob:/.test(l)), "com 'Abrir em nova aba'", links(c1).join(" ; "));
+  b.ok(links(c1).some(l => /Abrir em nova guia\|blob:/.test(l)), "com 'Abrir em nova guia'", links(c1).join(" ; "));
   b.ok(!links(c1).some(l => /Drive/.test(l)), "sem link do Drive quando não há");
+
+  b.passo("1b. Nova guia sempre à mão (14/12/2026: \"todos os documentos tem que ter uma opção de nova guia\")");
+  const barra1 = c1.querySelector(".sisgep-prev-barra");
+  b.ok(barra1 && barra1.style.position === "sticky" && barra1.style.top === "0px", "a barra fica presa no topo da prévia (não some ao rolar)");
+  const bNova = Array.from(c1.querySelectorAll("a")).find(a => /Abrir em nova guia/.test(a.textContent));
+  b.ok(bNova && /btn-navy/.test(bNova.className) && bNova.getAttribute("target") === "_blank", "'↗ Abrir em nova guia' é o botão principal, em nova guia");
+  b.ok(/Clique na página para abrir em nova guia/.test(c1.textContent), "com a dica de clicar na página");
+  const abertos = []; win.open = (u, alvo) => { abertos.push(u + "|" + alvo); return null; };
+  c1.querySelector("img").dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  b.igual(abertos.join(","), "blob:teste|_blank", "clicar na imagem abre o documento em nova guia");
 
   b.passo("2. PDF é desenhado na página (pdf.js)");
   let renderizadas = 0;
@@ -53,6 +63,10 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   b.igual(renderizadas, 5, "cada uma renderizada");
   b.ok(/Mostrando 5 de 7/.test(c2.textContent), "e avisa que tem mais páginas");
   b.ok(links(c2).some(l => /Google Drive\|https:\/\/drive\.google\.com\/file\/d\/ABC\/view/.test(l)), "com 'Abrir no Google Drive'");
+  abertos.length = 0;
+  c2.querySelector("canvas").dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  b.igual(abertos.join(","), "blob:teste|_blank", "clicar na página do PDF abre o PDF inteiro em nova guia");
+  b.ok(/nova guia para ver todas/.test(c2.textContent), "o aviso de páginas a mais manda para a nova guia");
 
   b.passo("3. PDF com defeito: aviso e os dois links, nada de ícone quebrado");
   win.pdfjsLib = { getDocument: () => ({ promise: Promise.reject(new Error("corrompido")) }) };
@@ -72,7 +86,7 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   win.sisgepPreviaAnexo(c4, { nome: "y.pdf", tipo: "application/pdf", dataUrl: "data:application/pdf;base64," + PDF64, driveUrl: "" });
   await t.assentar(80);
   b.ok(/A prévia de PDF não carregou/.test(c4.textContent), "avisa que a prévia não carregou");
-  b.ok(links(c4).some(l => /nova aba/.test(l)), "e deixa abrir em nova aba");
+  b.ok(links(c4).some(l => /nova guia/.test(l)), "e deixa abrir em nova guia");
 
   b.passo("4b. Pedido aberto chama o pdf.js várias vezes: baixa uma vez só");
   let scripts = 0;
@@ -89,6 +103,7 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   const c5 = caixa();
   win.sisgepPreviaAnexo(c5, { nome: "a.docx", tipo: "application/msword", dataUrl: "data:application/msword;base64,AAAA", driveUrl: "" });
   b.ok(/Formato sem prévia/.test(c5.textContent) && links(c5).length === 1, "aviso e link");
+  b.ok(!/Clique na página/.test(c5.textContent), "sem página desenhada, sem a dica de clicar na página");
 
   b.fluxo("MENSAGEM E ANEXO NO FORMATO NOVO (mockup aprovado em 30/10/2026)");
   b.passo("6. O remetente que veio em minúsculo, como no print do usuário");
