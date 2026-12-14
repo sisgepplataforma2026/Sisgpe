@@ -441,6 +441,15 @@ function vpeAvaliar_(ext, ctx) {
     cpf = campo("cpf", assoc.cpf, "cadastro do associado (achado pelo e-mail do remetente)");
   }
 
+  /* ── MEMÓRIA DESTA PESSOA (14/12/2026, VoucherMemoriaPessoa.gs): os vouchers dela e o que a equipe já corrigiu.
+     Só preenche o que o e-mail e os documentos não trouxeram, com a origem à vista; documento nunca vem dela. ── */
+  var mem = null, memV = null;
+  if (typeof ctx.memoriaPessoa === "function") {
+    try { mem = ctx.memoriaPessoa(cpf, ctx.remetenteEmail); } catch (eMem) { mem = null; }
+    if (mem) memV = vmpVoucherDoBeneficiario_(mem, tipoBen, ben.nome);
+  }
+  var memTel = tit.telefone || (assoc && assoc.telefone) ? null : vmpMemoria_(mem, "telefone");
+
   /* ── nome: o do cadastro manda; o do documento confere ── */
   campo("nome",
     (assoc && assoc.nome) || (docTit && docTit.nomePessoa) || tit.nome || (prova && prova.nomePessoa) || "",
@@ -453,13 +462,15 @@ function vpeAvaliar_(ext, ctx) {
   }
 
   campo("email", ctx.remetenteEmail || "", "remetente do e-mail");
-  campo("telefone", tit.telefone || (assoc && assoc.telefone) || "",
-    tit.telefone ? "escrito no e-mail" : "cadastro de associados");
+  campo("telefone", tit.telefone || (assoc && assoc.telefone) || (memTel && memTel.valor) || "",
+    tit.telefone ? "escrito no e-mail" : memTel ? memTel.origem : "cadastro de associados");
   campo("rg", (docTit && docTit.rg) || "", "lido no documento anexo");
 
   /* ── onde trabalha: aparece no certificado ("empregado da instituição X") ── */
-  campo("escola", (prova && prova.empregador) || (assoc && assoc.escola) || "",
-    prova && prova.empregador ? "lido na " + (provaTipo === "CONTRACHEQUE" ? "folha do contracheque" : provaRot) : "cadastro de associados");
+  var memEsc = (prova && prova.empregador) || (assoc && assoc.escola) ? null : vmpMemoria_(mem, "escola");
+  campo("escola", (prova && prova.empregador) || (assoc && assoc.escola) || (memEsc && memEsc.valor) || "",
+    prova && prova.empregador ? "lido na " + (provaTipo === "CONTRACHEQUE" ? "folha do contracheque" : provaRot)
+      : memEsc ? memEsc.origem : "cadastro de associados");
   if (!campos.escola.valor) add("INTERNO", "Escola onde trabalha não identificada — preencha antes de validar.");
 
   /* ── a escola no CADASTRO DO SISGEP (30/10/2026) ──
@@ -491,21 +502,44 @@ function vpeAvaliar_(ext, ctx) {
   }
 
   /* ── o curso ── */
-  var curso = campo("curso", ext.curso || "", "escrito no e-mail");
-  var modalidade = campo("modalidade",
-    VPE_MODALIDADES.indexOf(String(ext.modalidade || "").toUpperCase()) > -1 ? String(ext.modalidade).toUpperCase() : "",
-    "classificado pela IA pelo nome do curso");
+  /* Memória: o curso do último voucher DESTE beneficiário entra quando o e-mail não diz o curso, ou quando a
+     conversa cita dois e um deles é o da memória. E-mail diferente da memória → aviso; a pessoa decide. */
+  var cursoMem = memV && memV.curso ? memV.curso : "";
+  var duvidaMem = !ext.curso && cursoMem && (ext.cursosDuvida || []).some(function (c) { return vmpMesmoTexto_(c, cursoMem); });
+  var usarCursoMem = !ext.curso && cursoMem && ((ext.cursosDuvida || []).length < 2 || duvidaMem);
+  var curso = campo("curso", ext.curso || (usarCursoMem ? cursoMem : ""), ext.curso ? "escrito no e-mail" : vmpOrigem_(memV || {}));
+  var mesmoCursoMem = cursoMem && vmpMesmoTexto_(curso, cursoMem);
+  if (ext.curso && cursoMem && !mesmoCursoMem && ed.curso === undefined) {
+    add("AVISO", "Neste e-mail o curso é " + ext.curso + "; na memória, " + cursoMem + " (voucher " + memV.protocolo +
+      (memV.periodo ? ", " + memV.periodo : "") + "). Confira antes de emitir.");
+  }
+  if (duvidaMem && ed.curso === undefined) {
+    add("AVISO", "A conversa cita mais de um curso; ficou o da memória (" + cursoMem + ", voucher " + memV.protocolo + "). Confira.");
+  }
+  function doMem(k, vEmail) { return !vEmail && mesmoCursoMem && memV[k] ? memV[k] : ""; }
+  var modEmail = VPE_MODALIDADES.indexOf(String(ext.modalidade || "").toUpperCase()) > -1 ? String(ext.modalidade).toUpperCase() : "";
+  var modMem = VPE_MODALIDADES.indexOf(doMem("modalidade", modEmail)) > -1 ? memV.modalidade : "";
+  var modalidade = campo("modalidade", modEmail || modMem,
+    modMem ? vmpOrigem_(memV) : "classificado pela IA pelo nome do curso");
   modalidade = String(modalidade || "").toUpperCase();
   /* A regra escrita do sistema (nome do curso → área) vale mais que o palpite da IA; sem regra, fica a IA. */
   var areaRegra = "";
   try { areaRegra = (typeof voucherAreaDoCurso_ === "function" && curso) ? String(voucherAreaDoCurso_(curso).area || "") : ""; } catch (eA) {}
+  var areaIA = VPE_AREAS.indexOf(String(ext.area || "").toUpperCase()) > -1 ? String(ext.area).toUpperCase() : "";
+  var areaMem = !(areaRegra && VPE_AREAS.indexOf(areaRegra) > -1) && VPE_AREAS.indexOf(doMem("area", areaIA)) > -1 ? memV.area : "";
   var area = campo("area",
-    areaRegra && VPE_AREAS.indexOf(areaRegra) > -1 ? areaRegra :
-    (VPE_AREAS.indexOf(String(ext.area || "").toUpperCase()) > -1 ? String(ext.area).toUpperCase() : ""),
-    areaRegra ? "regra do sistema pelo nome do curso" : "classificado pela IA pelo nome do curso");
-  campo("instituicao", ext.instituicao || "", "escrito no e-mail");
+    areaRegra && VPE_AREAS.indexOf(areaRegra) > -1 ? areaRegra : (areaIA || areaMem),
+    areaRegra ? "regra do sistema pelo nome do curso" : areaMem ? vmpOrigem_(memV) : "classificado pela IA pelo nome do curso");
+  var instMem = doMem("instituicao", ext.instituicao);
+  campo("instituicao", ext.instituicao || instMem, instMem ? vmpOrigem_(memV) : "escrito no e-mail");
   /* 11/12/2026 (usuário): o e-mail da instituição digitado/lido no pedido tem que chegar à tela de envio do certificado. Vem do e-mail (IA) ou, na falta, do cadastro da instituição — com a origem à vista. */
   var emailInst = String(ext.emailInstituicao || "").trim(), emailInstOrigem = "escrito no e-mail";
+  /* Memória: o e-mail da MESMA instituição no último voucher da pessoa vem antes do cadastro. */
+  var instAtual = (campos.instituicao && campos.instituicao.valor) || "";
+  var vInst = !emailInst && instAtual && mem ? mem.vouchers.filter(function (v) {
+    return v.emailInstituicao && vmpMesmoTexto_(v.instituicao, instAtual);
+  })[0] : null;
+  if (vInst) { emailInst = vInst.emailInstituicao; emailInstOrigem = vmpOrigem_(vInst); }
   if (!emailInst && typeof buscarEmailRhEscolaVoucher_ === "function") {
     try {
       var nomeInst = (campos.instituicao && campos.instituicao.valor) || "";
@@ -514,8 +548,9 @@ function vpeAvaliar_(ext, ctx) {
     } catch (eEI) {}
   }
   campo("emailInstituicao", emailInst, emailInstOrigem);
-  campo("regime", String(ext.regime || "").toUpperCase() === "ANUAL" ? "ANUAL" : "SEMESTRAL",
-    ext.regime ? "escrito no e-mail" : "padrão: semestral");
+  var regMem = doMem("regime", ext.regime) === "ANUAL";
+  campo("regime", String(ext.regime || "").toUpperCase() === "ANUAL" || regMem ? "ANUAL" : "SEMESTRAL",
+    ext.regime ? "escrito no e-mail" : regMem ? vmpOrigem_(memV) : "padrão: semestral");
 
   /* 14/12/2026: dois cursos na conversa → a equipe escolhe (não é para pedir o curso à pessoa). */
   var cursosDuvida = (ext.cursosDuvida || []).map(function (c) { return c.charAt(0) + c.slice(1).toLowerCase(); });
@@ -523,7 +558,7 @@ function vpeAvaliar_(ext, ctx) {
     add("INTERNO", "Achei " + (cursosDuvida.length === 2 ? "dois" : cursosDuvida.length) + " cursos na conversa: " +
       cursosDuvida.slice(0, -1).join(", ") + " e " + cursosDuvida[cursosDuvida.length - 1] + " — escolha.");
   } else if (!curso) add("FALTA", "Nome do curso não informado.", "Nome do curso", "CURSO");
-  if (!ext.instituicao && !(ed && ed.instituicao)) {
+  if (!ext.instituicao && !(ed && ed.instituicao) && !instMem) {
     add("FALTA", "Instituição de ensino não informada.", "Nome da instituição de ensino", "INSTITUICAO");
   }
   if (curso && !modalidade) add("INTERNO", "Nível do curso não identificado — escolha antes de validar.");
@@ -585,10 +620,11 @@ function vpeAvaliar_(ext, ctx) {
         add("FALTA", "Documento do(a) " + rotulo + " não anexado.",
           "RG, certidão de nascimento ou CNH do(a) " + rotulo, "DOC_FILHO");
       }
-      var nasc = vpeData_(ed.dataNascimento || ben.dataNascimento ||
-        (docsBen[0] && docsBen[0].dataNascimento));
+      var nascDoc = docsBen[0] && docsBen[0].dataNascimento;
+      var nascMem = !ben.dataNascimento && !nascDoc && memV && memV.nascimento ? memV.nascimento : "";
+      var nasc = vpeData_(ed.dataNascimento || ben.dataNascimento || nascDoc || nascMem);
       campo("dataNascimento", nasc ? Utilities.formatDate(nasc, "America/Sao_Paulo", "dd/MM/yyyy") : "",
-        ben.dataNascimento ? "escrito no e-mail" : "lido no documento do(a) " + rotulo);
+        ben.dataNascimento ? "escrito no e-mail" : nascMem ? vmpOrigem_(memV) : "lido no documento do(a) " + rotulo);
       if (nasc) {
         idade = vpeIdade_(nasc, hoje);
         if (idade > 24) add("CONFLITO", "O(a) " + rotulo + " tem " + idade + " anos — o limite é 24.");
@@ -1245,7 +1281,7 @@ function vpeProcessarThread_(thread, entrantes, reg, buscarAssociado, sh, forcar
 
   var dados = vpeJson_(reg.DADOS_JSON, {});
   var aval = vpeAvaliar_(ext, {
-    hoje: agora, periodosAbertos: abertos, buscarAssociado: buscarAssociado, buscarEscola: vpeBuscaEscola_(),
+    hoje: agora, periodosAbertos: abertos, buscarAssociado: buscarAssociado, buscarEscola: vpeBuscaEscola_(), memoriaPessoa: vmpBuscaDaExecucao_(),
     associadoConfirmadoPor: reg.ASSOCIADO_CONFIRMADO_POR,
     remetenteEmail: reg.REMETENTE_EMAIL, remetenteNome: reg.REMETENTE_NOME,
     camposEditados: dados.editados || {}
@@ -1776,6 +1812,7 @@ function voucherPedidosDetalhe(id, tokenSessao) {
       percentual: d.percentual || null,
       associado: d.associado || null,
       escola: d.escola || null,
+      memoria: vpeMemoriaParaTela_(d, reg),
       resumoIA: d.extracao ? d.extracao.resumo : "",
       pendencias: vpeJson_(reg.PENDENCIAS_JSON, []),
       anexos: vpeJson_(reg.ANEXOS_JSON, []),
@@ -1791,6 +1828,14 @@ function voucherPedidosDetalhe(id, tokenSessao) {
   } catch (e) {
     return { ok: false, mensagem: e.message };
   }
+}
+
+/* O quadro "Memória desta pessoa" (VoucherMemoriaPessoa.gs). Falhar aqui não derruba a tela. */
+function vpeMemoriaParaTela_(d, reg) {
+  try {
+    var cpf = d.campos && d.campos.cpf ? d.campos.cpf.valor : "";
+    return vmpParaTela_(vmpBuscaDaExecucao_()(cpf, reg.REMETENTE_EMAIL));
+  } catch (e) { return null; }
 }
 
 function vpeDadosComplemento_(reg, d, sessao) {
@@ -1886,7 +1931,7 @@ function vpeReavaliar_(reg, editados, quem) {
   });
   d.editados.__por = quem || d.editados.__por || "";
   var aval = vpeAvaliar_(ext, {
-    hoje: new Date(), buscarAssociado: vpeCriarBuscaAssociado_(), buscarEscola: vpeCriarBuscaEscola_(),
+    hoje: new Date(), buscarAssociado: vpeCriarBuscaAssociado_(), buscarEscola: vpeCriarBuscaEscola_(), memoriaPessoa: vmpBuscaDaExecucao_(),
     associadoConfirmadoPor: reg.ASSOCIADO_CONFIRMADO_POR,
     remetenteEmail: reg.REMETENTE_EMAIL, remetenteNome: reg.REMETENTE_NOME,
     camposEditados: d.editados

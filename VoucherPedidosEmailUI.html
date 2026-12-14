@@ -126,6 +126,11 @@
 #vpeModal .vpe-campo small { display: block; font-size: 10.5px; color: var(--g500); margin-top: 2px; min-height: 13px; }
 #vpeModal .vpe-campo small.ia { color: #7c3aed; }
 #vpeModal .vpe-campo small.edit { color: var(--amber); }
+#vpeModal .vpe-campo small.mem { color: #7c3aed; font-weight: 600; }
+#vpeMMem { margin: 0 0 10px; border: 1.5px solid #a78bfa; background: #f5f3ff; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+#vpeMMem .t { color: #6d28d9; } #vpeMMem .vpe-chip { background: #ede9fe; color: #6d28d9; }
+#vpeMMem .l { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed #ddd6fe; margin-top: 5px; }
+#vpeMMem .l small { color: #64748b; text-align: right; }
 #vpeModal textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
 #vpeModal .vpe-pend { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
 #vpeModal .vpe-pend .vpe-chip { font-size: 12px; padding: 6px 10px; border-radius: 9px; display: block; }
@@ -305,6 +310,7 @@
         <div>
           <div class="vpe-sind" id="vpeMSind"></div>
           <div id="vpeMDados">
+          <div id="vpeMMem" style="display:none;"></div>
           <h4>Conferência</h4>
           <div class="vpe-pend" id="vpeMPend"></div>
           <div id="vpeMEscola" style="display:none;margin:8px 0;border:1px solid var(--amber,#d97706);background:var(--amber-lt,#fef3c7);border-radius:10px;padding:10px 12px;font-size:12.5px;"></div>
@@ -999,9 +1005,36 @@ var VPE = (function () {
     el("vpeMMensagens").innerHTML = sk;
     ["vpeMAnexos", "vpeMPrev", "vpeMPend", "vpeMCampos", "vpeMAcoes", "vpeMHist"].forEach(function (k) { el(k).innerHTML = ""; });
     if (el("vpeMEscola")) el("vpeMEscola").style.display = "none";
+    if (el("vpeMMem")) el("vpeMMem").style.display = "none";
     el("vpeModal").classList.add("aberto");
     sisgepCarregarPdfJs_();
     rodar("voucherPedidosDetalhe", [id], mostrar);
+  }
+
+  /* MEMÓRIA DESTA PESSOA (14/12/2026): os vouchers dela e o que a equipe já corrigiu (VoucherMemoriaPessoa.gs). */
+  function desenharMemoria(m) {
+    var box = el("vpeMMem");
+    if (!box) return;
+    box.style.display = m ? "" : "none";
+    if (!m) { box.innerHTML = ""; return; }
+    function rot(k) { var c = CAMPOS.filter(function (x) { return x[0] === k; })[0]; return c ? c[1] : k; }
+    function linha(esq, dir) { return "<div class='l'><span>" + esq + "</span><small>" + esc(dir || "") + "</small></div>"; }
+    var cpf = String(m.cpf || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    var h = "<b class='t'>🧠 Memória desta pessoa</b> <span class='vpe-chip'>" + esc(m.chave === "CPF" && cpf ? "CPF " + cpf : "pelo e-mail") + "</span>";
+    (m.vouchers || []).forEach(function (v) {
+      h += linha("<b>" + esc(v.protocolo) + "</b>" + [v.periodo, v.beneficiario, v.curso, v.instituicao, v.percentual ? v.percentual + "%" : ""]
+        .filter(Boolean).map(function (x) { return " · " + esc(x); }).join(""),
+        [v.emitido ? "emitido " + v.emitido : String(v.status || "").toLowerCase(), v.conferidoPor ? "conferido por " + v.conferidoPor : ""].filter(Boolean).join(" · "));
+    });
+    (m.correcoes || []).forEach(function (c) {
+      h += linha("<b>Pedido " + esc(c.data) + "</b> · " + esc(rot(c.campo).toLowerCase()) + " corrigido: " + esc(c.de || "—") + " → <b>" + esc(c.para) + "</b>",
+        c.quem ? "por " + String(c.quem).split("@")[0].replace(/^./, function (x) { return x.toUpperCase(); }) : "");
+    });
+    if (m.escola || m.telefone) {
+      h += linha((m.escola ? "Trabalha em: <b>" + esc(m.escola) + "</b>" : "") + (m.telefone ? (m.escola ? " · " : "") + "Tel. " + esc(m.telefone) : ""),
+        m.total ? m.total + (m.total > 1 ? " vouchers" : " voucher") + (m.desde ? " desde " + m.desde : "") : "");
+    }
+    box.innerHTML = h;
   }
 
   function mostrar(d) {
@@ -1034,12 +1067,13 @@ var VPE = (function () {
     }).join("") : "<div class='vpe-ok'>Tudo conferido: associado na relação, documentos e dados completos.</div>";
 
     desenharEscola(d, it.estado);
+    desenharMemoria(d.memoria);
     var concl = it.estado === "CONCLUIDO";
     el("vpeMCampos").innerHTML = CAMPOS.map(function (c) {
       var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
       var lista = Array.isArray(c[2]) ? c[2] : (c[2] ? (d.opcoes[c[2]] || []) : null);
       var origem = f.origem || "";
-      var cls = /editado/.test(origem) ? "edit" : /IA/.test(origem) ? "ia" : "";
+      var cls = /editado/.test(origem) ? "edit" : /^memória/.test(origem) ? "mem" : /IA/.test(origem) ? "ia" : "";
       var input;
       if (lista) {
         var vals = lista.slice(); if (f.valor && vals.indexOf(String(f.valor)) === -1) vals.unshift(String(f.valor));
