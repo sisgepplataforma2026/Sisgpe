@@ -131,6 +131,7 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
     titular: { nome: nomeTit, cpf: cpfEmail || (docsId[0] && docsId[0].cpf) || "", telefone: vprTelefone_(t) },
     beneficiario: { tipo: tipoBen, nome: nomeBen, data_nascimento: nascBen },
     curso: curso.curso,
+    cursos_na_conversa: curso.cursosNaConversa,
     modalidade: curso.modalidade,
     area: curso.area,
     instituicao_ensino: vprInstituicao_(t),
@@ -276,8 +277,49 @@ function vprNomeDepoisDe_(texto, reAntes) {
 }
 
 /** Curso, modalidade e área pelo que está escrito. Área só quando inequívoca. */
+/* CURSO (14/12/2026, caso Jhuly: "no corpo do e-mail está dizendo Marketing e na conferência fala Psicologia").
+   1. Reconhece os cursos do dia a dia (a mesma família de voucherAreaDoCurso_, que dá a área).
+   2. Procura primeiro no texto da mensagem MAIS RECENTE de quem pediu; depois nas anteriores; assinatura e
+      assunto por último.
+   3. Dois cursos diferentes na conversa: não escolhe — devolve vazio e a lista, e a tela pede para escolher. */
+var VPR_CURSOS_ = ["PEDAGOGIA", "LETRAS", "DIREITO", "ADMINISTRACAO", "CIENCIAS CONTABEIS", "CONTABILIDADE", "PSICOLOGIA",
+  "ENFERMAGEM", "MEDICINA", "MEDICINA VETERINARIA", "ODONTOLOGIA", "FISIOTERAPIA", "NUTRICAO", "FARMACIA", "BIOMEDICINA",
+  "EDUCACAO FISICA", "ENGENHARIA [A-Z]+", "ARQUITETURA E URBANISMO", "ARQUITETURA", "CIENCIA DA COMPUTACAO",
+  "SISTEMAS DE INFORMACAO", "ANALISE E DESENVOLVIMENTO DE SISTEMAS", "PUBLICIDADE E PROPAGANDA", "JORNALISMO", "HISTORIA",
+  "GEOGRAFIA", "MATEMATICA", "SERVICO SOCIAL", "GESTAO [A-Z]+", "RADIOLOGIA", "FONOAUDIOLOGIA", "MARKETING",
+  "RECURSOS HUMANOS", "TURISMO", "TEOLOGIA", "MUSICA", "ARTES VISUAIS", "DESIGN GRAFICO", "DESIGN DE INTERIORES",
+  "DESIGN DE MODA", "DESIGN", "SECRETARIADO EXECUTIVO", "SECRETARIADO", "CIENCIAS ECONOMICAS", "ECONOMIA",
+  "RELACOES INTERNACIONAIS", "LOGISTICA", "FILOSOFIA", "SOCIOLOGIA", "CIENCIAS SOCIAIS", "COMUNICACAO SOCIAL",
+  "ESTETICA E COSMETICA", "TERAPIA OCUPACIONAL", "CIENCIAS BIOLOGICAS", "BIOLOGIA", "QUIMICA", "FISICA", "ESTATISTICA",
+  "AGRONOMIA", "TECNOLOGIA DA INFORMACAO", "REDES DE COMPUTADORES"];
+/* O mais comprido primeiro: "MEDICINA VETERINARIA" antes de "MEDICINA", "EDUCACAO FISICA" antes de "FISICA". */
+var VPR_CURSOS_RE_ = new RegExp("\\b(" + VPR_CURSOS_.slice().sort(function (a, b) { return b.length - a.length; }).join("|") + ")\\b", "g");
+function vprCursosEm_(tn) {
+  var achou = [], m;
+  VPR_CURSOS_RE_.lastIndex = 0;
+  while ((m = VPR_CURSOS_RE_.exec(String(tn || "")))) if (achou.indexOf(m[1]) < 0) achou.push(m[1]);
+  return achou;
+}
+/* A conversa ("--- Mensagem de ... ---", da mais antiga para a mais nova) → partes, da MAIS NOVA para a mais antiga:
+   { assunto, corpo, assinatura }. A assinatura começa na despedida, na primeira imagem [cid:] ou na linha só com um nome. */
+function vprPartesConversa_(t) {
+  var blocos = String(t || "").split(/^--- Mensagem de [^\n]*---\s*$/m).filter(function (x) { return String(x).trim(); });
+  return blocos.reverse().map(function (b) {
+    var linhas = String(b).split(/\r?\n/), assunto = "", corpo = [], ass = [], naAssinatura = false, conteudo = 0;
+    linhas.forEach(function (l) {
+      var x = l.trim();
+      if (!naAssinatura && /^Assunto:/i.test(x)) { assunto = x.replace(/^Assunto:\s*/i, ""); return; }
+      if (!naAssinatura && x && (/^(atenciosamente|att\.?|obrigad|grat[ao]|cordialmente|abra[çc]os|sauda[çc][õo]es)/i.test(x) ||
+          /^\[cid:/i.test(x) || /^(--|__)/.test(x) ||
+          (conteudo > 0 && /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+(?:\s+(?:d[aeo]s?\s+|e\s+)?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+){1,5}$/.test(x) &&
+           !/^(Bom|Boa|Ol[áa]|Prezad|Caro|Cara|Senhor)/.test(x)))) naAssinatura = true;
+      if (naAssinatura) ass.push(l); else { corpo.push(l); if (x) conteudo++; }
+    });
+    return { assunto: assunto, corpo: corpo.join("\n"), assinatura: ass.join("\n") };
+  });
+}
 function vprCurso_(t, tn) {
-  var r = { curso: "", modalidade: "", area: "" };
+  var r = { curso: "", modalidade: "", area: "", cursosNaConversa: [] };
   var m;
   if (/\bPOS GRADUACAO\b|\bPOS\b|\bMBA\b|ESPECIALIZACAO|MESTRADO|DOUTORADO/.test(tn)) r.modalidade = "POS_GRADUACAO";
   else if (/GRADUACAO|FACULDADE|\bPERIODO\b|BACHAREL|LICENCIATURA|TECNOLOG/.test(tn)) r.modalidade = "GRADUACAO";
@@ -288,20 +330,36 @@ function vprCurso_(t, tn) {
   else if (/\b[1-3] ?O? ANO (DO )?(ENSINO )?MEDIO\b|\bENSINO MEDIO\b|\b[1-3] ?O? (ANO|SERIE) (DO )?EM\b/.test(tn)) r.modalidade = "ENSINO_MEDIO";
   else if (/\b[1-9] ?O? ANO\b|FUNDAMENTAL|\bEFA[FI]\b|\b[1-9] ?A? SERIE\b/.test(tn)) r.modalidade = "ENSINO_FUNDAMENTAL";
 
-  /* "voucher de Letras", "bolsa para Pedagogia": o nome do curso sozinho. */
-  var conhecido = tn.match(/\b(PEDAGOGIA|LETRAS|DIREITO|ADMINISTRACAO|CIENCIAS CONTABEIS|PSICOLOGIA|ENFERMAGEM|MEDICINA|ODONTOLOGIA|FISIOTERAPIA|NUTRICAO|FARMACIA|BIOMEDICINA|EDUCACAO FISICA|ENGENHARIA [A-Z]+|ARQUITETURA E URBANISMO|ARQUITETURA|CIENCIA DA COMPUTACAO|SISTEMAS DE INFORMACAO|ANALISE E DESENVOLVIMENTO DE SISTEMAS|PUBLICIDADE E PROPAGANDA|JORNALISMO|HISTORIA|GEOGRAFIA|MATEMATICA|SERVICO SOCIAL|GESTAO [A-Z]+|RADIOLOGIA|FONOAUDIOLOGIA|MEDICINA VETERINARIA)\b/);
-  if (conhecido && (!r.modalidade || r.modalidade === "GRADUACAO" || r.modalidade === "POS_GRADUACAO")) {
-    if (!r.modalidade) r.modalidade = "GRADUACAO";
-    r.curso = conhecido[1];
+  if (!r.modalidade || r.modalidade === "GRADUACAO" || r.modalidade === "POS_GRADUACAO") {
+    var partes = vprPartesConversa_(t);
+    if (!partes.length) partes = [{ assunto: "", corpo: String(t || ""), assinatura: "" }];
+    /* Na ordem de confiança: corpos (do mais novo), assuntos, assinaturas. */
+    var ordem = partes.map(function (p) { return p.corpo; })
+      .concat(partes.map(function (p) { return p.assunto; }), partes.map(function (p) { return p.assinatura; }));
+    var todos = [], escolhido = "";
+    ordem.forEach(function (txt) {
+      vprCursosEm_(vpeNorm_(txt)).forEach(function (c) {
+        if (todos.indexOf(c) < 0) todos.push(c);
+        if (!escolhido) escolhido = c;
+      });
+    });
+    if (todos.length > 1) r.cursosNaConversa = todos;          // dúvida: quem escolhe é a pessoa
+    else if (escolhido) r.curso = escolhido;
+    if (todos.length && !r.modalidade) r.modalidade = "GRADUACAO";
   }
-  if (r.modalidade === "GRADUACAO" || r.modalidade === "POS_GRADUACAO" || r.modalidade === "TECNICO") {
+  if ((r.modalidade === "GRADUACAO" || r.modalidade === "POS_GRADUACAO" || r.modalidade === "TECNICO") && !r.curso && !r.cursosNaConversa.length) {
     m = String(t).match(/(?:curso de|gradua[çc][ãa]o em|p[óo]s[- ]gradua[çc][ãa]o em|t[ée]cnico em|cursar|curso:)\s*([A-Za-zÀ-ú ]{3,50}?)(?=[.,;\n]|\s+(?:na|no|da|do|pela|pelo|para|em|noturno|matutino|vespertino)\b|$)/i);
-    if (m && !r.curso) r.curso = vpeNorm_(m[1]);
-    var c = r.curso || tn;
-    if (/ENGENHARIA|ARQUITETURA/.test(c)) r.area = "ENGENHARIA";
-    else if (/ENFERMAGEM|MEDICINA|ODONTOLOGIA|FISIOTERAPIA|NUTRICAO|FARMACIA|BIOMEDICINA|FONOAUDIOLOGIA|RADIOLOGIA/.test(c)) r.area = "SAUDE";
-    else if (/PEDAGOGIA|DIREITO|ADMINISTRACAO|LETRAS|HISTORIA|GEOGRAFIA|PUBLICIDADE|JORNALISMO|COMUNICACAO|CONTABEIS|SERVICO SOCIAL|GESTAO/.test(c)) r.area = "HUMANAS";
-  } else if (r.modalidade) {
+    if (m) r.curso = vpeNorm_(m[1]);
+  }
+  if (r.curso && (r.modalidade === "GRADUACAO" || r.modalidade === "POS_GRADUACAO" || r.modalidade === "TECNICO")) {
+    var c = r.curso;
+    try { if (typeof voucherAreaDoCurso_ === "function") r.area = String(voucherAreaDoCurso_(c).area || ""); } catch (eA) {}
+    if (!r.area) {
+      if (/ENGENHARIA|ARQUITETURA/.test(c)) r.area = "ENGENHARIA";
+      else if (/ENFERMAGEM|MEDICINA|ODONTOLOGIA|FISIOTERAPIA|NUTRICAO|FARMACIA|BIOMEDICINA|FONOAUDIOLOGIA|RADIOLOGIA/.test(c)) r.area = "SAUDE";
+      else if (/PEDAGOGIA|DIREITO|ADMINISTRACAO|LETRAS|HISTORIA|GEOGRAFIA|PUBLICIDADE|JORNALISMO|COMUNICACAO|CONTABEIS|SERVICO SOCIAL|GESTAO/.test(c)) r.area = "HUMANAS";
+    }
+  } else if (r.modalidade && !/GRADUACAO|TECNICO/.test(r.modalidade)) {
     m = tn.match(/\b(GRUPO [1-5]|G[1-5]|PRE [12]|MATERNAL ?I{0,3}|BERCARIO ?I{0,3}|[1-9] ?O? ANO( DO)?( ENSINO)?( FUNDAMENTAL| MEDIO)?( I{1,2})?|[1-9] ?A? SERIE)\b/);
     if (m) r.curso = m[1].replace(/\s+/g, " ").trim();
   }

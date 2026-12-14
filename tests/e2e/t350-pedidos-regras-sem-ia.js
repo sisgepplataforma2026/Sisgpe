@@ -184,6 +184,38 @@ b.fluxo("REGRAS · caso real Marista Colatina (e-mail da escola, aluna do 7º an
   b.igual(r.titular.nome, "", "o associado (pai/mãe) não aparece no e-mail da escola: fica em branco para a Secretaria");
 }
 
+b.fluxo("REGRAS · caso Jhuly (14/12/2026): 'no corpo do e-mail está dizendo Marketing e na conferência fala Psicologia'");
+{
+  const cur = (txt) => g.vprCurso_(txt, g.vpeNorm_(txt));
+  const ANTIGA = "--- Mensagem de jhuly@multivix.edu.br ---\nAssunto: Solicitação desconto funcionário\nBom dia, gostaria do desconto em Psicologia.\n";
+  const SIG = "Jhuly Simões Miranda\nMarketing\nCampus Vila Velha\nmultivix.edu.br";
+  const NOVA = "--- Mensagem de jhuly@multivix.edu.br ---\nAssunto: RES: Solicitação desconto funcionário\nBoa tarde!\nPreciso do meu voucher correto com urgência.\n\n[cid:image001.png@01DC]\n" + SIG;
+  let r = cur(ANTIGA + "\n" + NOVA);
+  b.igual(r.curso, "", "Psicologia numa mensagem e Marketing na assinatura: NÃO escolhe sozinho");
+  b.igual(r.cursosNaConversa, ["PSICOLOGIA", "MARKETING"], "e devolve os dois para a pessoa escolher (corpo antes da assinatura)");
+  r = cur("--- Mensagem de a@b.com ---\nAssunto: Voucher\nQuero o voucher de Marketing na Multivix, 2027/1.\nAtenciosamente,\nAna");
+  b.ok(r.curso === "MARKETING" && r.area === "HUMANAS" && r.modalidade === "GRADUACAO", "Marketing agora é curso reconhecido: graduação, Humanas", JSON.stringify(r));
+  r = cur("--- Mensagem de a@b.com ---\nAssunto: Bolsa\nBoa tarde, segue o pedido de bolsa.\nAtt,\nCarla Souza\nPsicologia\n" +
+    "--- Mensagem de a@b.com ---\nAssunto: RES: Bolsa\nCorrigindo: o curso é Psicologia mesmo.");
+  b.igual(r.curso, "PSICOLOGIA", "o mesmo curso no corpo e na assinatura não é dúvida");
+  b.igual(cur("Bolsa para Medicina Veterinária na UVV").curso, "MEDICINA VETERINARIA", "Medicina Veterinária não vira 'Medicina'");
+  r = cur("Bolsa de Educação Física na Faesa");
+  b.ok(r.curso === "EDUCACAO FISICA" && r.area === "HUMANAS", "Educação Física não vira 'Física'; área Humanas (decisão de 11/12)", JSON.stringify(r));
+  const p = g.vprPartesConversa_(ANTIGA + "\n" + NOVA);
+  b.ok(p.length === 2 && /urgência/.test(p[0].corpo) && /Marketing/.test(p[0].assinatura) && !/Marketing/.test(p[0].corpo),
+    "a conversa é lida da mensagem mais nova para a mais antiga, com a assinatura separada", JSON.stringify(p[0]));
+
+  /* O pedido inteiro: a dúvida vira aviso para a equipe, não pedido de curso à pessoa. */
+  g.PropertiesService.getScriptProperties().setProperty("VOUCHER_PEDIDOS_MOTOR", "REGRAS");   // o fluxo 6 desligou
+  const thJ = novaThread("Solicitação desconto funcionário", "Jhuly Miranda <jhuly@multivix.edu.br>",
+    "Bom dia, gostaria do voucher de desconto em Psicologia.\n\nObrigada\n" + SIG, []);
+  ler();
+  const rJ = pedidoDa(thJ);
+  b.ok(rJ && /Achei dois cursos na conversa: Psicologia e Marketing — escolha\./.test(pend(rJ)), "aviso: 'Achei dois cursos na conversa: Psicologia e Marketing — escolha.'", rJ && pend(rJ));
+  b.ok(rJ && !/Nome do curso não informado/.test(pend(rJ)), "e NÃO pede o curso à pessoa", rJ && pend(rJ));
+  b.igual(rJ && campo(rJ, "curso"), "", "o campo Curso fica vazio para a equipe escolher");
+}
+
 /* ── LEITOR: classificação por regra em pedidos típicos (14/12/2026) ── */
 b.fluxo("LEITOR · regras sem IA: o que é pedido de voucher e o que não é");
 {

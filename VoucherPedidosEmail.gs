@@ -517,7 +517,12 @@ function vpeAvaliar_(ext, ctx) {
   campo("regime", String(ext.regime || "").toUpperCase() === "ANUAL" ? "ANUAL" : "SEMESTRAL",
     ext.regime ? "escrito no e-mail" : "padrão: semestral");
 
-  if (!curso) add("FALTA", "Nome do curso não informado.", "Nome do curso", "CURSO");
+  /* 14/12/2026: dois cursos na conversa → a equipe escolhe (não é para pedir o curso à pessoa). */
+  var cursosDuvida = (ext.cursosDuvida || []).map(function (c) { return c.charAt(0) + c.slice(1).toLowerCase(); });
+  if (!curso && cursosDuvida.length > 1) {
+    add("INTERNO", "Achei " + (cursosDuvida.length === 2 ? "dois" : cursosDuvida.length) + " cursos na conversa: " +
+      cursosDuvida.slice(0, -1).join(", ") + " e " + cursosDuvida[cursosDuvida.length - 1] + " — escolha.");
+  } else if (!curso) add("FALTA", "Nome do curso não informado.", "Nome do curso", "CURSO");
   if (!ext.instituicao && !(ed && ed.instituicao)) {
     add("FALTA", "Instituição de ensino não informada.", "Nome da instituição de ensino", "INSTITUICAO");
   }
@@ -870,6 +875,7 @@ function vpeNormalizarExtracao_(j) {
       dataNascimento: String(b.data_nascimento || "")
     },
     curso: String(j.curso || ""),
+    cursosDuvida: Array.isArray(j.cursos_na_conversa) ? j.cursos_na_conversa.map(String) : [],
     modalidade: String(j.modalidade || ""),
     area: String(j.area || ""),
     instituicao: String(j.instituicao_ensino || ""),

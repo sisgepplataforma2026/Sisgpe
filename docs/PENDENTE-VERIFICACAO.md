@@ -7216,3 +7216,7 @@ Pedido do usuário: "todos os documentos tem que ter uma opção de nova guia". 
 ## 💯 Percentual do pedido: recalcula sozinho e altera à mão (14/12/2026, opção A + B) — NO AR (HML e produção 93efd4b, 14/12/2026), NÃO TESTADO no ar
 
 Caso do usuário: lido como Psicologia (50%), corrigido para Marketing/Humanas, o alto continuava 50%. Agora acompanha os campos; "✏️ Alterar" põe o valor à mão com motivo obrigatório; a prévia grava na solicitação e anota no histórico do voucher (PERCENTUAL_MANUAL: valor, convenção, motivo, quem). Testado no emulador e jsdom (t353). Falta no ar: um pedido com área corrigida → ver o alto mudar; um com ✏️ Alterar → prévia e certificado com o valor à mão; conferir o 🕑 Histórico.
+
+## 🎓 Curso do pedido (motor sem IA): mensagem mais nova primeiro e dúvida não decidida sozinha (14/12/2026) — NÃO TESTADO no ar
+
+Caso Jhuly: "no corpo do e-mail está dizendo Marketing e na conferência fala Psicologia". Marketing (e outros cursos comuns) passam a ser reconhecidos; o curso é procurado na mensagem mais nova de quem pediu, assinatura e assunto por último; dois cursos diferentes na conversa → campo vazio e aviso "Achei dois cursos na conversa: … — escolha." Só o motor sem IA (VOUCHER_PEDIDOS_MOTOR=REGRAS). Pedidos já lidos não mudam. Testado no emulador (t350). Falta no ar: um pedido novo e conferir o curso lido.
