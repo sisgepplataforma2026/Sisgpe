@@ -31,6 +31,28 @@ function vpeExtrairPedido_(texto, lista, abertos, blocos) {
   return vpeChamarIA_(vpePromptExtracao_(texto, lista, abertos), blocos);
 }
 
+/* LIGAR/DESLIGAR PELO EDITOR (14/12/2026): projeto com mais de 50 propriedades deixa a tela de
+   Propriedades do script só de leitura. Escolha a função na lista do editor e clique em Executar.
+   TRAVA: só vale rodando no EDITOR pelo dono do projeto — no app publicado o visitante é anônimo
+   (getActiveUser vazio) e nada muda. */
+function vpeMotorSoNoEditor_() {
+  var ativo = "", dono = "";
+  try { ativo = String(Session.getActiveUser().getEmail() || "").toLowerCase(); } catch (e) {}
+  try { dono = String(Session.getEffectiveUser().getEmail() || "").toLowerCase(); } catch (e) {}
+  if (!ativo || ativo !== dono) throw new Error("Rode pelo editor do Apps Script, logado como o dono do projeto.");
+}
+function voucherLigarMotorSemIA() {
+  vpeMotorSoNoEditor_();
+  PropertiesService.getScriptProperties().setProperty("VOUCHER_PEDIDOS_MOTOR", "REGRAS");
+  Logger.log("VOUCHER_PEDIDOS_MOTOR = " + PropertiesService.getScriptProperties().getProperty("VOUCHER_PEDIDOS_MOTOR") +
+    " — os pedidos de voucher por e-mail passam a ser lidos SEM IA (regras + OCR do Drive).");
+}
+function voucherDesligarMotorSemIA() {
+  vpeMotorSoNoEditor_();
+  PropertiesService.getScriptProperties().deleteProperty("VOUCHER_PEDIDOS_MOTOR");
+  Logger.log("VOUCHER_PEDIDOS_MOTOR apagada — os pedidos voltam a ser lidos pela IA.");
+}
+
 var VPR_MESES_ = ["JANEIRO", "FEVEREIRO", "MARCO", "ABRIL", "MAIO", "JUNHO", "JULHO",
   "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"];
 
