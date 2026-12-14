@@ -451,6 +451,75 @@ function sisgepCarregarPdfJs_(ok, erro) {
   sc.onerror = function () { fim(null); };
   document.head.appendChild(sc);
 }
+/* NOVA GUIA SEM "blob:" (14/12/2026). O usuário: "Ele abre no Google Drive, mas em nova guia não". Abre uma guia
+   vazia (no clique, para o navegador não bloquear) e desenha o documento dentro: imagem como imagem; PDF página a
+   página pelo pdf.js (até 60). Se o navegador não deixar escrever na guia, abre em tela cheia no próprio SISGEP. */
+var SISGEP_NOVA_GUIA_MAX_PAG = 60;
+function sisgepAbrirNovaGuia_(r, bytes) {
+  var w = null, d = null, nome = sisgepEsc_(r.nome || "Documento");
+  try { w = window.open("", "_blank"); } catch (x) {}
+  try {
+    d = w.document;
+    d.title = String(r.nome || "Documento");
+    d.body.style.cssText = "margin:0;background:#525659;font-family:Arial,sans-serif;";
+    d.body.innerHTML = "<div style='position:sticky;top:0;background:#323639;color:#fff;padding:10px 16px;font-size:14px;'><b>" + nome +
+      "</b> <span id='sisgepSt' style='opacity:.75;margin-left:10px;'>Carregando…</span></div>" +
+      "<div id='sisgepPg' style='display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;'></div>";
+  } catch (x) { d = null; }
+  if (!d || !d.getElementById("sisgepPg")) { try { if (w) w.close(); } catch (x) {} return sisgepVisorTelaCheia_(r, bytes); }
+  sisgepDesenharDocumento_(d, d.getElementById("sisgepPg"), d.getElementById("sisgepSt"), r, bytes, 980);
+}
+function sisgepVisorTelaCheia_(r, bytes) {
+  var velho = document.getElementById("sisgepVisorTC");
+  if (velho) velho.parentNode.removeChild(velho);
+  var ov = document.createElement("div");
+  ov.id = "sisgepVisorTC";
+  ov.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(15,23,42,.94);overflow:auto;";
+  ov.innerHTML = "<div style='position:sticky;top:0;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 16px;font-size:14px;'>" +
+    "<b style='flex:1;'>" + sisgepEsc_(r.nome || "Documento") + " <span class='sisgep-st' style='opacity:.75;font-weight:400;margin-left:8px;'>Carregando…</span></b>" +
+    "<button type='button' class='btn btn-outline' data-sisgep-fechar-visor='1' style='height:32px;'>✕ Fechar</button></div>" +
+    "<div class='sisgep-pg' style='display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;'></div>";
+  document.body.appendChild(ov);
+  ov.querySelector("[data-sisgep-fechar-visor]").addEventListener("click", function () { if (ov.parentNode) ov.parentNode.removeChild(ov); });
+  sisgepDesenharDocumento_(document, ov.querySelector(".sisgep-pg"), ov.querySelector(".sisgep-st"), r, bytes,
+    Math.max(320, Math.min(1100, (window.innerWidth || 1100) - 40)));
+}
+function sisgepDesenharDocumento_(doc, alvo, st, r, bytes, largura) {
+  function msg(t) { if (st) st.textContent = t; }
+  if (/^image\//.test(r.tipo)) {
+    var im = doc.createElement("img");
+    im.src = r.dataUrl; im.alt = String(r.nome || "");
+    im.style.cssText = "width:100%;max-width:" + largura + "px;background:#fff;";
+    alvo.appendChild(im); msg(""); return;
+  }
+  if (!/pdf/i.test(r.tipo) || !bytes) { msg("Formato sem prévia: " + (r.tipo || "")); return; }
+  sisgepCarregarPdfJs_(function (pdfjs) {
+    pdfjs.getDocument({ data: bytes.slice(0) }).promise.then(function (pdf) {
+      var n = Math.min(pdf.numPages, SISGEP_NOVA_GUIA_MAX_PAG), cadeia = Promise.resolve();
+      for (var p = 1; p <= n; p++) (function (num) {
+        cadeia = cadeia.then(function () {
+          msg("Desenhando a página " + num + " de " + pdf.numPages + "…");
+          return pdf.getPage(num).then(function (pg) {
+            var vp0 = pg.getViewport({ scale: 1 });
+            var vp = pg.getViewport({ scale: Math.max(1.5, (largura * 1.5) / (vp0.width || 600)) });
+            var cv = document.createElement("canvas");
+            cv.width = vp.width; cv.height = vp.height;
+            return pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise.then(function () {
+              var im = doc.createElement("img");
+              im.src = cv.toDataURL("image/jpeg", 0.92); im.alt = "Página " + num;
+              im.style.cssText = "width:100%;max-width:" + largura + "px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);";
+              alvo.appendChild(im);
+            });
+          });
+        });
+      })(p);
+      cadeia.then(function () {
+        msg(pdf.numPages > n ? "Mostrando " + n + " de " + pdf.numPages + " páginas — para ver todas, use Abrir no Google Drive."
+          : pdf.numPages + (pdf.numPages > 1 ? " páginas" : " página"));
+      });
+    }).catch(function () { msg("Não deu para desenhar este PDF. Use Abrir no Google Drive."); });
+  }, function () { msg("O leitor de PDF não carregou. Use Abrir no Google Drive."); });
+}
 function sisgepPreviaAnexo(caixa, r) {
   function e(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   var bytes = null, blobUrl = "";
@@ -464,23 +533,28 @@ function sisgepPreviaAnexo(caixa, r) {
      topo da prévia (não some ao rolar), "Abrir em nova guia" é o botão principal e clicar na página abre também. */
   var temPagina = blobUrl && (/^image\//.test(r.tipo) || (/pdf/i.test(r.tipo) && bytes));
   var links = "<div class='sisgep-prev-barra' style='position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>" +
-    (blobUrl ? "<a href='" + blobUrl + "' target='_blank' rel='noopener' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↗ Abrir em nova guia</a>" : "") +
+    (temPagina ? "<a href='#' data-sisgep-nova-guia='1' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↗ Abrir em nova guia</a>" : "") +
+    (!temPagina && blobUrl ? "<a href='" + blobUrl + "' download='" + e(r.nome) + "' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>⬇ Baixar arquivo</a>" : "") +
     (r.driveUrl ? "<a href='" + e(r.driveUrl) + "' target='_blank' rel='noopener' class='btn btn-outline' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>Abrir no Google Drive</a>" : "") +
     (temPagina ? "<span class='sisgep-prev-dica' style='margin-left:auto;color:#1565C0;font-size:11px;font-weight:600;'>🔍 Clique na página para abrir em nova guia</span>" : "") +
     "<span style='color:#64748b;" + (temPagina ? "" : "margin-left:auto;") + "'>" + e(r.nome) + "</span>" +
     "</div>";
+  /* NO AR (14/12/2026) a guia nova com o endereço "blob:" não abria (o Google Drive abria): o navegador recusa.
+     Agora a guia é aberta vazia e o documento é desenhado DENTRO dela (sisgepAbrirNovaGuia_). */
+  var copia = bytes ? bytes.slice(0) : null;   // o pdf.js pode consumir o original
   function abrirAoClicar(no) {
-    if (!no || !blobUrl) return;
+    if (!no || !temPagina) return;
     no.style.cursor = "zoom-in"; no.title = "Clique para abrir em nova guia";
-    no.addEventListener("click", function () { window.open(blobUrl, "_blank", "noopener"); });
+    no.addEventListener("click", function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); sisgepAbrirNovaGuia_(r, copia); });
   }
-  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); return; }
+  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]")); return; }
   if (!/pdf/i.test(r.tipo) || !bytes) { caixa.innerHTML = links + "<div style='padding:14px;font-size:12px;'>Formato sem prévia: " + e(r.tipo) + "</div>"; return; }
   caixa.innerHTML = links + "<div class='sisgep-pdf-paginas' style='padding:6px;'><div style='font-size:12px;color:#64748b;padding:10px;'>Desenhando o PDF…</div></div>";
   var alvo = caixa.querySelector(".sisgep-pdf-paginas");
   abrirAoClicar(alvo);
+  abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]"));
   sisgepCarregarPdfJs_(function (pdfjs) {
-    pdfjs.getDocument({ data: bytes }).promise.then(function (pdf) {
+    pdfjs.getDocument({ data: bytes.slice(0) }).promise.then(function (pdf) {
       alvo.innerHTML = "";
       var n = Math.min(pdf.numPages, 5);
       var cadeia = Promise.resolve();

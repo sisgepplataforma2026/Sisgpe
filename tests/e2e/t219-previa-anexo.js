@@ -36,22 +36,41 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   const c1 = caixa();
   win.sisgepPreviaAnexo(c1, { nome: "rg.jpg", tipo: "image/jpeg", dataUrl: "data:image/jpeg;base64,AAAA", driveUrl: "" });
   b.ok(c1.querySelector("img"), "a imagem está na tela");
-  b.ok(links(c1).some(l => /Abrir em nova guia\|blob:/.test(l)), "com 'Abrir em nova guia'", links(c1).join(" ; "));
+  b.ok(links(c1).some(l => /Abrir em nova guia\|#/.test(l)), "com 'Abrir em nova guia'", links(c1).join(" ; "));
   b.ok(!links(c1).some(l => /Drive/.test(l)), "sem link do Drive quando não há");
 
   b.passo("1b. Nova guia sempre à mão (14/12/2026: \"todos os documentos tem que ter uma opção de nova guia\")");
   const barra1 = c1.querySelector(".sisgep-prev-barra");
   b.ok(barra1 && barra1.style.position === "sticky" && barra1.style.top === "0px", "a barra fica presa no topo da prévia (não some ao rolar)");
   const bNova = Array.from(c1.querySelectorAll("a")).find(a => /Abrir em nova guia/.test(a.textContent));
-  b.ok(bNova && /btn-navy/.test(bNova.className) && bNova.getAttribute("target") === "_blank", "'↗ Abrir em nova guia' é o botão principal, em nova guia");
+  b.ok(bNova && /btn-navy/.test(bNova.className), "'↗ Abrir em nova guia' é o botão principal");
+  b.ok(!/blob:/.test(c1.innerHTML), "sem endereço 'blob:' (no ar o navegador recusava abrir em guia nova; o Drive abria)");
   b.ok(/Clique na página para abrir em nova guia/.test(c1.textContent), "com a dica de clicar na página");
-  const abertos = []; win.open = (u, alvo) => { abertos.push(u + "|" + alvo); return null; };
+  const abertos = []; let guia = null;
+  const novaGuia = () => ({ document: win.document.implementation.createHTMLDocument(""), close() { this.fechada = true; } });
+  win.open = (u, alvo) => { abertos.push(u + "|" + alvo); guia = novaGuia(); return guia; };
+  c1.querySelector("img").dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true }));
+  b.igual(abertos.join(","), "|_blank", "clicar na imagem abre uma guia nova (vazia, no clique — o navegador não bloqueia)");
+  const imgGuia = guia.document.querySelector("#sisgepPg img");
+  b.ok(imgGuia && /^data:image\/jpeg/.test(imgGuia.getAttribute("src")), "e o documento é desenhado DENTRO da guia", guia.document.body.innerHTML.slice(0, 120));
+  b.igual(guia.document.title, "rg.jpg", "com o nome do arquivo no título da guia");
+  abertos.length = 0;
+  const ev = new win.MouseEvent("click", { bubbles: true, cancelable: true });
+  bNova.dispatchEvent(ev);
+  b.ok(abertos.length === 1 && ev.defaultPrevented, "o botão '↗ Abrir em nova guia' faz o mesmo (e não segue o link)");
+  b.passo("1c. Se o navegador não deixar abrir a guia: tela cheia dentro do SISGEP");
+  win.open = () => null;
   c1.querySelector("img").dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
-  b.igual(abertos.join(","), "blob:teste|_blank", "clicar na imagem abre o documento em nova guia");
+  const visor = doc.getElementById("sisgepVisorTC");
+  b.ok(visor && visor.querySelector(".sisgep-pg img") && /rg\.jpg/.test(visor.textContent), "abre o documento em tela cheia, com o nome");
+  t.clicar(visor.querySelector("[data-sisgep-fechar-visor]"));
+  b.ok(!doc.getElementById("sisgepVisorTC"), "e '✕ Fechar' volta para o pedido");
+  win.open = (u, alvo) => { abertos.push(u + "|" + alvo); guia = novaGuia(); return guia; };
 
   b.passo("2. PDF é desenhado na página (pdf.js)");
   let renderizadas = 0;
   win.HTMLCanvasElement.prototype.getContext = () => ({});
+  win.HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,AA";
   win.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: 7,
     getPage: () => Promise.resolve({ getViewport: () => ({ width: 100, height: 140 }),
       render: () => { renderizadas++; return { promise: Promise.resolve() }; } }) }) }) };
@@ -65,7 +84,10 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   b.ok(links(c2).some(l => /Google Drive\|https:\/\/drive\.google\.com\/file\/d\/ABC\/view/.test(l)), "com 'Abrir no Google Drive'");
   abertos.length = 0;
   c2.querySelector("canvas").dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
-  b.igual(abertos.join(","), "blob:teste|_blank", "clicar na página do PDF abre o PDF inteiro em nova guia");
+  await t.assentar(80);
+  b.igual(abertos.join(","), "|_blank", "clicar na página do PDF abre uma guia nova");
+  b.igual(guia.document.querySelectorAll("#sisgepPg img").length, 7, "com TODAS as páginas (7), não só as 5 da prévia");
+  b.ok(/7 páginas/.test(guia.document.getElementById("sisgepSt").textContent), "e diz quantas páginas são");
   b.ok(/nova guia para ver todas/.test(c2.textContent), "o aviso de páginas a mais manda para a nova guia");
 
   b.passo("3. PDF com defeito: aviso e os dois links, nada de ícone quebrado");
@@ -103,6 +125,7 @@ const links = c => Array.from(c.querySelectorAll("a")).map(a => a.textContent + 
   const c5 = caixa();
   win.sisgepPreviaAnexo(c5, { nome: "a.docx", tipo: "application/msword", dataUrl: "data:application/msword;base64,AAAA", driveUrl: "" });
   b.ok(/Formato sem prévia/.test(c5.textContent) && links(c5).length === 1, "aviso e link");
+  b.ok(c5.querySelector("a[download]") && /Baixar arquivo/.test(c5.textContent), "o link é '⬇ Baixar arquivo' (baixa, não tenta abrir guia)");
   b.ok(!/Clique na página/.test(c5.textContent), "sem página desenhada, sem a dica de clicar na página");
 
   b.fluxo("MENSAGEM E ANEXO NO FORMATO NOVO (mockup aprovado em 30/10/2026)");
