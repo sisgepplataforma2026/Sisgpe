@@ -213,5 +213,19 @@ b.fluxo("LEITOR · ligar/desligar pelo editor (projeto com mais de 50 propriedad
   SIM.leitor.leitorLigarMotorSemIA();
   b.igual(pr.getProperty("LEITOR_MOTOR"), "REGRAS", "Ligar grava LEITOR_MOTOR = REGRAS");
   if (antes) pr.setProperty("LEITOR_MOTOR", antes);
+b.fluxo("SISGEP · ligar/desligar o motor pelo editor (projeto com mais de 50 propriedades)");
+{
+  const pr = g.PropertiesService.getScriptProperties();
+  const antes = pr.getProperty("VOUCHER_PEDIDOS_MOTOR");
+  g.__usuarioAtivoEmail = "";
+  let erro = ""; try { g.voucherDesligarMotorSemIA(); } catch (e) { erro = e.message; }
+  b.ok(/editor/.test(erro) && pr.getProperty("VOUCHER_PEDIDOS_MOTOR") === antes, "visitante anônimo do app NÃO consegue mexer no motor", erro);
+  g.__usuarioAtivoEmail = g.__donoDoProjetoEmail;
+  g.voucherDesligarMotorSemIA();
+  b.ok(!pr.getProperty("VOUCHER_PEDIDOS_MOTOR"), "no editor, o dono desliga (volta para a IA)");
+  g.voucherLigarMotorSemIA();
+  b.igual(pr.getProperty("VOUCHER_PEDIDOS_MOTOR"), "REGRAS", "no editor, o dono liga (REGRAS)");
+  g.__usuarioAtivoEmail = undefined;
+  if (antes) pr.setProperty("VOUCHER_PEDIDOS_MOTOR", antes);
 }
 b.resumo();
