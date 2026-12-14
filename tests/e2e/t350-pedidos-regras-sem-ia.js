@@ -213,6 +213,8 @@ b.fluxo("LEITOR · ligar/desligar pelo editor (projeto com mais de 50 propriedad
   SIM.leitor.leitorLigarMotorSemIA();
   b.igual(pr.getProperty("LEITOR_MOTOR"), "REGRAS", "Ligar grava LEITOR_MOTOR = REGRAS");
   if (antes) pr.setProperty("LEITOR_MOTOR", antes);
+}
+
 b.fluxo("SISGEP · ligar/desligar o motor pelo editor (projeto com mais de 50 propriedades)");
 {
   const pr = g.PropertiesService.getScriptProperties();
