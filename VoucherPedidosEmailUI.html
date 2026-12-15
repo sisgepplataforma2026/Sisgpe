@@ -87,6 +87,9 @@
 #vpeSecao .vpe-fl.ne { border-left-color: var(--g400, #94a3b8); }
 #vpeSecao .vpe-fl .btn { margin-left: auto; flex: none; }
 #vpeSecao .vpe-fl-d { font-size: 13px; font-weight: 700; color: var(--g900); }
+#vpeModal .vpe-irm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: 700; color: #475569; }
+#vpeModal .vpe-irm button { border: 1px solid #cbd5e1; background: #fff; color: var(--navy, #001f4d); border-radius: 99px; padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+#vpeModal .vpe-irm button.on { background: var(--navy, #001f4d); color: #fff; border-color: var(--navy, #001f4d); cursor: default; }
 #vpeSecao .vpe-grupo { margin-top: 8px; font-size: 12px; color: #3730a3; background: #e0e7ff; border-radius: 8px; padding: 5px 10px; display: inline-block; }
 #vpeSecao .vpe-grupo button { border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0 4px; }
 #vpeSecao .vpe-jatem { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #92400e; background: #fef3c7; border-left: 4px solid #d97706; border-radius: 8px; padding: 6px 10px; }
@@ -293,6 +296,7 @@
       <div>
         <div class="of-modal-head-title" id="vpeMTitulo">Pedido</div>
         <div class="of-modal-head-sub" id="vpeMSub"></div>
+        <div class="vpe-irm" id="vpeMIrmaos" style="display:none"></div>
       </div>
       <button type="button" class="of-modal-close" data-vpe="fechar">✕</button>
     </div>
@@ -938,10 +942,15 @@ var VPE = (function () {
       var nome = "", cpf = "", ends = {};
       f.itens.forEach(function (x) { if (!nome && x.nome) nome = x.nome; if (!cpf && x.cpfMascarado) cpf = x.cpfMascarado; if (x.remetente) ends[x.remetente.toLowerCase()] = 1; });
       var nEnd = Object.keys(ends).length, sub = {}, linhas = [];
+      /* 15/12/2026 (usuário, "pode fazer os dois"): o MESMO beneficiário com nome lido vira uma linha só, mesmo se um
+         e-mail trouxe o semestre e o outro não. Semestres diferentes, os dois lidos, continuam separados. Sem nome do
+         beneficiário, só junta pela chave de sempre (CPF + beneficiário + semestre). */
       f.itens.forEach(function (i) {
-        var ch = (av[i.id] && av[i.id].chave) || "";
+        var ch = (av[i.id] && av[i.id].chave) || "", b = vpeBenefChave(i), per = String(i.periodo || "").trim();
         if (ch && sub[ch]) { sub[ch].outros.push(i); return; }
-        var l = { p: i, outros: [] }; if (ch) sub[ch] = l; linhas.push(l);
+        if (b) { var lb = linhas.filter(function (x) { return x.b === b && (!per || !x.per || x.per === per); })[0];
+          if (lb) { lb.outros.push(i); if (!lb.per) lb.per = per; return; } }
+        var l = { p: i, outros: [], b: b, per: per }; if (ch) sub[ch] = l; linhas.push(l);
       });
       var quem = nome || f.itens[0].remetente || "";
       var ini = quem.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).slice(0, 2).join("").toUpperCase() || "?";
@@ -960,7 +969,8 @@ var VPE = (function () {
       if (cont.outros) ets += "<span class='vpe-et er'>" + cont.outros + " precisa de você</span>";
       if (jaTem) ets += "<span class='vpe-et al'>⚠ já tem voucher</span>";
       if (f.itens.length > 1) ets += "<span class='vpe-et'>📧 " + f.itens.length + " e-mails</span>";
-      var ult = f.itens[0];
+      var ult = f.itens[0], rec = f.itens.slice().sort(function (a, b) { return (b.recebidoTs || 0) - (a.recebidoTs || 0); })[0];
+      ets += "<button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(rec.id) + "'>Abrir</button>";
       var topo = "<div class='vpe-fh'><div class='vpe-av'>" + esc(ini) + "</div><div><div class='vpe-item-nome'>" + esc(quem) + "</div><div class='vpe-item-meta'>" +
         (cpf ? esc(cpf) + " · " : "CPF não lido · ") + f.itens.length + (f.itens.length === 1 ? " e-mail" : " e-mails juntados") +
         (nEnd > 1 ? " · de " + nEnd + " endereços" : "") + (ult.recebidoTs ? " · " + espera(ult.recebidoTs) : "") + "</div></div><div class='vpe-ets'>" + ets + "</div></div>" +
@@ -968,15 +978,17 @@ var VPE = (function () {
       var corpo = linhas.map(function (l) {
         var i = l.p, r = ROTULOS[i.estado] || ROTULOS[i.estado === "CONCLUIDO" ? "CONCLUIDO_HOJE" : "PRECISA_VOCE"];
         var cor = i.estado === "PRONTO" || i.estado === "CONCLUIDO" ? "" : i.estado === "FALTA_DOC" ? " al" : i.estado === "NAO_ENCONTRADO" ? " er" : " ne";
-        var desc = [i.beneficiario || "Titular", i.periodo, i.curso, i.percentual ? i.percentual + "%" : ""]
+        var tod = [i].concat(l.outros), um = function (k) { var v = ""; tod.forEach(function (x) { if (!v && x[k]) v = x[k]; }); return v; };
+        var desc = [i.beneficiario || "Titular", um("periodo"), um("curso"), i.percentual ? i.percentual + "%" : ""]
           .filter(function (x) { return x !== undefined && x !== null && String(x).trim() !== ""; }).map(esc).join(" · ");
         var mais = l.outros.length ? "<div class='vpe-grupo'>📧 " + (l.outros.length + 1) + " e-mails deste aluno: " +
-          [i].concat(l.outros).map(function (x) { return "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + esc(x.recebidoEm) + "</button>"; }).join("·") + "</div>" : "";
+          tod.map(function (x) { return esc(x.recebidoEm); }).join(" · ") + "</div>" : "";
         var jt = null; [i].concat(l.outros).forEach(function (x) { if (!jt && av[x.id] && av[x.id].jaTem) jt = av[x.id].jaTem; });
         var ja = jt ? "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") + ". A emissão será barrada pela trava de duplicidade." +
           (jt.protocolo ? "<button type='button' data-vpe='verVoucher' data-arg='" + esc(jt.protocolo) + "'>Ver voucher</button>" : "") + "</div>" : "";
         return "<div class='vpe-fl" + cor + "'><div><div class='vpe-fl-d'>" + r[0] + " " + desc + " <span class='vpe-item-meta'>· " + esc(i.recebidoEm) + "</span></div>" +
-          resumoDoItem(i) + mais + ja + "</div><button type='button' class='btn " + (i.estado === "PRONTO" || i.estado === "PRECISA_VOCE" ? "btn-navy" : "btn-outline") + "' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
+          resumoDoItem(l.outros.length ? Object.assign({}, i, { pendencias: tod.reduce(function (a, x) { (x.pendencias || []).forEach(function (p) {
+            if (a.indexOf(p) < 0 && !(um("periodo") && /semestre/i.test(p)) && !(um("curso") && /nome do curso/i.test(p))) a.push(p); }); return a; }, []) }) : i) + mais + ja + "</div></div>";
       }).join("");
       return "<div class='vpe-fc'>" + topo + corpo + "</div>";
     }).join("");
@@ -995,6 +1007,29 @@ var VPE = (function () {
   }
 
   /* ── o pedido aberto ── */
+  /* "Filho · Eduardo Silveira Rocha" → "FILHO|EDUARDO SILVEIRA ROCHA"; sem nome do beneficiário (ou titular), "". */
+  function vpeBenefChave(i) {
+    var t = String(i.beneficiario || "").split(" · ");
+    if (t.length < 2 || !t[1].trim()) return "";
+    return (t[0] + "|" + t[1]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  }
+  /* PEDIDOS DESTA PESSOA (15/12/2026): na conferência, um botão para cada pedido da mesma pessoa (mesma chave de
+     pessoa da ficha: CPF, ou o e-mail). Clicar troca a conferência sem fechar a janela. */
+  function desenharIrmaos(id) {
+    var box = el("vpeMIrmaos"); if (!box) return;
+    var todos = (estado.dados && estado.dados.itens) || [], eu = todos.filter(function (x) { return x.id === id; })[0];
+    var irm = eu && eu.pessoa ? todos.filter(function (x) {
+      return x.pessoa === eu.pessoa && (x.id === id || (x.estado !== "CONCLUIDO" && x.estado !== "EMITIDO")); }) : [];
+    if (irm.length < 2) { box.style.display = "none"; box.innerHTML = ""; return; }
+    irm.sort(function (a, b) { return (b.recebidoTs || 0) - (a.recebidoTs || 0); });
+    box.innerHTML = "<span>Pedidos desta pessoa:</span>" + irm.map(function (x) {
+      var t = String(x.beneficiario || "").split(" · "), q = t.length > 1 ? t[0].charAt(0).toUpperCase() + t[0].slice(1).toLowerCase() + " · " + String(t[1]).trim().split(/\s+/)[0] : (x.beneficiario || "Titular");
+      var rot = [q, x.periodo, x.recebidoEm].filter(function (v) { return v && String(v).trim(); }).map(esc).join(" · ");
+      return x.id === id ? "<button type='button' class='on' disabled>" + rot + "</button>"
+        : "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + rot + "</button>";
+    }).join("");
+    box.style.display = "";
+  }
   function abrir(id) {
     /* Enquanto carrega, nada do pedido anterior fica na tela (o usuário viu
        o título "Carregando…" em cima dos dados de outra pessoa). */
@@ -1006,6 +1041,7 @@ var VPE = (function () {
     ["vpeMAnexos", "vpeMPrev", "vpeMPend", "vpeMCampos", "vpeMAcoes", "vpeMHist"].forEach(function (k) { el(k).innerHTML = ""; });
     if (el("vpeMEscola")) el("vpeMEscola").style.display = "none";
     if (el("vpeMMem")) el("vpeMMem").style.display = "none";
+    desenharIrmaos(id);
     el("vpeModal").classList.add("aberto");
     sisgepCarregarPdfJs_();
     rodar("voucherPedidosDetalhe", [id], mostrar);
