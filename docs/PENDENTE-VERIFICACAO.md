@@ -7242,9 +7242,9 @@ Usuário: ensino básico = 1º e 2º filho 100%, 3º 60% — "o mais novo fica c
 **Correções de 15/12/2026 (achadas na simulação de emissão pedida pelo usuário, "Simuleee"):** o irmão já emitido deixava de contar se o
 semestre voltasse da planilha como "'2027/1" (apóstrofo) ou anual "2027" — o mais novo sairia com 100% em vez de 60%. Agora vale o ano escrito
 no período (t360). Simulação de ponta a ponta (e-mail → conferência → Validar e enviar → certificado): Pedro 100%, Caio 100%, Lia 60%, nas duas
-ordens de emissão. NÃO TESTADO no ar.
+ordens de emissão. NO AR (produção 5469e52, 15/12/2026), NÃO TESTADO no ar.
 
-## 👧 Nova solicitação: ordem do filho pela idade (15/12/2026) — NÃO TESTADO no ar
+## 👧 Nova solicitação: ordem do filho pela idade (15/12/2026) — NO AR (produção 5469e52, 15/12/2026), NÃO TESTADO no ar
 
 Usuário: "Está verificando via email ou via nova solicitação?" → "Ajuste" → desenho docs/mock-nova-ordem.png → "Pode". Abaixo do "Beneficiário",
 quadro azul com a ordem pela idade (filhos desta solicitação + vouchers já emitidos do CPF no ensino básico do mesmo ano), botão "Usar Xº filho"
