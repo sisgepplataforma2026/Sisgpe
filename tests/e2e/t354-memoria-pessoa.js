@@ -136,6 +136,9 @@ const tem = (a, tipo, re) => a.pendencias.some(p => p.tipo === tipo && re.test(p
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(process.exitCode || 0); }
   b.fluxo("TELA · o quadro 🧠 e a origem em roxo");
+  /* 15/12/2026: o 1º pedido foi emitido antes do 2º e-mail chegar — senão o 2º pega o curso do 1º, ainda aberto
+     ("do e-mail de dd/mm, corrigido pela equipe", VoucherPedidosJuntar.gs, t358) e não da memória. */
+  { const p1 = g.vpeLinhas_().find(r => r.ID_PEDIDO === ped.ID_PEDIDO); p1.ESTADO = "CONCLUIDO"; g.vpeGravar_(p1); }
   EXTRACOES.ANA2 = base({ titular: { nome: "Ana Maria Souza", cpf: "11144477735" }, curso: "", modalidade: "", area: "",
     instituicao_ensino: "", anexos: anexosAna() });
   novaThread("Voucher", "ana@exemplo.com", "Quero meu voucher 2027/1. CASO:ANA2", [SIM.pdf("cc.pdf"), SIM.jpg("rg.jpg")]);

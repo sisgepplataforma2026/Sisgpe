@@ -30,6 +30,9 @@ const CPF_ANA = "11144477735", CPF_BIA = "52998224725", CPF_NAO = "39053344705";
 shA.appendRow([CPF_ANA, "ANA MARIA SOUZA", "SIM", "ana@exemplo.com", "27999990001", "COLEGIO ALFA"]);
 shA.appendRow([CPF_BIA, "BEATRIZ LIMA COSTA", "SIM", "bia@exemplo.com", "27999990002", "ESCOLA BETA"]);
 shA.appendRow([CPF_NAO, "NAIR NOGUEIRA", "NAO", "nair@exemplo.com", "27999990003", "ESCOLA GAMA"]);
+/* 15/12/2026: o caso do RG ilegível é de quem não mandou outro e-mail — com outro e-mail aberto da mesma pessoa, o RG
+   legível de lá conta (VoucherPedidosJuntar.gs, t358). */
+shA.appendRow(["86288366757", "CLARA DIAS MOTA", "SIM", "clara@exemplo.com", "27999990004", "COLEGIO ALFA"]);
 
 const SIM = require("./vpe-simulador").instalar(g, amb);
 const { chamadasIA, novaThread, chamadasIALeitor, estadoIALeitor } = SIM;
@@ -128,10 +131,10 @@ b.ok(rBia && /ordem do filho/i.test(pend(rBia)), "o e-mail não diz se é o 1º,
 /* ══════════════════════════════════════════════════════════════════════ */
 b.fluxo("REGRAS · 4. Ilegível vira pedido de reenvio, nunca documento aceito");
 
-OCR["cc-ana2.pdf"] = OCR["contracheque-ana.pdf"];
+OCR["cc-ana2.pdf"] = OCR["contracheque-ana.pdf"].replace("ANA MARIA SOUZA", "CLARA DIAS MOTA");
 OCR["foto-rg.jpg"] = "   ";   // foto escura: o OCR não acha nada
-const thIleg = novaThread("bolsa", "ana@exemplo.com",
-  "Quero o voucher de Letras na Faculdade Multivix 2027/1. CPF 111.444.777-35",
+const thIleg = novaThread("bolsa", "clara@exemplo.com",
+  "Quero o voucher de Letras na Faculdade Multivix 2027/1. CPF 862.883.667-57",
   [pdf("cc-ana2.pdf"), jpg("foto-rg.jpg")]);
 ler();
 const rIleg = pedidoDa(thIleg);

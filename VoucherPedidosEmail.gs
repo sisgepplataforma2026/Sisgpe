@@ -1301,12 +1301,12 @@ function vpeProcessarThread_(thread, entrantes, reg, buscarAssociado, sh, forcar
   });
 
   var dados = vpeJson_(reg.DADOS_JSON, {});
-  var aval = vpeAvaliar_(ext, {
+  var aval = vpjAvaliar_(ext, {
     hoje: agora, periodosAbertos: abertos, buscarAssociado: buscarAssociado, buscarEscola: vpeBuscaEscola_(), memoriaPessoa: vmpBuscaDaExecucao_(),
     associadoConfirmadoPor: reg.ASSOCIADO_CONFIRMADO_POR,
     remetenteEmail: reg.REMETENTE_EMAIL, remetenteNome: reg.REMETENTE_NOME,
     camposEditados: dados.editados || {}
-  });
+  }, reg, sh); /* 15/12/2026: com os outros e-mails da mesma pessoa (VoucherPedidosJuntar.gs) */
 
   /* Nova mensagem num pedido já resolvido: alguém precisa olhar, mas a
      decisão anterior não se desfaz sozinha. */
@@ -1951,12 +1951,12 @@ function vpeReavaliar_(reg, editados, quem) {
     }
   });
   d.editados.__por = quem || d.editados.__por || "";
-  var aval = vpeAvaliar_(ext, {
+  var aval = vpjAvaliar_(ext, {
     hoje: new Date(), buscarAssociado: vpeCriarBuscaAssociado_(), buscarEscola: vpeCriarBuscaEscola_(), memoriaPessoa: vmpBuscaDaExecucao_(),
     associadoConfirmadoPor: reg.ASSOCIADO_CONFIRMADO_POR,
     remetenteEmail: reg.REMETENTE_EMAIL, remetenteNome: reg.REMETENTE_NOME,
     camposEditados: d.editados
-  });
+  }, reg); /* 15/12/2026: com os outros e-mails da mesma pessoa */
   d.campos = aval.campos; d.percentual = aval.percentual; d.associado = aval.associado; d.semNada = !!aval.semNada;
   d.escola = aval.escola || null;
   reg.DADOS_JSON = JSON.stringify(d);
