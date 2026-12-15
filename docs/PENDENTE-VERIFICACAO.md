@@ -7281,3 +7281,12 @@ Estudo — NOME", PDF anexo, cópia da instituição); o pedido fica "emitido" e
 VoucherPedidosSalvarAprovar.gs (novo) + botões e salvarAprovar/abrirEnvio em VoucherPedidosEmailUI.html. A resposta da aba "Emitidos,
 aguardando envio" (vpeEnviarEmitido_, função viva, alterada a pedido) passa a dizer "segue anexo" e sai com uma assinatura só. t364, t206,
 t207. Falta no ar: um pedido real até o Enviar — conferir o e-mail que chega, a cópia da instituição e o pedido saindo da lista.
+
+## ✅ Pedido por e-mail: "E-mail que vai sair" só quando falta documento (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+
+Usuário: "O e-mail que vai sair não deveria aparecer somente quando não ficar devendo documento" → desenho
+docs/mock-email-so-se-faltar.png → "Sim, pode implementar e publica em produção". Na conferência do pedido, com nada marcado em "O que está
+faltando?", somem o quadro "E-mail que vai sair" e o botão ✉ Pedir o que falta, e aparece o aviso "Nada marcado como faltando — não há
+e-mail de pedido de documento. Marque o que falta para montar o e-mail."; marcando um item, voltam. Não associado: o texto continua
+aparecendo como antes. Ver prévia / Salvar e aprovar não mudam. faltaTexto (nova) chamada no fim de botoes() e itensMudaram()
+(VoucherPedidosEmailUI.html, alterado a pedido). t365. Falta no ar: abrir um pedido completo (nada marcado) e um com documento faltando.

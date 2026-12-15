@@ -344,6 +344,7 @@
             </div>
             <textarea id="vpeMResposta"></textarea>
             <small id="vpeMTextoEditado" style="display:none;color:var(--amber,#d97706);font-size:11px;">✎ Texto alterado à mão</small>
+            <div id="vpeMSemFalta" style="display:none;font-size:12px;color:#64748b;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">Nada marcado como faltando — não há e-mail de pedido de documento. Marque o que falta para montar o e-mail.</div>
           </div>
           <div class="vpe-just" id="vpeMJustBox">
             <h4 id="vpeMJustTitulo">Por que validar com pendência?</h4>
@@ -1320,6 +1321,17 @@ var VPE = (function () {
     }
     b.push("<button type='button' class='btn btn-outline' data-vpe='fechar'>Voltar</button>");
     el("vpeMAcoes").innerHTML = b.join("");
+    faltaTexto();
+  }
+  /* 15/12/2026 (usuário: "O e-mail que vai sair não deveria aparecer somente quando ficar devendo documento" → desenho → "pode"):
+     nada marcado como faltando = o "E-mail que vai sair" e o "Pedir o que falta" somem. Não associado (orientação) não muda. */
+  function faltaTexto() {
+    var tem = estado.sind === "NAO_ASSOCIADO" || !estado.faltaBase || estado.editado || itensMarcados().length > 0;
+    var cab = document.querySelector("#vpeMRespostaBox .vpe-texto-cab"), bt = document.querySelector("#vpeMAcoes [data-vpe='responder'][data-arg='COMPLEMENTO']");
+    if (cab) cab.style.display = tem ? "" : "none";
+    el("vpeMResposta").style.display = tem ? "" : "none";
+    el("vpeMSemFalta").style.display = tem ? "none" : "";
+    if (bt) bt.style.display = tem ? "" : "none";
   }
 
   /* ── O QUE ESTÁ FALTANDO (29/10/2026) ──
@@ -1377,6 +1389,7 @@ var VPE = (function () {
   function itensMudaram() {
     if (estado.editado) { el("vpeMTextoAviso").style.display = ""; return; }
     el("vpeMResposta").value = textoDosItens();
+    faltaTexto();
   }
   function voltarModelo() {
     el("vpeMResposta").value = textoDosItens();
