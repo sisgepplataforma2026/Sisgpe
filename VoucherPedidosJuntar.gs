@@ -252,7 +252,7 @@ function vpjOrdem_(aval, ctx, g) {
   var mem = null;
   try { mem = typeof ctx.memoriaPessoa === "function" ? ctx.memoriaPessoa(vpeCpf_(v("cpf")), ctx.remetenteEmail) : null; } catch (e) { mem = null; }
   ((mem && mem.vouchers) || []).forEach(function (m) {
-    if (["FILHO", "ENTEADO"].indexOf(m.tipo) === -1 || VPJ_BASICO.indexOf(m.modalidade) === -1 || String(m.periodo || "").indexOf(ano) !== 0) return;
+    if (["FILHO", "ENTEADO"].indexOf(m.tipo) === -1 || VPJ_BASICO.indexOf(m.modalidade) === -1 || (vpePeriodo_(m.periodo) || "").slice(0, 4) !== ano) return; /* 15/12: aceita o "'2027/1" gravado */
     por(m.beneficiario, m.nascimento, "voucher " + m.protocolo + " (memória)");
   });
   if (filhos.length > 3) return { valor: "", origem: "não sugerido: " + filhos.length + " filhos no ensino básico em " + ano + " — a equipe decide" };

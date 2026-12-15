@@ -24,7 +24,7 @@ const cabS = shS.getRange(1, 1, 1, shS.getLastColumn()).getValues()[0].map(Strin
 const voucher = o => shS.appendRow(cabS.map(c => (o[c] !== undefined ? o[c] : "")));
 const vM = (prot, nome, nasc, mod, per) => voucher({ NUMERO_PROTOCOLO: prot, CPF_SOLICITANTE: CPF_M, EMAIL: "marina@exemplo.com", TIPO_BENEFICIARIO: "FILHO",
   NOME_BENEFICIARIO: nome, DATA_NASCIMENTO_BENEFICIARIO: nasc, MODALIDADE: mod, PERIODO_REFERENCIA: per, STATUS_SOLICITACAO: "EMITIDO", DATA_SOLICITACAO: new Date(2026, 10, 20) });
-vM("BOLSA-2027-000012", "ANA SILVEIRA ROCHA", new Date(2012, 0, 10), "ENSINO_FUNDAMENTAL", "2027/1");   // conta
+vM("BOLSA-2027-000012", "ANA SILVEIRA ROCHA", new Date(2012, 0, 10), "ENSINO_FUNDAMENTAL", "'2027/1");  // conta — gravado com o apóstrofo, como o Voucher grava
 vM("BOLSA-2027-000013", "LUCAS SILVEIRA ROCHA", new Date(2005, 4, 2), "GRADUACAO", "2027/1");          // faculdade: não conta
 vM("BOLSA-2026-000099", "BIA SILVEIRA ROCHA", new Date(2010, 6, 7), "ENSINO_MEDIO", "2026/2");         // outro ano: não conta
 
