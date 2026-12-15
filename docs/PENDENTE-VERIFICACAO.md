@@ -7270,3 +7270,14 @@ Só em foto, ao lado de "Abrir no Google Drive"; cada clique gira 90° (sentido 
 muda; ao abrir outro anexo volta ao normal. Vale no pedido de voucher e na Caixa de E-mails (mesma prévia). sisgepGirar_ (novo) + 1 botão e 1
 chamada em sisgepPreviaAnexo (função viva, alterada a pedido). "Abrir em nova guia" abre a foto original (sem o giro). Teto de referência da
 página (t45) 3,75 → 3,76 MB, com o "sim". t363 no Chromium real. Falta no ar: abrir a foto da Jhuly e girar.
+
+## ✅ Pedido por e-mail: "Salvar e aprovar" como na Nova solicitação, e o e-mail padrão (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+
+Usuário colou o e-mail da Nova solicitação: "Esse é o padrão que deve sair no email" → comparação docs/mock-email-padrao-comparado.png
+(a resposta do pedido dizia "retirada na sede" com o PDF anexo, vinha com assinatura dobrada e sem cópia da instituição) → desenho
+docs/mock-email-salvar-aprovar.png → "Sim, pode implementar e publica em produção". No pedido: ✅ Salvar e aprovar (e o 🎓 Emitir e
+enviar depois da prévia) gera o certificado e abre a tela de envio da Nova solicitação (e-mail novo, assunto "Certificado de Bolsa de
+Estudo — NOME", PDF anexo, cópia da instituição); o pedido fica "emitido" e é concluído quando o envio fica registrado (ao fechar o envio).
+VoucherPedidosSalvarAprovar.gs (novo) + botões e salvarAprovar/abrirEnvio em VoucherPedidosEmailUI.html. A resposta da aba "Emitidos,
+aguardando envio" (vpeEnviarEmitido_, função viva, alterada a pedido) passa a dizer "segue anexo" e sai com uma assinatura só. t364, t206,
+t207. Falta no ar: um pedido real até o Enviar — conferir o e-mail que chega, a cópia da instituição e o pedido saindo da lista.

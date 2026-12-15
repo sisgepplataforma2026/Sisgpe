@@ -223,12 +223,18 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").PROTOCOLO, "a solicitação já existe (a prévia vem dela), ainda sem emitir");
   t.clicar(botao("🎓 Emitir e enviar"));
   await t.assentar(80);
-  const val = t.chamadas.filter(c => c.fn === "voucherPedidosValidarEnviar").pop();
-  b.ok(val, "a tela chamou voucherPedidosValidarEnviar");
+  /* 15/12/2026 ("Esse é o padrão que deve sair no email"): Emitir e enviar gera o certificado e abre o envio da Nova
+     solicitação (t364); o pedido é concluído quando o envio fica registrado. */
+  const val = t.chamadas.filter(c => c.fn === "voucherPedidosSalvarAprovar").pop();
+  b.ok(val, "a tela chamou voucherPedidosSalvarAprovar");
   b.igual(val && val.args[1].rg, "9.999.999", "com o RG corrigido na tela");
   b.ok(val && val.args[3] === TOKEN, "e o token");
-  b.igual(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").ESTADO, "CONCLUIDO", "o pedido foi concluído");
+  const protAna = g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").PROTOCOLO;
+  b.igual(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").ESTADO, "EMITIDO", "certificado gerado; o pedido espera o envio");
   b.ok(!el("vpeModal").classList.contains("aberto"), "e o modal fechou");
+  g.voucherRegistrarEnvio_(protAna, "EMAIL", "ana@exemplo.com", { email: "secretaria@sindeducacao.com" });   // o Enviar da tela da Nova
+  g.voucherPedidosConcluirEnviados(TOKEN);
+  b.igual(g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "ana@exemplo.com").ESTADO, "CONCLUIDO", "enviado: o pedido foi concluído");
 
   b.fluxo("PEDIDOS POR E-MAIL · Tela · 3. Falta documento");
   b.passo("5. A resposta sugerida aparece e pode ser editada");

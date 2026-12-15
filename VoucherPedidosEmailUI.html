@@ -1310,10 +1310,11 @@ var VPE = (function () {
           esc(estado.atual && estado.atual.item ? estado.atual.item.remetente : "") + "</b>.</span></label>");
         if (previa) {
           add("← Corrigir dados", "btn-outline", "corrigir");
-          add("🎓 Emitir e enviar", "btn-teal", "validar");
+          add("🎓 Emitir e enviar", "btn-teal", "salvarAprovar");   /* 15/12/2026: abre o envio da Nova solicitação (e-mail padrão) */
         } else {
           if (st !== "PRONTO") add("✉ Pedir o que falta", "btn-outline", "responder", "COMPLEMENTO");
-          add("👁 Ver prévia do certificado", "btn-teal", "verPrevia");
+          add("👁 Ver prévia do certificado", "btn-outline", "verPrevia");
+          add("✅ Salvar e aprovar", "btn-teal", "salvarAprovar");
         }
       }
     }
@@ -1474,6 +1475,43 @@ var VPE = (function () {
     return null;
   }
 
+  /* 15/12/2026 (usuário: "Esse é o padrão que deve sair no email" → "pode implementar"): Salvar e aprovar como na Nova
+     solicitação — gera o certificado e abre o MESMO envio da Nova (Para: quem pediu; cópia: a instituição). */
+  function salvarAprovar() {
+    var cf = el("vpeMConferi");
+    if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
+    var opc = {};
+    if (estado.atual.item.estado !== "PRONTO") {
+      var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
+        "Há pendências. Escreva por que validar mesmo assim e clique de novo.");
+      if (j === null) return;
+      opc = { forcar: true, justificativa: j };
+    }
+    var pm = pctParaEnviar();
+    if (pm.erro) { aviso(pm.erro, "warn"); return; }
+    if (pm.percentualManual) { opc.percentualManual = pm.percentualManual; opc.motivoPercentual = pm.motivoPercentual; }
+    travar(true);
+    rodar("voucherPedidosSalvarAprovar", [estado.atual.item.id, camposDaTela(), opc], function (r) {
+      travar(false);
+      if (!r.ok) { aviso(r.mensagem || "Não foi possível.", "err"); return; }
+      fechar(); carregar();
+      aviso(r.mensagem, "ok");
+      abrirEnvio(r.protocolo);
+    });
+  }
+  function abrirEnvio(prot) {
+    aba("solicitacoes");
+    if (typeof window.envAbrir !== "function") { aviso("Certificado " + prot + " gerado. Envie pela lista de solicitações.", "warn"); return; }
+    window.envAbrir(prot);
+    var ov = document.getElementById("certEnvioOverlay");
+    if (!ov || !window.MutationObserver) return;
+    var ob = new MutationObserver(function () {
+      if (ov.classList.contains("ativo")) return;
+      ob.disconnect();   // fechou o envio: conclui o pedido se o e-mail saiu
+      rodar("voucherPedidosConcluirEnviados", [], function () { carregar(); });
+    });
+    ob.observe(ov, { attributes: true, attributeFilter: ["class"] });
+  }
   function validarEmitir() { validar("emitir"); }
   function validar(modo) {
     var opc = {};
@@ -1596,7 +1634,7 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, salvar: salvar, validar: validar,
+                verAnexo: function (a) { verAnexo(Number(a)); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
                 escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,
