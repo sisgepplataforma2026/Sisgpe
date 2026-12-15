@@ -156,6 +156,7 @@
 #certNovaBox { width: min(760px, 100%); background: #fff; border-radius: 20px; box-shadow: 0 30px 80px rgba(0,20,60,.28); overflow: hidden; max-height: 94vh; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans', sans-serif; }
 #certNovaBox .cert-nv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
 #certNovaBox .cert-nv-campo { display: flex; flex-direction: column; gap: 4px; }
+.cert-nv-ordem{border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.65;margin-top:6px;background:#eff6ff;border:1px solid #bfdbfe;color:#1565C0}.cert-nv-ordem b{color:#001f4d}
 #certNovaBox .cert-nv-lbl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; }
 #certNovaBox .cert-nv-sind{display:flex;gap:8px}
 #certNovaBox .cert-nv-sind-b{flex:1;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:9px 11px;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#475569;cursor:pointer}
@@ -1558,6 +1559,7 @@
             </select>
           </div>
         </div>
+        <div id="certNvOrdemSug" style="display:none;grid-column:1/-1"></div>
         <div class="cert-nv-campo">
           <label class="cert-nv-lbl">Percentual (%) <span id="certNvOrgPct"></span></label>
           <input class="cert-nv-in" id="certNvPercentual" type="number" min="0" max="100">
@@ -4652,6 +4654,20 @@ function nvOrigem(el, origem){
 }
 
 /** Pergunta ao backend o que ele já sabe, e preenche o que ainda está vazio. */
+/* Ordem do filho pela idade (15/12/2026, VoucherNovaOrdem.gs): sugere e avisa, não troca sozinho. */
+var _nvOrdT,_nvOrdS=0;
+function nvOrdem(){clearTimeout(_nvOrdT);_nvOrdT=setTimeout(nvOrdemIr,500);}
+function nvOrdemIr(){
+var bx=g('certNvOrdemSug'),v=function(e,s){e=s?e.querySelector(s):g(e);return e?String(e.value||''):'';},fs=[],q=nvQuem(),meu=++_nvOrdS,
+f=function(k,p,c){if(p.idade)fs.push({k:k,tipo:p.tipo,ordem:p.ordem,nome:v(c||'certNvBeneficiario',c&&'.js-nome'),nasc:v(c||'certNvNasc',c&&'.js-nasc'),mod:v(c||'certNvModalidade',c&&'.js-modalidade')});};
+f('top',q);nvBenefCards().forEach(function(c,i){f(i,nvQuemDe(v(c,'.js-quem')),c);});
+if(!fs.length){bx.style.display='none';return;}
+google.script.run.withSuccessHandler(function(r){
+if(meu!==_nvOrdS)return;var ok=r&&r.mostrar,b;bx.style.display=ok?'':'none';bx.innerHTML=ok?r.html:'';b=bx.querySelector('button');
+if(b)b.onclick=function(){var cs=nvBenefCards();Object.keys(r.ordens).forEach(function(k){var s=k==='top'?g('certNvQuem'):cs[k]&&cs[k].querySelector('.js-quem'),o='FILHO_'+r.ordens[k];
+if(s&&s.value!==o){s.value=o;s.dispatchEvent(new Event('change',{bubbles:true}));}});};
+}).voucherNovaOrdemFilho({cpf:v('certNvCpf'),email:v('certNvEmail'),periodo:v('certNvPeriodoAno'),filhos:fs},certToken());
+}
 function nvSugerir(){
   var meu = ++_nvSeq;
   google.script.run
@@ -6159,6 +6175,7 @@ function initInterno(){
 
   // ── nova solicitação
   if(g('certBtnNova'))          g('certBtnNova').addEventListener('click', nvAbrir);
+  g('certNovaBox').addEventListener('change',nvOrdem);g('certBtnNova').addEventListener('click',function(){_nvOrdS++;g('certNvOrdemSug').style.display='none';});
   if(g('certNvFechar'))         g('certNvFechar').addEventListener('click', nvFechar);
   if(g('certNvCancelar'))       g('certNvCancelar').addEventListener('click', nvFechar);
   if(g('certNvSalvarAnalise'))  g('certNvSalvarAnalise').addEventListener('click', function(){ nvSalvar(false); });

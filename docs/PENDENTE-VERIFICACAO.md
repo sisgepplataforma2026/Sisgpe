@@ -7238,3 +7238,16 @@ Caso real da Marina (11/12: "meu filho Eduardo, 6º ano/2027" + contracheque; 14
 ## 👧 Ordem do filho sugerida pela idade (15/12/2026) — NO AR (produção 285f6f7, 15/12/2026), NÃO TESTADO no ar
 
 Usuário: ensino básico = 1º e 2º filho 100%, 3º 60% — "o mais novo fica com 60%", "eu posso alterar", "Sim, pode implementar e publica em produção". Conta os filhos/enteados da mesma pessoa no ensino básico no mesmo ano (pedidos em aberto + vouchers da memória), ordena pela data de nascimento e sugere a ordem, com a lista sob o campo; faculdade e outro ano não contam; falta de data de nascimento ou mais de 3 filhos não sugere; ordem do e-mail e correção da equipe mandam. VoucherPedidosJuntar.gs + 2 linhas em VoucherPedidosEmailUI.html (classe "sug"). Testado no emulador e jsdom (t360). Falta no ar: abrir um pedido de filho do ensino básico e conferir a ordem e a lista; um caso com 3 filhos (60% para o mais novo).
+
+**Correções de 15/12/2026 (achadas na simulação de emissão pedida pelo usuário, "Simuleee"):** o irmão já emitido deixava de contar se o
+semestre voltasse da planilha como "'2027/1" (apóstrofo) ou anual "2027" — o mais novo sairia com 100% em vez de 60%. Agora vale o ano escrito
+no período (t360). Simulação de ponta a ponta (e-mail → conferência → Validar e enviar → certificado): Pedro 100%, Caio 100%, Lia 60%, nas duas
+ordens de emissão. NÃO TESTADO no ar.
+
+## 👧 Nova solicitação: ordem do filho pela idade (15/12/2026) — NÃO TESTADO no ar
+
+Usuário: "Está verificando via email ou via nova solicitação?" → "Ajuste" → desenho docs/mock-nova-ordem.png → "Pode". Abaixo do "Beneficiário",
+quadro azul com a ordem pela idade (filhos desta solicitação + vouchers já emitidos do CPF no ensino básico do mesmo ano), botão "Usar Xº filho"
+("Usar esta ordem" com vários filhos no pedido) e aviso amarelo se a ordem marcada é outra. Não troca sozinho. VoucherNovaOrdem.gs (novo, só lê)
++ Scripts_Certificado.html (quadro, CSS e o ouvinte de mudança no formulário). t361 (servidor + tela jsdom). Falta no ar: Nova solicitação de um
+filho do ensino básico de quem já tem voucher de irmão no mesmo ano — conferir o quadro, o aviso e o "Usar".
