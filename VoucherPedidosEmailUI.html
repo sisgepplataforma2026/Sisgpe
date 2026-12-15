@@ -532,6 +532,21 @@ function sisgepDesenharDocumento_(doc, alvo, st, r, bytes, largura) {
     }).catch(function () { msg("Não deu para desenhar este PDF. Use Abrir no Google Drive."); });
   }, function () { msg("O leitor de PDF não carregou. Use Abrir no Google Drive."); });
 }
+/* 15/12/2026 (usuário: "botão para girar a imagem"): ↻ Girar gira 90° só na tela, sempre a partir do original. */
+function sisgepGirar_(caixa, orig) {
+  var bt = caixa.querySelector("[data-sisgep-girar]"), im = caixa.querySelector("img"), g = 0;
+  if (bt && im) bt.addEventListener("click", function (ev) {
+    ev.preventDefault(); g = (g + 90) % 360;
+    var o = new Image();
+    o.onload = function () {
+      var c = document.createElement("canvas"), v = g % 180, x = c.getContext("2d");
+      c.width = v ? o.height : o.width; c.height = v ? o.width : o.height;
+      x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(o, -o.width / 2, -o.height / 2);
+      im.src = c.toDataURL("image/jpeg", 0.92);
+    };
+    o.src = orig;
+  });
+}
 function sisgepPreviaAnexo(caixa, r) {
   function e(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   var bytes = null, blobUrl = "";
@@ -548,6 +563,7 @@ function sisgepPreviaAnexo(caixa, r) {
     (temPagina ? "<a href='#' data-sisgep-nova-guia='1' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↗ Abrir em nova guia</a>" : "") +
     (!temPagina && blobUrl ? "<a href='" + blobUrl + "' download='" + e(r.nome) + "' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>⬇ Baixar arquivo</a>" : "") +
     (r.driveUrl ? "<a href='" + e(r.driveUrl) + "' target='_blank' rel='noopener' class='btn btn-outline' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>Abrir no Google Drive</a>" : "") +
+    (blobUrl && /^image\//.test(r.tipo) ? "<a href='#' data-sisgep-girar='1' class='btn btn-outline' title='Gira só na tela; o arquivo não muda' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↻ Girar</a>" : "") +
     (temPagina ? "<span class='sisgep-prev-dica' style='margin-left:auto;color:#1565C0;font-size:11px;font-weight:600;'>🔍 Clique na página para abrir em nova guia</span>" : "") +
     "<span style='color:#64748b;" + (temPagina ? "" : "margin-left:auto;") + "'>" + e(r.nome) + "</span>" +
     "</div>";
@@ -559,7 +575,7 @@ function sisgepPreviaAnexo(caixa, r) {
     no.style.cursor = "zoom-in"; no.title = "Clique para abrir em nova guia";
     no.addEventListener("click", function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); sisgepAbrirNovaGuia_(r, copia); });
   }
-  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]")); return; }
+  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]")); sisgepGirar_(caixa, r.dataUrl); return; }
   if (!/pdf/i.test(r.tipo) || !bytes) { caixa.innerHTML = links + "<div style='padding:14px;font-size:12px;'>Formato sem prévia: " + e(r.tipo) + "</div>"; return; }
   caixa.innerHTML = links + "<div class='sisgep-pdf-paginas' style='padding:6px;'><div style='font-size:12px;color:#64748b;padding:10px;'>Desenhando o PDF…</div></div>";
   var alvo = caixa.querySelector(".sisgep-pdf-paginas");

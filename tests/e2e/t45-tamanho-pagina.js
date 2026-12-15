@@ -57,7 +57,9 @@ const RAIZ = path.resolve(__dirname, "../..");
    com a Caixa v2 — conferido: nenhum include repetido (67, cada um uma vez),
    crescimento real (Caixa de e-mails, atalhos, Home nova). O próximo passo
    de verdade é o carregamento sob demanda (ver abaixo), não subir de novo. */
-const TETO = Math.round(3.75 * 1024 * 1024);
+/* 15/12/2026: 3,75 → 3,76 MB, com o "sim" do usuário ("Pode fazer o botão girar e publica em produção"), para caber o
+   botão ↻ Girar da prévia de anexo (a página estava a 0,1 KB do teto). Não é limite do Apps Script (ver acima). */
+const TETO = Math.round(3.76 * 1024 * 1024);
 const ATENCAO = Math.round(2.7 * 1024 * 1024);
 
 /* Se um dia o carregamento sob demanda entrar, o índice cai para a ordem de

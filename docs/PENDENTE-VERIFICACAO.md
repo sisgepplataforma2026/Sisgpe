@@ -7262,3 +7262,11 @@ cascata da leitura de voucher, 3 por vez, marca VPA_RELER=FEITO ao terminar; pel
 na conferência (cor herdada do fundo escuro): 1 regra de CSS em VoucherPedidosEmailUI.html. t362 (25 verificações). Falta no ar: abrir a foto
 da Jhuly pelo "Ver" (deve abrir em nova guia); depois da próxima leitura de e-mail de voucher, ver se a identidade dela foi reconhecida; e
 conferir que o texto da conferência está legível.
+
+## ↻ Botão Girar na prévia de anexo (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+
+Usuário: "Tem como colocar um botão para girar a imagem" → desenho docs/mock-girar-foto.png → "Pode fazer o botão girar e publica em produção".
+Só em foto, ao lado de "Abrir no Google Drive"; cada clique gira 90° (sentido do relógio) só na tela, sempre a partir do original; o arquivo não
+muda; ao abrir outro anexo volta ao normal. Vale no pedido de voucher e na Caixa de E-mails (mesma prévia). sisgepGirar_ (novo) + 1 botão e 1
+chamada em sisgepPreviaAnexo (função viva, alterada a pedido). "Abrir em nova guia" abre a foto original (sem o giro). Teto de referência da
+página (t45) 3,75 → 3,76 MB, com o "sim". t363 no Chromium real. Falta no ar: abrir a foto da Jhuly e girar.
