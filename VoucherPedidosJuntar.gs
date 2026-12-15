@@ -309,6 +309,7 @@ function vpjCascata_(aval, ext, reg, sh) {
     if (!VPJ_AUTO_RODOU) {
       VPJ_AUTO_RODOU = true;
       try { vpjReconferirAbertos_({ limiteMs: 45000, pular: String(reg.ID_PEDIDO) }); } catch (eA) { Logger.log("vpjReconferirAbertos_: " + eA.message); }
+      try { vpaRelerFotos_({ pular: String(reg.ID_PEDIDO) }); } catch (eF) { Logger.log("vpaRelerFotos_: " + eF.message); } /* 15/12: fotos "octet-stream" */
     }
   } finally {
     VPJ_CASCATA = false;

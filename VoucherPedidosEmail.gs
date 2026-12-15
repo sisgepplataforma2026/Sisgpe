@@ -1260,7 +1260,7 @@ function vpeProcessarThread_(thread, entrantes, reg, buscarAssociado, sh, forcar
   entrantes.forEach(function (m, iMsg) {
     var anexos = m.getAttachments({ includeInlineImages: false, includeAttachments: true }) || [];
     anexos.forEach(function (a, iAnx) {
-      var tipo = String(a.getContentType() || "").toLowerCase();
+      var tipo = vpeTipoDoArquivo_(a.getContentType(), a.getName()); /* 15/12/2026: foto do WhatsApp vem "octet-stream" e não ia para a IA */
       var tam = a.getSize ? a.getSize() : (a.getBytes() || []).length;
       var n = lista.length + 1;
       var info = { indice: n, nome: a.getName() || ("anexo-" + n), tipo: tipo, msg: iMsg, pos: iAnx, lidoPelaIA: false };
