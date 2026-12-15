@@ -73,7 +73,7 @@ function vpjDe_(r) {
   var b = ext.beneficiario || {};
   var tipo = String(ed.tipoBeneficiario || b.tipo || "").toUpperCase();
   var conflito = (atual ? atual.pend : vpeJson_(r.PENDENCIAS_JSON, [])).some(function (p) { return p.tipo === "CONFLITO" && /CPF/.test(p.texto || ""); });
-  return { r: r, ext: ext, ed: ed, conflito: conflito && !vpeCpf_(ed.cpf), cpf: vpeCpf_(v("cpf")), mail: String(r.REMETENTE_EMAIL || "").toLowerCase(),
+  return { r: r, ext: ext, ed: ed, campos: c, conflito: conflito && !vpeCpf_(ed.cpf), cpf: vpeCpf_(v("cpf")), mail: String(r.REMETENTE_EMAIL || "").toLowerCase(),
     tipo: tipo, nomeBen: tipo && tipo !== "TITULAR" ? (ed.nomeBeneficiario || b.nome || v("nomeBeneficiario")) : "",
     nomeTit: v("nome") || (ext.titular || {}).nome || "",
     data: r.RECEBIDO_EM ? Utilities.formatDate(new Date(r.RECEBIDO_EM), "America/Sao_Paulo", "dd/MM") : "",
@@ -141,7 +141,7 @@ function vpjAvaliar_(ext, ctx, reg, sh) {
   reg = reg || {};
   var g;
   try { g = ext.ehPedido === false ? null : vpjIrmaos_(ext, ctx || {}, reg, sh); } catch (e) { g = null; }
-  if (!g || (!g.pessoa.length)) return vpjCascata_(vpeAvaliar_(ext, ctx), ext, reg, sh);
+  if (!g || (!g.pessoa.length)) return vpjCascata_(vpjComOrdem_(ext, ctx, null), ext, reg, sh);
 
   var x = JSON.parse(JSON.stringify(ext));
   x.titular = x.titular || {}; x.beneficiario = x.beneficiario || {}; x.anexos = x.anexos || [];
@@ -205,9 +205,67 @@ function vpjAvaliar_(ext, ctx, reg, sh) {
     });
   });
 
-  var aval = vpeAvaliar_(x, ctx);
+  var aval = vpjComOrdem_(x, ctx, g);
   vpjOrigens_(aval, ext, x, deOnde, confira);
   return vpjCascata_(aval, ext, reg, sh);
+}
+
+/* ═══ ORDEM DO FILHO SUGERIDA PELA IDADE (15/12/2026) ═══
+   O usuário: no ensino básico a convenção dá 100% ao 1º e ao 2º filho e 60% ao 3º — "o mais novo fica com 60%";
+   "eu posso alterar"; "Sim, pode implementar". O e-mail quase nunca diz a ordem, e sem ela não há percentual.
+   Conta os filhos/enteados da mesma pessoa no ensino básico no MESMO ANO: os pedidos em aberto de outros filhos e
+   os vouchers da memória. Ordena pela data de nascimento (mais velho = 1º). Não sugere quando falta a data de
+   algum, quando são mais de 3 ou quando o e-mail/a equipe já disse a ordem. Só sugere: o campo continua editável. */
+var VPJ_BASICO = ["EDUCACAO_INFANTIL", "CRECHE", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "TECNICO"];
+
+function vpjComOrdem_(x, ctx, g) {
+  var aval = vpeAvaliar_(x, ctx), o = null;
+  try { o = vpjOrdem_(aval, ctx || {}, g); } catch (e) { o = null; }
+  if (!o) return aval;
+  if (o.valor) aval = vpeAvaliar_(Object.assign({}, x, { ordemFilho: o.valor }), ctx);
+  var c = aval.campos && aval.campos.ordemFilho;
+  if (c && !/^editado/.test(c.origem || "")) c.origem = o.origem;
+  return aval;
+}
+
+function vpjOrdem_(aval, ctx, g) {
+  var c = aval && aval.campos;
+  if (!c || !c.tipoBeneficiario || ["FILHO", "ENTEADO"].indexOf(String(c.tipoBeneficiario.valor)) === -1) return null;
+  function v(k) { return c[k] ? String(c[k].valor || "") : ""; }
+  if (VPJ_BASICO.indexOf(v("modalidade").toUpperCase()) === -1 || v("ordemFilho").trim()) return null;
+  var ano = (vpePeriodo_(v("periodo")) || "").slice(0, 4);
+  if (!ano) return { valor: "", origem: "não sugerido: sem o semestre não dá para contar os filhos do ano" };
+  var filhos = [{ nome: v("nomeBeneficiario"), nasc: v("dataNascimento"), de: "este pedido", eu: true }];
+  function por(nome, nasc, de) {
+    if (!nome) return;
+    var ja = filhos.filter(function (f) { return f.nome && vpeNomeBate_(f.nome, nome); })[0];
+    if (ja) { if (!ja.nasc && nasc) ja.nasc = nasc; return; }
+    filhos.push({ nome: nome, nasc: nasc, de: de });
+  }
+  ((g && g.pessoa) || []).forEach(function (s) {
+    if (["FILHO", "ENTEADO"].indexOf(s.tipo) === -1) return;
+    var cs = s.campos || {}, ed = s.ed || {};
+    function w(k) { return ed[k] !== undefined && String(ed[k]).trim() !== "" ? String(ed[k]) : cs[k] ? String(cs[k].valor || "") : ""; }
+    if (VPJ_BASICO.indexOf(w("modalidade").toUpperCase()) === -1 || (vpePeriodo_(w("periodo")) || "").slice(0, 4) !== ano) return;
+    por(s.nomeBen || w("nomeBeneficiario"), w("dataNascimento"), "pedido em aberto (e-mail de " + s.data + ")");
+  });
+  var mem = null;
+  try { mem = typeof ctx.memoriaPessoa === "function" ? ctx.memoriaPessoa(vpeCpf_(v("cpf")), ctx.remetenteEmail) : null; } catch (e) { mem = null; }
+  ((mem && mem.vouchers) || []).forEach(function (m) {
+    if (["FILHO", "ENTEADO"].indexOf(m.tipo) === -1 || VPJ_BASICO.indexOf(m.modalidade) === -1 || String(m.periodo || "").indexOf(ano) !== 0) return;
+    por(m.beneficiario, m.nascimento, "voucher " + m.protocolo + " (memória)");
+  });
+  if (filhos.length > 3) return { valor: "", origem: "não sugerido: " + filhos.length + " filhos no ensino básico em " + ano + " — a equipe decide" };
+  var sem = filhos.filter(function (f) { return !vpeData_(f.nasc); });
+  if (sem.length) return { valor: "", origem: "não sugerido: falta a data de nascimento de " + sem.map(function (f) { return f.nome || "deste filho"; }).join(", ") };
+  filhos.sort(function (a, b) { return vpeData_(a.nasc).getTime() - vpeData_(b.nasc).getTime(); });
+  var hoje = ctx.hoje || new Date(), pos = 0;
+  var linhas = filhos.map(function (f, i) {
+    if (f.eu) pos = i + 1;
+    return (i + 1) + "º · " + f.nome + " · " + vpeIdade_(vpeData_(f.nasc), hoje) + " anos · " + f.de;
+  });
+  return { valor: String(pos), origem: "sugerido pela idade: " + (filhos.length === 1 ? "1 filho" : filhos.length + " filhos") + " em " + ano +
+    (filhos.length === 3 ? " — o mais novo fica com 60%" : "") + " · confira\n" + linhas.join("\n") };
 }
 
 function vpjChaveDoc_(a) {

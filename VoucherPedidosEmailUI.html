@@ -130,6 +130,7 @@
 #vpeModal .vpe-campo small.ia { color: #7c3aed; }
 #vpeModal .vpe-campo small.edit { color: var(--amber); }
 #vpeModal .vpe-campo small.mem { color: #7c3aed; font-weight: 600; }
+#vpeModal .vpe-campo small.sug { color: #1565C0; white-space: pre-line; background: #eff6ff; border-radius: 8px; padding: 6px 8px; line-height: 1.6; }
 #vpeMMem { margin: 0 0 10px; border: 1.5px solid #a78bfa; background: #f5f3ff; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
 #vpeMMem .t { color: #6d28d9; } #vpeMMem .vpe-chip { background: #ede9fe; color: #6d28d9; }
 #vpeMMem .l { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed #ddd6fe; margin-top: 5px; }
@@ -1112,7 +1113,7 @@ var VPE = (function () {
       var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
       var lista = Array.isArray(c[2]) ? c[2] : (c[2] ? (d.opcoes[c[2]] || []) : null);
       var origem = f.origem || "";
-      var cls = /editado/.test(origem) ? "edit" : /^memória/.test(origem) ? "mem" : /IA/.test(origem) ? "ia" : "";
+      var cls = /editado/.test(origem) ? "edit" : /^memória/.test(origem) ? "mem" : /sugerido/.test(origem) ? "sug" : /IA/.test(origem) ? "ia" : "";
       var input;
       if (lista) {
         var vals = lista.slice(); if (f.valor && vals.indexOf(String(f.valor)) === -1) vals.unshift(String(f.valor));

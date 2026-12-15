@@ -126,7 +126,10 @@ b.igual(rBia && campo(rBia, "tipoBeneficiario"), "FILHO", "filho reconhecido pel
 b.igual(rBia && campo(rBia, "nomeBeneficiario"), "PEDRO LIMA COSTA", "nome completo do dependente tirado da certidão (o e-mail só diz \"Pedro\")");
 b.ok(rBia && rBia.ESTADO !== "NAO_ENCONTRADO", "Beatriz é encontrada na base pelo CPF da CNH", rBia && rBia.ESTADO + " · " + pend(rBia));
 b.ok(rBia && !/\bidade\b|24 anos/i.test(pend(rBia)), "9 anos: sem pendência de idade", rBia && pend(rBia));
-b.ok(rBia && /ordem do filho/i.test(pend(rBia)), "o e-mail não diz se é o 1º, 2º ou 3º filho: a regra da CCT pergunta à Secretaria (não adivinha)", rBia && pend(rBia));
+/* 15/12/2026 (usuário: "o mais novo fica com 60%", "eu posso alterar", "Sim, pode implementar"): o e-mail não diz a
+   ordem, então ela é SUGERIDA pela idade dos filhos do ano (VoucherPedidosJuntar.gs, t360) — antes a CCT perguntava. */
+b.igual(rBia && campo(rBia, "ordemFilho"), "1", "o e-mail não diz se é o 1º, 2º ou 3º filho: sugere pela idade (um filho só no ano: 1º)");
+b.ok(rBia && /^sugerido pela idade/.test(((dados(rBia).campos || {}).ordemFilho || {}).origem || ""), "com a origem dizendo que é sugestão");
 
 /* ══════════════════════════════════════════════════════════════════════ */
 b.fluxo("REGRAS · 4. Ilegível vira pedido de reenvio, nunca documento aceito");
