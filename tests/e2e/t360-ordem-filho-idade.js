@@ -26,6 +26,11 @@ const vM = (prot, nome, nasc, mod, per) => voucher({ NUMERO_PROTOCOLO: prot, CPF
   NOME_BENEFICIARIO: nome, DATA_NASCIMENTO_BENEFICIARIO: nasc, MODALIDADE: mod, PERIODO_REFERENCIA: per, STATUS_SOLICITACAO: "EMITIDO", DATA_SOLICITACAO: new Date(2026, 10, 20) });
 vM("BOLSA-2027-000012", "ANA SILVEIRA ROCHA", new Date(2012, 0, 10), "ENSINO_FUNDAMENTAL", "'2027/1");  // conta — gravado com o apóstrofo, como o Voucher grava
 vM("BOLSA-2027-000013", "LUCAS SILVEIRA ROCHA", new Date(2005, 4, 2), "GRADUACAO", "2027/1");          // faculdade: não conta
+/* bolsa ANUAL: o período é gravado só com o ano ("'2027") — conta do mesmo jeito (15/12/2026) */
+const CPF_T = "86288366757";
+shA.appendRow([CPF_T, "TEREZA ANUAL", "SIM", "tereza@exemplo.com", "27999990004", "ESCOLA DELTA"]);
+voucher({ NUMERO_PROTOCOLO: "BOLSA-2027-000020", CPF_SOLICITANTE: CPF_T, EMAIL: "tereza@exemplo.com", TIPO_BENEFICIARIO: "FILHO", NOME_BENEFICIARIO: "TEO ANUAL",
+  DATA_NASCIMENTO_BENEFICIARIO: new Date(2009, 1, 1), MODALIDADE: "ENSINO_MEDIO", PERIODO_REFERENCIA: "'2027", STATUS_SOLICITACAO: "EMITIDO", DATA_SOLICITACAO: new Date(2026, 10, 20) });
 vM("BOLSA-2026-000099", "BIA SILVEIRA ROCHA", new Date(2010, 6, 7), "ENSINO_MEDIO", "2026/2");         // outro ano: não conta
 
 const EXT = {};
@@ -38,6 +43,7 @@ EXT.EDU = filho(CPF_M, "Eduardo Silveira Rocha", "10/03/2015", "6º ano");
 EXT.PEDRO = filho(CPF_M, "Pedro Silveira Rocha", "01/05/2018", "3º ano");
 EXT.CAIO = filho(CPF_O, "Caio Outra Pessoa", "", "5º ano");
 EXT.RITA = filho(CPF_R, "Joana Terceira", "02/02/2016", "4º ano", { ordem_filho: "2" });
+EXT.TEREZA = filho(CPF_T, "Tina Anual", "05/05/2014", "7º ano");
 EXT.RITA2 = filho(CPF_R, "Joana Terceira", "02/02/2016", "4º ano");
 let seq = 0;
 function anexo(nome) { const by = Buffer.from("x-" + nome); return { getName: () => nome, getContentType: () => "application/pdf", getBytes: () => by, getSize: () => by.length }; }
@@ -75,6 +81,11 @@ b.ok(!/LUCAS|BIA/.test(o), "o da faculdade e o de outro ano não contam");
 b.ok(!/Ordem do filho inválida/.test(pend(P)), "e a pendência da ordem some", pend(P));
 const E2 = reler(E.ID_PEDIDO);
 b.ok(/3 filhos em 2027/.test(ori(E2, "ordemFilho")) && val(E2, "ordemFilho") === "2", "o pedido do Eduardo, reavaliado, conta o Pedro e continua 2º", ori(E2, "ordemFilho"));
+
+b.fluxo("bolsa anual: o irmão com o período só no ano também conta");
+const T = ler("TEREZA", "Tereza <tereza@exemplo.com>", 12, 0);
+b.igual(val(T, "ordemFilho"), "2", "Tina (2014) depois do Teo (2009, voucher anual '2027): 2º", ori(T, "ordemFilho"));
+b.ok(/1º · TEO ANUAL · \d+ anos · voucher BOLSA-2027-000020 \(memória\)/.test(ori(T, "ordemFilho")), "e o Teo aparece na lista", ori(T, "ordemFilho"));
 
 b.fluxo("quando não sugere, e quem manda");
 const C = ler("CAIO", "Otavio <otavio@exemplo.com>", 12, 0);
