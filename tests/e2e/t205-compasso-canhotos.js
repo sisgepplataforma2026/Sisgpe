@@ -205,7 +205,9 @@ if (!dom.jsdomDisponivel()) {
   const nFaixas = manual.split(" ").length;
   b.igual(capas, nFaixas, "uma capa por faixa (" + capas + ")");
   b.ok(/<span>LETRAS<\/span><b>A – F<\/b>/.test(doc) && /<span>MESA<\/span><b>1<\/b><i>de 4<\/i>/.test(doc) && /Canhotos entregues/.test(doc), "a capa diz as letras, a mesa e tem o controle de entrega");
-  const folhas = doc.replace(/<section class="folha capa">[\s\S]*?<\/section>/g, "").split('<section class="folha">').slice(1);
+  /* 15/12/2026: os canhotos EM BRANCO (bônus da ficha) saem no fim, numerados em continuação — conferidos à parte. */
+  const brancas = doc.match(/<section class="folha branco">[\s\S]*?<\/section>/g) || [];
+  const folhas = doc.replace(/<section class="folha (capa|branco)">[\s\S]*?<\/section>/g, "").split('<section class="folha">').slice(1);
   b.ok(folhas.length >= 10, "gera as folhas (paisagem, 4 por folha, o padrão desde 04/11/2026): " + folhas.length);
   /* O título grande só na capa; as folhas da lista com o cabeçalho fino. */
   b.igual(folhas.filter(f => /class="bn-wrap"/.test(f)).length, 0, "nenhuma folha da lista repete o título grande");
@@ -236,6 +238,10 @@ if (!dom.jsdomDisponivel()) {
   b.ok(!/@x\.com|9000000000/.test(doc), "a folha não traz e-mail nem CPF");
   b.ok(/border-left:1mm dashed/.test(doc), "a linha de corte é grossa (1 mm), não um fio");
   b.ok(/window\.print\(\)/.test(doc), "a janela já abre pronta para imprimir");
+  const numsBr = brancas.map(f => [...f.matchAll(/<td class="n">(\d+)<\/td>/g)].map(m => m[1])).flat();
+  b.igual(numsBr.length, 20, "no fim, 20 canhotos em branco (o padrão)");
+  b.igual(numsBr[0] + "…" + numsBr[numsBr.length - 1], "0061…0080", "numerados em continuação dos 60 inscritos");
+  b.ok(doc.lastIndexOf('<section class="folha branco">') > doc.lastIndexOf('<section class="folha">'), "as em branco vêm depois de todas as folhas das faixas");
 
   b.passo("8. prévia: uma folha só, sem disparar a impressão");
   t.clicar("#canhBtPrevia");

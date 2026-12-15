@@ -52,12 +52,32 @@
   #compassoCanhotos .cn-bt.pri{background:var(--navy,#001f4d);color:#fff}
   #compassoCanhotos .cn-bt.sec{background:#fff;color:var(--navy,#001f4d);border:1.5px solid #d8e0ea}
   #compassoCanhotos .cn-bt:disabled{opacity:.45;cursor:default}
+  #compassoCanhotos .cn-drive{display:flex;gap:12px;align-items:center;border:1.5px solid #bfe3d3;background:#f0fbf6;border-radius:12px;padding:12px 14px}
+  #compassoCanhotos .cn-drive .ic{font-size:24px}#compassoCanhotos .cn-drive b{color:var(--navy,#001f4d);font-size:14px}
+  #compassoCanhotos .cn-drive small{display:block;color:#4b5565;font-size:12px;margin-top:3px}
+  #compassoCanhotos .cn-novos{border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:13px}
+  #compassoCanhotos [hidden]{display:none!important}
+  #compassoCanhotos .cn-anexar{display:inline-block;margin-top:10px;font-size:12.5px;color:var(--blue,#1565C0)}
   #compassoCanhotos .cn-msg{font-size:13px;font-weight:700;color:#0f8a5f}
 </style>
 
   <div class="cn-etapa">
     <h3>① Planilha de inscritos</h3>
-    <p class="cn-nota">A planilha de respostas do formulário de inscrição, exportada (.xlsx, .xls, .csv ou .ods).
+    <!-- 15/12/2026: a planilha vem do Drive sozinha (CompassoCanhotosDrive.gs); anexar continua possível. -->
+    <p class="cn-nota">O SISGEP lê direto a planilha de respostas do formulário, no Drive. Toda vez que esta tela abre, vem a lista mais nova — não precisa baixar nem anexar. Nada é gravado na planilha.</p>
+    <div class="cn-drive"><div class="ic">🟩</div><div><b id="canhDriveNome">Lendo a planilha do Drive…</b><small id="canhDriveSub"></small></div></div>
+    <div class="cn-novos" id="canhNovos" hidden></div>
+    <div class="cn-linha" style="margin-top:10px">
+      <button class="cn-bt sec" id="canhBtAtualizar">↻ Atualizar agora</button>
+      <button class="cn-bt sec" id="canhBtTrocar">Trocar planilha</button>
+    </div>
+    <div class="cn-linha" id="canhTrocarBox" style="margin-top:8px" hidden>
+      <input type="text" id="canhTrocarLink" placeholder="Cole o link da planilha do Drive">
+      <button class="cn-bt pri" id="canhBtTrocarOk">Usar esta planilha</button>
+    </div>
+    <a href="#" class="cn-anexar" id="canhAnexarLink">ou anexar um arquivo, como hoje</a>
+    <div id="canhAnexarBox" hidden>
+    <p class="cn-nota" style="margin-top:10px">A planilha de respostas do formulário de inscrição, exportada (.xlsx, .xls, .csv ou .ods).
       O SISGEP lê, confere e monta os canhotos. Nada é gravado: o arquivo é lido e descartado.</p>
     <div class="cn-solta" id="canhSolta">
       <div style="font-size:28px">📄</div>
@@ -65,6 +85,7 @@
       <span id="canhSoltaSub">O número do canhoto é a ordem de inscrição</span>
     </div>
     <input type="file" id="canhArq" accept=".xlsx,.xls,.csv,.ods" hidden>
+    </div>
     <div id="canhLido" hidden>
       <div class="cn-kpis">
         <div class="cn-kpi"><div class="n" id="canhTotal">0</div><div class="r">Vão para a urna</div></div>
@@ -116,6 +137,18 @@
     </div>
     <p class="cn-nota" style="margin:12px 0 0">Abre numa janela nova, já pronta para imprimir. Para mandar à gráfica,
       escolha <b>Salvar como PDF</b> no destino da impressão.</p>
+  </div>
+
+  <!-- 15/12/2026 (usuário): canhotos em branco para o bônus da ficha de sindicalização (inscrições já
+       fechadas), escritos à caneta. Numeração CONTINUA a dos inscritos; saem no fim das folhas. -->
+  <div class="cn-etapa off" id="canhEtapaBranco">
+    <h3>④ Canhotos em branco (bônus da ficha de sindicalização)</h3>
+    <div class="cn-linha">
+      <span style="font-size:13.5px;font-weight:600">Quantos?</span> <input type="number" id="canhBrQtd" min="0" max="300" value="20">
+      <span style="font-size:13.5px;font-weight:600">Começar do Nº</span> <input type="number" id="canhBrIni" min="1" value="1" style="width:84px">
+      <button class="cn-bt sec" id="canhBtBranco">🖨 Gerar só os em branco</button>
+    </div>
+    <p class="cn-nota" style="margin:10px 0 0" id="canhBrNota"></p>
   </div>
 
 <script>
@@ -179,6 +212,7 @@
     g('canhEtapaFaixas').classList.remove('off');
     g('canhEtapaGerar').classList.remove('off');
     calcular();
+    brAtualizar();
   }
 
   /* ── ② faixas ───────────────────────────────────────────────────────── */
@@ -555,6 +589,7 @@
           paginas.push(folha(f, pags[i], i, pags.length, G));
         }
       });
+      if(!soPrevia) paginas=paginas.concat(paginasBranco(G));   // ④ os em branco, no fim (15/12/2026)
       w.document.open(); w.document.write(documento(paginas, !soPrevia, G)); w.document.close();
       var semB=ARTE.indexOf('/*SEM_BANNER*/')===0;
       msg((soPrevia ? 'Prévia aberta.' : paginas.length+' folha(s) prontas para imprimir.')+(semB?' ATENÇÃO: sem banner — o arquivo do banner não está no Drive.':''), semB);
@@ -565,6 +600,127 @@
       .withFailureHandler(function(e){ w.close(); msg('Não consegui carregar a arte: '+((e&&e.message)||e), true); })
       .compassoCanhotos_arte(token());
   }
+  /* ── ① A PLANILHA DO DRIVE (15/12/2026, CompassoCanhotosDrive.gs) ─────────────────────────────
+     Lê sozinha quando a tela de canhotos aparece (não quando o SISGEP abre) e no ↻. Quem anexou um
+     arquivo continua com o arquivo até clicar em ↻. */
+  var LIDO_EM=0, USOU_ARQUIVO=false, BR_INI_MEXIDO=false;
+  function lerDrive(){
+    LIDO_EM=Date.now(); USOU_ARQUIVO=false;
+    g('canhDriveNome').textContent='Lendo a planilha do Drive…'; g('canhDriveSub').textContent='';
+    google.script.run.withSuccessHandler(lidoDrive)
+      .withFailureHandler(function(e){ driveFalhou((e&&e.message)||String(e)); })
+      .compassoCanhotos_lerDrive(token());
+  }
+  function driveFalhou(t){
+    g('canhDriveNome').textContent='Não consegui ler a planilha do Drive';
+    g('canhDriveSub').textContent=t+' — use “Trocar planilha” ou anexe o arquivo.';
+  }
+  function lidoDrive(res){
+    if(!res||!res.ok){ driveFalhou((res&&res.erro)||'erro desconhecido'); return; }
+    var p=res.planilha||{}, nv=g('canhNovos');
+    g('canhDriveNome').textContent=p.nome||'Planilha do Drive';
+    g('canhDriveSub').textContent='Lida agora, '+p.lidaEm+(res.aba?' · aba "'+res.aba+'"':'')+(p.alteradaEm?' · alterada no Drive em '+p.alteradaEm:'');
+    if(res.novos&&res.novos.quantos>0){
+      nv.innerHTML='🆕 <b>'+res.novos.quantos+(res.novos.quantos>1?' inscrições novas':' inscrição nova')+'</b> desde a última leitura ('+esc(res.novos.desde)+'). Os números de quem já estava não mudam.';
+      nv.hidden=false;
+    } else nv.hidden=true;
+    g('canhTrocarBox').hidden=true;
+    lido(res, p.nome||'Planilha do Drive');
+  }
+  g('canhBtAtualizar').addEventListener('click',lerDrive);
+  g('canhBtTrocar').addEventListener('click',function(){ var b=g('canhTrocarBox'); b.hidden=!b.hidden; if(!b.hidden) g('canhTrocarLink').focus(); });
+  g('canhBtTrocarOk').addEventListener('click',function(){
+    var link=g('canhTrocarLink').value.trim();
+    if(!link){ msg('Cole o link da planilha.', true); return; }
+    LIDO_EM=Date.now(); g('canhDriveNome').textContent='Abrindo a planilha…'; g('canhDriveSub').textContent='';
+    google.script.run.withSuccessHandler(lidoDrive)
+      .withFailureHandler(function(e){ driveFalhou((e&&e.message)||String(e)); })
+      .compassoCanhotos_trocarPlanilha(link, token());
+  });
+  g('canhAnexarLink').addEventListener('click',function(e){ e.preventDefault(); var b=g('canhAnexarBox'); b.hidden=!b.hidden; });
+  g('canhArq').addEventListener('change',function(){ USOU_ARQUIVO=true; });
+  solta.addEventListener('drop',function(){ USOU_ARQUIVO=true; });
+  (function(){
+    var raiz=g('compassoCanhotos'), pai=raiz&&raiz.closest?raiz.closest('.ev-conteudo'):null;
+    function talvezLer(){ if((pai&&pai.hidden)||USOU_ARQUIVO||Date.now()-LIDO_EM<60000) return; lerDrive(); }
+    if(pai&&window.MutationObserver) new MutationObserver(talvezLer).observe(pai,{attributes:true,attributeFilter:['hidden']});
+    talvezLer();
+  })();
+
+  /* ── ④ CANHOTOS EM BRANCO (15/12/2026) — bônus da ficha de sindicalização, à caneta. A numeração
+     continua a dos inscritos (o último é LISTA.length); saem no fim de "Gerar todas as folhas". ── */
+  function pad4(n){ return ('000'+n).slice(-4); }
+  function brQtd(){ return Math.max(0,Math.min(300,parseInt(g('canhBrQtd').value,10)||0)); }
+  function brIni(){ return Math.max(1,parseInt(g('canhBrIni').value,10)||1); }
+  function brAtualizar(){
+    if(!LISTA.length) return;
+    g('canhEtapaBranco').classList.remove('off');
+    if(!BR_INI_MEXIDO) g('canhBrIni').value=LISTA.length+1;
+    var q=brQtd(), i0=brIni(), G=geometria(orient(), porFolha()), fl=q?Math.ceil(q/G.nDem):0;
+    g('canhBrNota').innerHTML=q
+      ? 'Nº <b>'+pad4(i0)+'</b> a <b>'+pad4(i0+q-1)+'</b> — continua a numeração dos inscritos (o último é o '+pad4(LISTA.length)+'). '+
+        q+' canhoto'+(q>1?'s':'')+' · '+fl+' folha'+(fl>1?'s':'')+', na folha e no número por folha escolhidos acima. Também saem no fim de “Gerar todas as folhas”.'
+      : 'Nenhum canhoto em branco.';
+  }
+  function paginasBranco(G){
+    var q=brQtd(), i0=brIni(), nums=[], pags=[];
+    for(var k=0;k<q;k++) nums.push(pad4(i0+k));
+    for(var j=0;j<nums.length;j+=G.nDem) pags.push(nums.slice(j,j+G.nDem));
+    return pags.map(function(ns,idx){ return folhaBranco(ns, idx, pags.length, G); });
+  }
+  /* Como folha(), com Nome e Escola em branco dos dois lados: na lista, linhas para escrever. */
+  function folhaBranco(nums, idx, total, G){
+    var topoTab=G.topoDem, cabTop=G.cabDem, altC=G.altC, largC=G.largC; camposPara(G);
+    var linhas='', canhotos='', lab='font:600 '+G.fEs+'pt "Barlow Condensed",Arial Narrow,Arial,sans-serif;color:#1f4fd0;flex:none';
+    var lin='<div style="display:flex;align-items:flex-end;gap:1.6mm;height:'+Math.max(6,(G.altLinha-8)/2).toFixed(1)+'mm"><span style="'+lab+'">';
+    for(var i=0;i<G.nDem;i++){
+      var tr='<tr style="height:'+G.altLinha.toFixed(2)+'mm"';
+      if(!nums[i]){ linhas+=tr+' class="vz"><td></td><td></td></tr>'; continue; }
+      linhas+=tr+'><td class="n">'+nums[i]+'</td><td style="padding:1mm 2.5mm 2.5mm">'+
+        lin+'Nome:</span><i style="flex:1;border-bottom:.35mm solid #1c3fae"></i></div>'+
+        lin+'Escola:</span><i style="flex:1;border-bottom:.35mm solid #1c3fae"></i></div></td></tr>';
+      var topo=topoTab+ALT_TH+i*G.altLinha;
+      canhotos+='<span class="tes" style="top:'+(topo+G.altLinha/2-2.6).toFixed(2)+'mm">✂</span>'+
+        '<div class="canh-arte cv-c" style="top:'+(topo+(G.altLinha-altC)/2).toFixed(2)+'mm;height:'+altC.toFixed(2)+'mm;width:'+largC.toFixed(2)+'mm">'+
+          (G.artW<largC-.5 ? '<div class="canh-arte cv-art"></div>' : '')+
+          caixa('nome','Nome:','',altC)+caixa('escola','Escola:','',altC)+campoUrna(altC)+
+        '</div>';
+    }
+    return '<section class="folha branco">'+
+      '<div class="cont"><span>CONTROLE E CANHOTOS DO SORTEIO · EXTRAS EM BRANCO — BÔNUS DA FICHA DE SINDICALIZAÇÃO</span>'+
+        '<span>folha '+(idx+1)+' de '+total+'</span></div>'+
+      '<div class="cab esq" style="top:'+cabTop+'mm"><b>LISTA DE CONTROLE</b> '+(G.o==='retrato'?'(fica na portaria)':'(permanece na portaria)')+'</div>'+
+      '<div class="cab dir" style="top:'+cabTop+'mm"><b>CANHOTOS</b> (destacar e entregar ao participante)</div>'+
+      '<table style="top:'+topoTab+'mm"><colgroup><col style="width:'+G.colN+'mm"><col></colgroup>'+
+        '<tr style="height:'+ALT_TH+'mm"><th>Nº</th><th>Participante e escola</th></tr>'+linhas+'</table>'+
+      '<div class="th-dir" style="top:'+topoTab+'mm;height:'+ALT_TH+'mm">'+(G.largC>130?'✂ Destaque pela linha pontilhada e entregue ao participante':'✂ Destaque pela linha pontilhada')+'</div>'+
+      '<div class="corte" style="top:'+(cabTop-1)+'mm"></div>'+cortes(nums.length, G, topoTab)+canhotos+
+      '<div class="rod"><span>No Compasso da Vida 2026 · SindEducação-ES · Festa dos Educadores · 19/12/2026</span>'+
+        '<span><b>Extras em branco</b> · folha '+(idx+1)+' de '+total+'</span></div>'+
+    '</section>';
+  }
+  function canhGerarBranco(){
+    if(!LISTA.length){ msg('Carregue a planilha primeiro: a numeração continua a dos inscritos.', true); return; }
+    var G=geometria(orient(), porFolha()), pags=paginasBranco(G);
+    if(!pags.length){ msg('Escolha quantos canhotos em branco.', true); return; }
+    var w=window.open('','_blank');
+    if(!w){ msg('O navegador bloqueou a janela nova. Permita pop-ups para o SISGEP.', true); return; }
+    w.document.write('<p style="font:16px Arial;padding:30px">Montando as folhas…</p>');
+    var montar=function(){ w.document.open(); w.document.write(documento(pags, true, G)); w.document.close();
+      msg(pags.length+' folha(s) de canhotos em branco prontas para imprimir.'); };
+    if(ARTE){ montar(); return; }
+    google.script.run
+      .withSuccessHandler(function(css){ ARTE=css||''; montar(); })
+      .withFailureHandler(function(e){ w.close(); msg('Não consegui carregar a arte: '+((e&&e.message)||e), true); })
+      .compassoCanhotos_arte(token());
+  }
+  window.canhGerarBranco=canhGerarBranco;
+  g('canhBtBranco').addEventListener('click',canhGerarBranco);
+  g('canhBrQtd').addEventListener('input',brAtualizar);
+  g('canhBrIni').addEventListener('input',function(){ BR_INI_MEXIDO=true; brAtualizar(); });
+  g('compassoCanhotos').addEventListener('change',function(e){
+    var n=e.target&&e.target.name; if(n==='canhOrient'||n==='canhPorFolha') brAtualizar(); });
+
   window.canhGerar=canhGerar;
   g('canhBtPrevia').addEventListener('click',function(){ canhGerar(true); });
   g('canhBtGerar').addEventListener('click',function(){ canhGerar(false); });

@@ -105,7 +105,7 @@ function fatiar(arquivo) {
  *
  * @param {Object} g        escopo global do gas.js, com os .gs já carregados
  * @param {Array}  arquivos nomes de .html, na ordem em que o index.html inclui
- * @param {Object} opts     { token }
+ * @param {Object} opts     { token, envolver(corpo) — p/ pôr a tela dentro de uma seção, como no index }
  */
 function montar(g, arquivos, opts) {
   opts = opts || {};
@@ -113,7 +113,7 @@ function montar(g, arquivos, opts) {
 
   const partes = arquivos.map(fatiar);
   const dom = new JSDOM(
-    "<!doctype html><html><body>" + partes.map(function (p) { return p.corpo; }).join("\n") + "</body></html>",
+    "<!doctype html><html><body>" + (opts.envolver || function (c) { return c; })(partes.map(function (p) { return p.corpo; }).join("\n")) + "</body></html>",
     { runScripts: "outside-only", pretendToBeVisual: true }
   );
   const win = dom.window;
