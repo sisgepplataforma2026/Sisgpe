@@ -451,11 +451,17 @@ function vpeAvaliar_(ext, ctx) {
   var memTel = tit.telefone || (assoc && assoc.telefone) ? null : vmpMemoria_(mem, "telefone");
 
   /* ── nome: o do cadastro manda; o do documento confere ── */
+  /* 15/12/2026 (usuário: o nome ficava vazio na conferência — "tem que ajustar"): sem cadastro, documento, e-mail ou
+     comprovante, vem da memória da pessoa e, por último, do nome de quem mandou o e-mail, com a origem à vista. */
+  var nomeAchado = (assoc && assoc.nome) || (docTit && docTit.nomePessoa) || tit.nome || (prova && prova.nomePessoa) || "";
+  var memNome = nomeAchado ? null : vmpMemoria_(mem, "nome");
+  var remNome = nomeAchado || memNome ? "" : String(ctx.remetenteNome || "").replace(/["<>]/g, "").trim();
   campo("nome",
-    (assoc && assoc.nome) || (docTit && docTit.nomePessoa) || tit.nome || (prova && prova.nomePessoa) || "",
+    nomeAchado || (memNome && memNome.valor) || remNome,
     assoc && assoc.nome ? "cadastro de associados"
       : docTit && docTit.nomePessoa ? "lido no documento anexo"
-      : tit.nome ? "escrito no e-mail" : "lido no " + provaRot);
+      : tit.nome ? "escrito no e-mail" : prova && prova.nomePessoa ? "lido no " + provaRot
+      : memNome ? memNome.origem : "nome de quem mandou o e-mail — confira");
   if (docTit && docTit.nomePessoa && prova && prova.nomePessoa && !vpeNomeBate_(docTit.nomePessoa, prova.nomePessoa)) {
     add("CONFLITO", "O nome do documento (" + docTit.nomePessoa + ") não bate com o do " + provaRot + " (" +
       prova.nomePessoa + ").");
@@ -608,7 +614,22 @@ function vpeAvaliar_(ext, ctx) {
   var idade = "";
   var temIR = doTipo("IMPOSTO_RENDA").length > 0;
   if (dependente) {
-    var nomeBen = campo("nomeBeneficiario", ben.nome || "", "escrito no e-mail");
+    /* 15/12/2026: sem o nome no e-mail, vem do documento do dependente (se só um, e não é o do titular) ou da memória
+       (se ela tem um só beneficiário desse tipo). Mais de um, a pessoa escolhe — nunca por palpite. */
+    var nomeTitRef = (campos.nome && campos.nome.valor) || "", benDoc = null, benMem = null;
+    if (!ben.nome) {
+      var candDoc = docsId.concat(doTipo("CERTIDAO_NASCIMENTO")).filter(function (d) {
+        return d !== docTit && d.nomePessoa && !(nomeTitRef && vpeNomeBate_(d.nomePessoa, nomeTitRef)); });
+      if (candDoc.length === 1) benDoc = candDoc[0];
+      if (!benDoc && mem && mem.vouchers) {
+        var deps = mem.vouchers.filter(function (v) { return v.tipo === tipoBen && v.beneficiario; }), nomesDep = [];
+        deps.forEach(function (v) { if (!nomesDep.some(function (n) { return vpeNomeBate_(n, v.beneficiario); })) nomesDep.push(v.beneficiario); });
+        if (nomesDep.length === 1) { benMem = deps[0]; if (!memV) memV = benMem; }
+        else if (nomesDep.length > 1) add("INTERNO", "O e-mail não diz o nome; a memória tem: " + nomesDep.join(", ") + " — escolha.");
+      }
+    }
+    var nomeBen = campo("nomeBeneficiario", ben.nome || (benDoc && benDoc.nomePessoa) || (benMem && benMem.beneficiario) || "",
+      ben.nome ? "escrito no e-mail" : benDoc ? "lido no documento anexo" : benMem ? vmpOrigem_(benMem) : "");
     if (!nomeBen) add("FALTA", "Nome do(a) beneficiário(a) não informado.", "Nome completo do(a) dependente", "NOME_BEN");
 
     if (tipoBen === "FILHO" || tipoBen === "ENTEADO") {

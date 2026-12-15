@@ -60,6 +60,7 @@ function vmpCriarBusca_() {
             instituicao: txt(col(l, "INSTITUICAO_ENSINO")), emailInstituicao: txt(col(l, "EMAIL_INSTITUICAO")),
             escola: txt(col(l, "ESCOLA_SELECIONADA")), telefone: txt(col(l, "TELEFONE")),
             percentual: txt(col(l, "PERCENTUAL_APLICADO")), cpf: vpeCpf_(col(l, "CPF_SOLICITANTE")),
+            nome: txt(col(l, "NOME_SOLICITANTE")),
             email: txt(col(l, "EMAIL")).toLowerCase()
           };
           if (v.cpf) (idx.porCpf[v.cpf] = idx.porCpf[v.cpf] || []).push(v);
