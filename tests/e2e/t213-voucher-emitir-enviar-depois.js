@@ -97,7 +97,7 @@ b.igual(emiDepois.CODIGO_VALIDACAO, emi.CODIGO_VALIDACAO, "e o MESMO código");
 const resp = saida().filter(r => r.THREAD_ID === thAna.id).pop();
 b.ok(resp && resp.STATUS === "PENDENTE" && resp.ANEXOS_FILE_IDS, "a resposta entrou na fila, na conversa da Ana, com o PDF");
 b.ok(!saida().some(r => r.THREAD_ID === thEdu.id), "o Eduardo, não marcado, não foi");
-b.igual((String(resp.HTML).match(/Marcelha Aline/g) || []).length, 1,
+b.igual((String(resp.HTML).match(/Marcelha Aline/gi) || []).length, 1,
   "o voucher sai com a assinatura padrão da Secretaria (09/12/2026), uma vez só, mesmo enviado pelo Wanderson");
 b.ok(!/Wanderson N Castelo/.test(String(resp.HTML)), "sem a assinatura do Wanderson");
 b.igual(pedidoDa(thAna).ESTADO, "CONCLUIDO", "a Ana fica concluída");

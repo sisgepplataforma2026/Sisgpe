@@ -131,7 +131,7 @@ b.igual(g.Utilities.formatDate(new Date(emiP.DATA_DOCUMENTO), "America/Sao_Paulo
 SIM.ciclo();
 const e4 = outboxDe("paula@exemplo.com").pop();
 b.ok(e4 && e4 !== e2 && (e4.attachments || []).length >= 1, "saiu na conversa da Paula, com o PDF");
-b.igual((e4.htmlBody.match(/Marcelha Aline/g) || []).length, 1, "assinado pela Secretaria (09/12/2026), uma vez, mesmo enviado pelo Wanderson");
+b.igual((e4.htmlBody.match(/Marcelha Aline/gi) || []).length, 1, "assinado pela Secretaria (09/12/2026), uma vez, mesmo enviado pelo Wanderson");
 b.ok(!/Wanderson N Castelo/.test(e4.htmlBody), "sem a assinatura do Wanderson junto");
 b.igual(ped("paula@exemplo.com").ESTADO, "CONCLUIDO", "Paula concluída");
 b.igual(ped("rita@exemplo.com").ESTADO, "EMITIDO", "Rita, não marcada, continua aguardando envio");
