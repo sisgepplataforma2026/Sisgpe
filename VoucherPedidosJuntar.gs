@@ -45,6 +45,8 @@ var VPJ_DIAS = 120;
 
 /* Lido sempre da aba (sem cache: uma correção feita na tela nunca fica velha), só as colunas que a junção usa. */
 function vpjLinhas_(sh) {
+  if (VPJ_LINHAS_FIXAS) return VPJ_LINHAS_FIXAS.concat(Object.keys(VPJ_ATUAL).map(function (id) { return VPJ_ATUAL[id].reg; })
+    .filter(function (a) { return !VPJ_LINHAS_FIXAS.some(function (o) { return String(o.ID_PEDIDO) === String(a.ID_PEDIDO); }); }));
   sh = sh || vpeAba_();
   var out = [], n = sh.getLastRow() - 1;
   if (n > 0) {
@@ -244,26 +246,92 @@ function vpjCascata_(aval, ext, reg, sh) {
   VPJ_CASCATA = true;
   try {
     var g = vpjIrmaos_(ext, { camposEditados: (vpeJson_(reg.DADOS_JSON, {}) || {}).editados || {} }, reg, sh);
-    g.pessoa.filter(function (s) { return s.aberto && s.r.__linha; }).forEach(function (s) {
-      var r = vpeLinhaPor_(sh, "ID_PEDIDO", s.r.ID_PEDIDO);   // a linha inteira, lida agora
-      if (!r || [VPE_ESTADOS.CONCLUIDO, VPE_ESTADOS.EMITIDO, VPE_ESTADOS.IGNORADO].indexOf(String(r.ESTADO)) > -1) return;
-      var antes = [r.ESTADO, r.PENDENCIAS_JSON, r.RESPOSTA_SUGERIDA, r.DADOS_JSON, r.ATUALIZADO_EM];
-      try {
-        vpeReavaliar_(r, {}, "");
-        if (antes[0] === VPE_ESTADOS.AGUARDANDO && r.ESTADO !== VPE_ESTADOS.PRONTO) { r.ESTADO = antes[0]; r.RESPOSTA_SUGERIDA = antes[2]; }
-        if (r.ESTADO === antes[0] && r.PENDENCIAS_JSON === antes[1] &&
-            JSON.stringify((vpeJson_(r.DADOS_JSON, {}) || {}).campos) === JSON.stringify((vpeJson_(antes[3], {}) || {}).campos)) {
-          r.DADOS_JSON = antes[3]; r.RESPOSTA_SUGERIDA = antes[2]; r.ATUALIZADO_EM = antes[4];
-          return;
-        }
-        vpeGravar_(r, sh);
-      } catch (e) {
-        Logger.log("vpjCascata_ " + r.ID_PEDIDO + ": " + e.message);
-      }
-    });
+    g.pessoa.forEach(function (s) { vpjReconferirUm_(s.r.ID_PEDIDO, sh); });
+    /* a reconferência de uma vez dos pedidos já lidos (vpjReconferirAbertos_), aos poucos, até terminar */
+    if (!VPJ_AUTO_RODOU) {
+      VPJ_AUTO_RODOU = true;
+      try { vpjReconferirAbertos_({ limiteMs: 45000, pular: String(reg.ID_PEDIDO) }); } catch (eA) { Logger.log("vpjReconferirAbertos_: " + eA.message); }
+    }
   } finally {
     VPJ_CASCATA = false;
     delete VPJ_ATUAL[String(reg.ID_PEDIDO)];
   }
   return aval;
+}
+
+/** Reconfere UM pedido aberto, lido agora da aba. Grava só se algo mudou. "Aguardando" só sai se ficar pronto. */
+function vpjReconferirUm_(id, sh) {
+  var r = vpeLinhaPor_(sh, "ID_PEDIDO", id);
+  if (!r || [VPE_ESTADOS.CONCLUIDO, VPE_ESTADOS.EMITIDO, VPE_ESTADOS.IGNORADO].indexOf(String(r.ESTADO)) > -1) return false;
+  if (!(vpeJson_(r.DADOS_JSON, {}) || {}).extracao) return false;
+  var antes = [r.ESTADO, r.PENDENCIAS_JSON, r.RESPOSTA_SUGERIDA, r.DADOS_JSON, r.ATUALIZADO_EM];
+  try {
+    vpeReavaliar_(r, {}, "");
+    if (antes[0] === VPE_ESTADOS.AGUARDANDO && r.ESTADO !== VPE_ESTADOS.PRONTO) { r.ESTADO = antes[0]; r.RESPOSTA_SUGERIDA = antes[2]; }
+    if (r.ESTADO === antes[0] && r.PENDENCIAS_JSON === antes[1] &&
+        JSON.stringify((vpeJson_(r.DADOS_JSON, {}) || {}).campos) === JSON.stringify((vpeJson_(antes[3], {}) || {}).campos)) return false;
+    vpeGravar_(r, sh);
+    return true;
+  } catch (e) {
+    Logger.log("vpjReconferirUm_ " + id + ": " + e.message);
+    return false;
+  }
+}
+
+/* ═══ RECONFERIR DE UMA VEZ OS PEDIDOS JÁ LIDOS (15/12/2026) ═══
+   O usuário: "Sim, cria a rotina e publica em produção". Os pedidos lidos antes desta mudança (ex.: os
+   dois e-mails da Marina) só juntariam com mensagem nova. Esta rotina reavalia, uma vez, cada pedido em
+   aberto — só recalcula a conferência: não envia, não emite, não muda a extração nem o que a equipe
+   editou. Roda sozinha na primeira leitura de e-mail de voucher depois da publicação (até 45 s por
+   leitura) e continua de onde parou nas seguintes, até terminar (propriedade VPJ_RECONFERIR). Pelo
+   editor: voucherReconferirPedidosAbertos (até ~4 min por execução). */
+var VPJ_AUTO_RODOU = false;
+var VPJ_LINHAS_FIXAS = null;
+
+function vpjReconferirAbertos_(opcoes) {
+  opcoes = opcoes || {};
+  var props = PropertiesService.getScriptProperties();
+  var marca = String(props.getProperty("VPJ_RECONFERIR") || "");
+  if (marca === "FEITO" && !opcoes.deNovo) return { feito: true, revistos: 0, mudaram: 0, faltam: 0 };
+  var cursor = opcoes.deNovo ? "" : marca, inicio = Date.now(), limite = opcoes.limiteMs || 240000;
+  var sh = vpeAba_();
+  var ids = vpjLinhas_(sh).filter(function (r) {
+    return [VPE_ESTADOS.CONCLUIDO, VPE_ESTADOS.EMITIDO, VPE_ESTADOS.IGNORADO].indexOf(String(r.ESTADO)) === -1;
+  }).map(function (r) { return String(r.ID_PEDIDO); }).sort().filter(function (id) { return id > cursor; });
+  /* uma busca de associados e de escolas para a rotina inteira (vpeReavaliar_ cria uma por pedido) */
+  var bA = vpeCriarBuscaAssociado_(), bE = vpeCriarBuscaEscola_(), oA = vpeCriarBuscaAssociado_, oE = vpeCriarBuscaEscola_;
+  vpeCriarBuscaAssociado_ = function () { return bA; };
+  vpeCriarBuscaEscola_ = function () { return bE; };
+  VPJ_LINHAS_FIXAS = vpjLinhas_(sh);
+  var r = { revistos: 0, mudaram: 0, faltam: 0 }, eraCascata = VPJ_CASCATA;
+  VPJ_CASCATA = true;
+  try {
+    for (var i = 0; i < ids.length; i++) {
+      if (Date.now() - inicio > limite) { r.faltam = ids.length - i; break; }
+      if (ids[i] !== opcoes.pular && vpjReconferirUm_(ids[i], sh)) r.mudaram++;
+      r.revistos++;
+      cursor = ids[i];
+    }
+  } finally {
+    vpeCriarBuscaAssociado_ = oA; vpeCriarBuscaEscola_ = oE;
+    VPJ_LINHAS_FIXAS = null;
+    VPJ_CASCATA = eraCascata;
+    props.setProperty("VPJ_RECONFERIR", r.faltam ? cursor : "FEITO");
+  }
+  r.feito = !r.faltam;
+  return r;
+}
+
+/** Pelo editor do Apps Script (Executar), se não quiser esperar a próxima leitura. Pode rodar de novo; continua de onde parou. */
+function voucherReconferirPedidosAbertos() {
+  vpeMotorSoNoEditor_();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) { Logger.log("A leitura da caixa está rodando — tente de novo em um minuto."); return; }
+  try {
+    var r = vpjReconferirAbertos_({ limiteMs: 240000, deNovo: PropertiesService.getScriptProperties().getProperty("VPJ_RECONFERIR") === "FEITO" });
+    Logger.log("Pedidos em aberto reconferidos: " + r.revistos + " (" + r.mudaram + " mudaram)" +
+      (r.faltam ? ". Faltam " + r.faltam + " — execute de novo." : ". Terminou."));
+  } finally {
+    lock.releaseLock();
+  }
 }
