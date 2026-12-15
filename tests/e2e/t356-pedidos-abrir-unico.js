@@ -67,6 +67,7 @@ const doc = t.doc, el = id => doc.getElementById(id);
   const edu = Array.from(f.querySelectorAll(".vpe-fl")).filter(x => /Eduardo/i.test(x.textContent) && /2027\/1/.test(x.textContent));
   b.ok(edu.length === 1 && /2 e-mails deste aluno/.test(edu[0].textContent), "o Eduardo sem semestre juntou com o de 2027/1", edu.map(x => x.textContent.slice(0, 160)).join(" | "));
   b.ok(edu[0] && !/Semestre desejado não informado/.test(edu[0].textContent), "e não diz mais que falta o semestre (veio no outro e-mail)");
+  b.ok(!/Semestre desejado/.test(f.querySelector(".vpe-falta").textContent), "nem no 'O que falta nesta pessoa'");
   b.ok(linhas.some(x => /Eduardo/i.test(x) && /2026\/2/.test(x)), "o Eduardo de 2026/2 continua separado (semestres diferentes, os dois lidos)");
   b.ok(linhas.some(x => /Luisa/i.test(x)), "a Luisa fica na linha dela");
 

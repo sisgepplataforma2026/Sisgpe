@@ -87,9 +87,9 @@
 #vpeSecao .vpe-fl.ne { border-left-color: var(--g400, #94a3b8); }
 #vpeSecao .vpe-fl .btn { margin-left: auto; flex: none; }
 #vpeSecao .vpe-fl-d { font-size: 13px; font-weight: 700; color: var(--g900); }
-#vpeModal .vpe-irm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: 700; color: #475569; }
-#vpeModal .vpe-irm button { border: 1px solid #cbd5e1; background: #fff; color: var(--navy, #001f4d); border-radius: 99px; padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; }
-#vpeModal .vpe-irm button.on { background: var(--navy, #001f4d); color: #fff; border-color: var(--navy, #001f4d); cursor: default; }
+#vpeModal .vpe-irm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.85); }
+#vpeModal .vpe-irm button { border: 1px solid rgba(255,255,255,.55); background: transparent; color: #fff; border-radius: 99px; padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+#vpeModal .vpe-irm button.on { background: #fff; color: var(--navy, #001f4d); border-color: #fff; cursor: default; }
 #vpeSecao .vpe-grupo { margin-top: 8px; font-size: 12px; color: #3730a3; background: #e0e7ff; border-radius: 8px; padding: 5px 10px; display: inline-block; }
 #vpeSecao .vpe-grupo button { border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0 4px; }
 #vpeSecao .vpe-jatem { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #92400e; background: #fef3c7; border-left: 4px solid #d97706; border-radius: 8px; padding: 6px 10px; }
@@ -958,9 +958,12 @@ var VPE = (function () {
       linhas.forEach(function (l) {
         var i = l.p;
         if (i.estado === "PRONTO") cont.PRONTO++; else if (i.estado === "FALTA_DOC") cont.FALTA++; else cont.outros++;
-        [i].concat(l.outros).forEach(function (x) {
+        var tl = [i].concat(l.outros), temP = tl.some(function (x) { return x.periodo; }), temC = tl.some(function (x) { return x.curso; });
+        tl.forEach(function (x) {
           if (av[x.id] && av[x.id].jaTem) jaTem = true;
-          (x.pendencias || []).forEach(function (p) { var t = p.split("|"); if (t[0] === "FALTA") { var tx = t.slice(1).join("|"); if (falta.indexOf(tx) === -1) falta.push(tx); } });
+          (x.pendencias || []).forEach(function (p) { var t = p.split("|"); if (t[0] === "FALTA") { var tx = t.slice(1).join("|");
+            if (l.outros.length && ((temP && /semestre/i.test(tx)) || (temC && /nome do curso/i.test(tx)))) return;
+            if (falta.indexOf(tx) === -1) falta.push(tx); } });
         });
       });
       var ets = "";
