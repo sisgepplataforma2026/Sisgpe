@@ -7251,3 +7251,14 @@ quadro azul com a ordem pela idade (filhos desta solicitação + vouchers já em
 ("Usar esta ordem" com vários filhos no pedido) e aviso amarelo se a ordem marcada é outra. Não troca sozinho. VoucherNovaOrdem.gs (novo, só lê)
 + Scripts_Certificado.html (quadro, CSS e o ouvinte de mudança no formulário). t361 (servidor + tela jsdom). Falta no ar: Nova solicitação de um
 filho do ensino básico de quem já tem voucher de irmão no mesmo ano — conferir o quadro, o aviso e o "Usar".
+
+## 📎 Anexos de voucher vindos do WhatsApp ("octet-stream"): Ver, leitura pela IA e texto da conferência (15/12/2026) — NO AR (produção c063bc9, 15/12/2026), NÃO TESTADO no ar
+
+Usuário: "Não estou conseguindo abrir os arquivos em nova página pelo ver" (foto da identidade da Jhuly) → "Sim, corrige tudo e publica em produção".
+Causa: foto enviada pelo WhatsApp chega como "application/octet-stream"; a prévia só abre imagem/PDF e a IA só recebia imagem/PDF, então a foto
+não abria e não era lida. VoucherAnexoTipo.gs (novo: tipo pela extensão do nome) + 1 linha em voucherPedidosAnexo e 1 linha em
+vpeProcessarThread_ (funções vivas, alteradas a pedido) + releitura única dos pedidos abertos com foto não lida (vpaRelerFotos_, chamada na
+cascata da leitura de voucher, 3 por vez, marca VPA_RELER=FEITO ao terminar; pelo editor: voucherRelerFotosNaoLidas). Texto quase invisível
+na conferência (cor herdada do fundo escuro): 1 regra de CSS em VoucherPedidosEmailUI.html. t362 (25 verificações). Falta no ar: abrir a foto
+da Jhuly pelo "Ver" (deve abrir em nova guia); depois da próxima leitura de e-mail de voucher, ver se a identidade dela foi reconhecida; e
+conferir que o texto da conferência está legível.
