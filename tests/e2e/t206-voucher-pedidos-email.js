@@ -337,7 +337,10 @@ b.igual(itemAna && itemAna.envio && itemAna.envio.status, "ENVIADO", "o painel m
 b.igual(enviado && enviado.to, "ana@exemplo.com", "para quem pediu");
 b.igual(enviado && enviado.from, "secretaria@sindeducacao.com", "saindo como a Secretaria (alias)");
 b.ok(enviado && enviado.attachments && enviado.attachments.length === 1, "com o PDF anexo");
-b.ok(enviado && /Marcelha/.test(enviado.htmlBody), "assinada pela Secretaria");
+b.ok(enviado && /Marcelha/i.test(enviado.htmlBody), "assinada pela Secretaria");
+/* 15/12/2026 ("Esse é o padrão que deve sair no email"): uma assinatura só (a do modelo) e "segue anexo". */
+b.igual(enviado && (String(enviado.htmlBody).match(/Atenciosamente/g) || []).length, 1, "uma assinatura só");
+b.ok(enviado && /segue anexo a este e-mail/.test(enviado.htmlBody), "com o PDF anexo, diz \"segue anexo\"");
 b.igual(pedidoDa(thAna).ESTADO, "CONCLUIDO", "o pedido sai da fila");
 b.igual(pedidoDa(thAna).PROTOCOLO, prot, "amarrado ao protocolo");
 const linhaSol = g.voucherLinhaPorProtocolo_(ss, g.VOUCHER_ABA_SOLICITACOES, prot);

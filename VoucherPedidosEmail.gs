@@ -2283,7 +2283,9 @@ function vpeEnviarEmitido_(reg, sessao, opcoes) {
 
     var para;
     try {
-      para = vpeResponderThread_(reg, voucherCorpoEmail_(pronto), anexos, quem, vpeAssinaturaHtml_(reg.CAIXA, vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao)));
+      /* 15/12/2026 (usuário: "Esse é o padrão que deve sair no email"): com o PDF anexo o texto diz "segue anexo" (antes dizia
+         "retirada na sede"), e sem a 2ª assinatura — o modelo do certificado já traz a de quem envia. */
+      para = vpeResponderThread_(reg, voucherCorpoEmail_(pronto, anexos.length > 0), anexos, quem, "");
     } catch (e) {
       reg.ERRO = "Certificado " + protocolo + " emitido, mas a resposta não entrou na fila: " + e.message;
       vpeGravar_(reg);
