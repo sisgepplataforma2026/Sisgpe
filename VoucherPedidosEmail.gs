@@ -1914,7 +1914,7 @@ function voucherPedidosAnexo(id, indice, tokenSessao) {
     if (!info) return { ok: false, mensagem: "Anexo não encontrado." };
     var blob = vpeBlobAnexo_(reg, info);
     if (!blob) return { ok: false, mensagem: "O anexo não está mais na caixa." };
-    var tipo = blob.getContentType() || "application/octet-stream";
+    var tipo = vpeTipoDoArquivo_(blob.getContentType(), info.nome || blob.getName()); /* 15/12/2026: foto do WhatsApp vem "octet-stream" */
     var fid = blob.getDriveId ? blob.getDriveId() : "";
     return { ok: true, nome: info.nome, tipo: tipo,
              driveUrl: fid ? "https://drive.google.com/file/d/" + fid + "/view" : "",
