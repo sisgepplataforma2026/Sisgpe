@@ -388,8 +388,11 @@
     /* 04/11/2026 ("tira a faixa alfabética do canhoto"): só nome e escola,
        que ganharam a altura toda. As letras continuam no cabeçalho da folha
        e na capa da faixa. */
-    nome:  {l:40.0, t:5.0,  w:58.6, h:46.0, k:.80},
-    escola:{l:40.0, t:56.0, w:58.6, h:39.0, k:.62},
+    /* 16/12/2026 ("ajustar o tamanho para não ficar gritante"): a letra
+       de partida desceu ~25% (nome .80→.60, escola .62→.46); o ajustar()
+       continua encolhendo o que não cabe. */
+    nome:  {l:40.0, t:5.0,  w:58.6, h:46.0, k:.60},
+    escola:{l:40.0, t:56.0, w:58.6, h:39.0, k:.46},
     urna:  {l:1.0,  t:80.5, w:37.0, h:16.0, k:.22}
   };
   /* LINHA DE CORTE ENTRE AS PESSOAS — 01/10/2026. A primeira versão só
@@ -422,10 +425,14 @@
       '%;font-size:'+(alt*c.k*.72).toFixed(2)+'pt"><span class="rot">'+rot+'</span><span class="cv-in fit '+nome+'" style="font-size:'+
       (alt*c.k).toFixed(2)+'pt">'+esc(texto)+'</span></div>';
   }
-  function campoUrna(alt){
-    var c=CAMPOS.urna;
+  /* 16/12/2026 ("ajustar o tamanho da letra para não cortar"): a frase
+     cortava o "URNA" no fim. A letra agora sai pela altura OU pela largura
+     do campo, a que for menor — a frase mede ~17,5 vezes o tamanho da letra
+     em Baloo 2; fica com ~8% de folga. */
+  function campoUrna(alt, larg){
+    var c=CAMPOS.urna, pelaAlt=alt*c.k, pelaLarg=larg ? larg*c.w/100*2.8346*0.92/17.5 : pelaAlt;
     return '<div class="cv urna" style="left:'+c.l+'%;top:'+c.t+'%;width:'+c.w+'%;height:'+c.h+
-      '%;font-size:'+(alt*c.k).toFixed(2)+'pt">⬇ DEPOSITE ESTE CANHOTO NA URNA</div>';
+      '%;font-size:'+Math.min(pelaAlt,pelaLarg).toFixed(2)+'pt">⬇ DEPOSITE ESTE CANHOTO NA URNA</div>';
   }
   function folha(f, pessoas, idx, total, G){
     var prim=false, topoTab=G.topoDem, cabTop=G.cabDem;   // o título grande está na capa da faixa
@@ -441,7 +448,7 @@
         '<div class="canh-arte cv-c" style="top:'+(topo+(G.altLinha-altC)/2).toFixed(2)+'mm;height:'+altC.toFixed(2)+'mm;width:'+largC.toFixed(2)+'mm">'+
           (G.artW<largC-.5 ? '<div class="canh-arte cv-art"></div>' : '')+
           caixa('nome','Nome:',p.nome,altC)+caixa('escola','Escola:',p.escola,altC)+
-          campoUrna(altC)+
+          campoUrna(altC, largC)+
         '</div>';
     }
     /* A faixa do título (banner) só na 1ª folha da faixa de letras; nas
