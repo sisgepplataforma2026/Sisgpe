@@ -7299,7 +7299,7 @@ entre essas, menor diferença. Com a planilha real de 16/12 (588 pessoas), 7 mes
 O–R 67 · S–Z 82 (antes L–M 115 ao lado de D–E 67). Tela igual. t366 (contra busca exaustiva, 1 a 12 mesas), t205. Falta no ar:
 Eventos › Festa › Canhotos, ② com 7 mesas, conferir as faixas acima.
 
-## ✂️ Canhotos: nome e escola inteiros, nunca cortados (16/12/2026) — NÃO PUBLICADO, NÃO TESTADO no ar
+## ✂️ Canhotos: nome e escola inteiros, nunca cortados (16/12/2026) — NO AR (produção 016768d, 16/12/2026), NÃO TESTADO no ar
 
 Usuário: "coloca o nome inteiro no canhoto e tem que ajustar"; "não pode cortar"; "olhas as letras maiúscula e minúscula".
 O ajuste da fonte (JS_AJUSTE em CompassoCanhotos.html, função viva, alterada a pedido) não usa mais reticências: mede o maior
