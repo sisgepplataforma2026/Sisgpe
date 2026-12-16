@@ -222,32 +222,36 @@
   }
   function rotulo(a,b){ return a===b ? a : a+'–'+b; }
 
-  /* Divide o alfabeto em N blocos CONTÍNUOS com quantidades parecidas. Cada
-     corte cai na letra onde a soma acumulada passa de k/N do total — na letra
-     antes ou na depois, a que ficar mais perto. Em português sobra nome em
-     A, J, L, M e quase não há H, O, U: dividir de 4 em 4 letras daria mesa
-     com 90 pessoas ao lado de mesa com 20. */
+  /* Divide o alfabeto em N blocos CONTÍNUOS com quantidades parecidas. Em
+     português sobra nome em A, J, L, M e quase não há H, O, U: dividir de 4 em
+     4 letras daria mesa com 90 pessoas ao lado de mesa com 20.
+     16/12/2026 (usuário: "não possa ficar um item maior do que o outro";
+     "melhora o dividir automático"): o corte pela soma acumulada deixava, com
+     7 mesas, L–M com 115 ao lado de D–E com 67. Agora testa todas as divisões
+     possíveis: primeiro a menor MAIOR mesa; entre essas, a de MENOR mesa maior
+     (menor diferença). Mesma entrada e saída; t366. */
   function canhDividirAuto(lista, n){
-    var cont={}; LETRAS.split('').forEach(function(l){ cont[l]=0; });
-    lista.forEach(function(p){ cont[letraDe(p.nome)]++; });
-    var acum=[], soma=0;
-    for(var i=0;i<26;i++){ soma+=cont[LETRAS[i]]; acum.push(soma); }
+    var c=[], pre=[0], i, j, k;
+    LETRAS.split('').forEach(function(l){ c.push(0); });
+    lista.forEach(function(p){ c[LETRAS.indexOf(letraDe(p.nome))]++; });
+    for(i=0;i<26;i++) pre.push(pre[i]+c[i]);
     n=Math.max(1,Math.min(n|0||1,26));
-    var inicios=[0];
-    for(var k=1;k<n;k++){
-      var alvo=soma*k/n, j=0;
-      while(j<25 && acum[j]<alvo) j++;
-      if(j>0 && Math.abs(acum[j-1]-alvo) < Math.abs(acum[j]-alvo)) j--;
-      var ini=j+1;
-      if(ini>inicios[inicios.length-1] && ini<26) inicios.push(ini);
+    var S=function(a,b){ return pre[b]-pre[a]; }, A=[], B=[], P=[];
+    for(k=0;k<=n;k++){ A.push([]); B.push([]); P.push([]);
+      for(i=0;i<=26;i++){ A[k].push(Infinity); B[k].push(-1); P[k].push(-1); } }
+    A[0][0]=0; B[0][0]=Infinity;
+    for(k=1;k<=n;k++) for(i=k;i<=26;i++) for(j=k-1;j<i;j++)
+      A[k][i]=Math.min(A[k][i],Math.max(A[k-1][j],S(j,i)));
+    var M=A[n][26];
+    for(k=1;k<=n;k++) for(i=k;i<=26;i++) for(j=k-1;j<i;j++){
+      var s=S(j,i); if(B[k-1][j]<0||s>M) continue;
+      var v=Math.min(B[k-1][j],s); if(v>B[k][i]){ B[k][i]=v; P[k][i]=j; }
     }
     var faixas=[];
-    for(var f=0;f<inicios.length;f++){
-      var a=inicios[f], b=(f+1<inicios.length?inicios[f+1]:26)-1;
-      faixas.push({ de:LETRAS[a], ate:LETRAS[b] });
-    }
+    for(k=n,i=26;k>0;k--){ j=P[k][i]; faixas.unshift({ de:LETRAS[j], ate:LETRAS[i-1] }); i=j; }
     return faixas;
   }
+
   /* "A-B, C-F, G-L" → faixas. Devolve também quem ficou sem faixa: no modo
      manual, letra esquecida é gente sem canhoto. */
   function canhFaixasManual(texto){

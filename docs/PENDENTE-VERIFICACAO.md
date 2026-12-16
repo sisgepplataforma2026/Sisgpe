@@ -7290,3 +7290,11 @@ faltando?", somem o quadro "E-mail que vai sair" e o botão ✉ Pedir o que falt
 e-mail de pedido de documento. Marque o que falta para montar o e-mail."; marcando um item, voltam. Não associado: o texto continua
 aparecendo como antes. Ver prévia / Salvar e aprovar não mudam. faltaTexto (nova) chamada no fim de botoes() e itensMudaram()
 (VoucherPedidosEmailUI.html, alterado a pedido). t365. Falta no ar: abrir um pedido completo (nada marcado) e um com documento faltando.
+
+## ⚖️ Canhotos: "dividir automático" equilibrado (16/12/2026) — publicado nesta data; NÃO TESTADO no ar
+
+Usuário: "não possa ficar um item maior do que o outro, com muita gente"; "Sim, melhora o dividir automático e publica em
+produção". canhDividirAuto (CompassoCanhotos.html, função viva, alterada a pedido) testa todas as divisões: menor maior mesa e,
+entre essas, menor diferença. Com a planilha real de 16/12 (588 pessoas), 7 mesas: A–C 98 · D–F 87 · G–J 109 · K–L 71 · M–N 74 ·
+O–R 67 · S–Z 82 (antes L–M 115 ao lado de D–E 67). Tela igual. t366 (contra busca exaustiva, 1 a 12 mesas), t205. Falta no ar:
+Eventos › Festa › Canhotos, ② com 7 mesas, conferir as faixas acima.
