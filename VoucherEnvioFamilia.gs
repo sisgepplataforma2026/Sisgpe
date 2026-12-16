@@ -274,7 +274,7 @@ function voucherCorpoEmailFamilia_(itens, comAnexo) {
         "<p style='margin:0 0 14px;'>Pedimos, por gentileza, que confirme o recebimento deste e-mail" +
         (comAnexo ? " e dos certificados anexos" : "") + ".</p>" +
         "<p style='margin:0 0 14px;'>Permanecemos à disposição para quaisquer esclarecimentos.</p>" +
-        "<p style='margin:0 0 14px;'>Desejamos um excelente e abençoado dia!</p>" +
+        "<p style='margin:0 0 14px;'>" + voucherVotoDoPeriodo_() + "</p>" +   // 16/12/2026: dia, tarde ou noite pela hora
         "<p style='margin:0 0 4px;'>Atenciosamente,</p>" +
         "<p style='margin:14px 0 0;font-size:12px;color:#64748b;'><em>Provérbios 16:3 — Consagre ao Senhor tudo o que você faz, " +
         "e os seus planos serão bem-sucedidos.</em></p>" +
