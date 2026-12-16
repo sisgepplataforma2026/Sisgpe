@@ -19,7 +19,7 @@
  *
  *   1. a regra (servidor): número = ordem de inscrição pelo carimbo, não a
  *      ordem da linha; repetido por CPF ou por nome fica de fora; quem
- *      recusou o termo fica de fora; nada disso some sem aviso;
+ *      recusou o termo entra (desde 16/12/2026), com aviso; nada disso some sem aviso;
  *   2. LGPD: CPF, e-mail e telefone NÃO saem do servidor;
  *   3. permissão: sem o módulo Eventos, não lê;
  *   4. a tela (DOM real + backend real): carregar, avisar, dividir em faixas,
@@ -75,7 +75,8 @@ const GRID = [CAB,
   L(d(25, 9, 0),  "Zélia Prado", "666.666.666-66", "EMEF Exemplo Um", SIM),
   L(d(25, 10, 0), "Jorge Mattos", "777.777.777-77", "EMEF Exemplo Dois", SIM),
   L(d(25, 11, 0), "Luana Costa", "888.888.888-88", "CMEI Exemplo Três", SIM),
-  [null, null, " ", null, null, null, null, null]  /* a "vazia" do fim */
+  [null, null, " ", null, null, null, null, null], /* a "vazia" do fim */
+  [null, null, "0", null, null, null, null, null]   /* 16/12/2026: o "0" no fim da planilha real */
 ];
 
 /* ─────────────────────────────────────────────────────────────────────── */
@@ -83,19 +84,20 @@ b.fluxo("CANHOTOS — a regra, no servidor");
 b.passo("1. lista, número e avisos");
 const r = g.compassoCanhotos_montar_(GRID);
 b.ok(r.ok, "lê a planilha de respostas do formulário", r.erro);
-b.igual(r.participantes.length, 6, "6 vão para a urna (10 linhas − recusa − 2 repetidos − cabeçalho)");
+b.igual(r.participantes.length, 7, "7 vão para a urna (11 linhas − 2 repetidos − cabeçalho − o \"0\"; quem recusou o termo entra desde 16/12/2026)");
 const porNome = {};
 r.participantes.forEach(p => { porNome[p.nome] = p; });
 b.igual(porNome["ANA PAULA LIMA"] && porNome["ANA PAULA LIMA"].numero, "0001",
   "o número é a ORDEM DE INSCRIÇÃO: quem se inscreveu primeiro é 0001, mesmo estando na 2ª linha");
 b.igual(porNome["BRUNA TEIXEIRA"] && porNome["BRUNA TEIXEIRA"].numero, "0002", "e a seguinte é 0002");
-b.ok(!porNome["CARLOS SOUZA"], "quem marcou \"Não concordo\" fica FORA dos canhotos");
+b.ok(!!porNome["CARLOS SOUZA"], "quem marcou \"Não concordo\" ENTRA nos canhotos (16/12/2026: \"virou associado\")");
+b.ok(!porNome["0"], "o \"0\" sem nenhuma letra não vira canhoto");
 b.ok(!porNome["MARCOS VIEIRA"], "CPF repetido: vale a primeira inscrição");
 b.igual(porNome["ANA PAULA LIMA"].escola, "Emef Exemplo Dois",
   "escola digitada toda em minúscula ganha iniciais maiúsculas");
 b.igual(porNome["ÂNGELA RAMOS"] && porNome["ÂNGELA RAMOS"].escola, "", "sem escola: entra, com a escola em branco");
 const tipos = r.avisos.map(a => a.tipo).sort().join(",");
-b.igual(tipos, "cabecalho,recusou_termo,repetido,sem_escola",
+b.igual(tipos, "cabecalho,recusou_termo,repetido,sem_escola,sem_letra",
   "avisos devolvidos — a linha em branco do fim some sem aviso, é só sobra da exportação");
 b.ok(["recusou_termo", "repetido", "sem_escola", "cabecalho"].every(t => r.avisos.some(a => a.tipo === t)),
   "nada some em silêncio: recusa, repetido, sem escola e cabeçalho repetido viram aviso");
@@ -115,7 +117,7 @@ g.compassoImp_abrir_ = () => ({ grid: GRID, nomeAba: "Respostas ao formulário 1
 b.bloqueia(() => g.compassoCanhotos_ler({ base64: "x", nome: "a.xlsx" }, "", TOKEN_SEM_EVENTOS),
   "quem não tem o módulo Eventos não lê a planilha");
 const lido = g.compassoCanhotos_ler({ base64: "x", nome: "a.xlsx" }, "", TOKEN);
-b.ok(lido.ok && lido.participantes.length === 6 && lido.aba === "Respostas ao formulário 1",
+b.ok(lido.ok && lido.participantes.length === 7 && lido.aba === "Respostas ao formulário 1",
   "com o módulo, lê e diz de que aba leu");
 b.bloqueia(() => g.compassoCanhotos_arte(TOKEN_SEM_EVENTOS), "a arte também exige o módulo");
 const arte = fs.readFileSync(path.join(dom.RAIZ, "CompassoCanhotosArte.html"), "utf8");

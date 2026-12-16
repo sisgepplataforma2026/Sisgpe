@@ -75,7 +75,7 @@ function compassoCanhotos_montar_(grid) {
   var iTermo = compassoCanhotos_colunaQueContem_(norm, ['termo']);
 
   var avisos = [];
-  var recusados = [], semEscola = [], repetidos = [];
+  var recusados = [], semEscola = [], repetidos = [], semLetra = [];
   var cabecalhoRepetido = 0, vazias = 0;
   var vistosCpf = {}, vistosNome = {};
   var lista = [];
@@ -89,10 +89,15 @@ function compassoCanhotos_montar_(grid) {
     /* O cabeçalho colado de novo no meio das respostas — a planilha real tinha um. */
     if (nomeNorm === compasso_normalizarTexto_(cab[m.nome])) { cabecalhoRepetido++; continue; }
 
-    if (iTermo >= 0 && compassoCanhotos_recusouTermo_(linha[iTermo])) {
+    /* 16/12/2026 (usuário: a planilha tem 595 nomes e saíam 593): "nome"
+       sem nenhuma letra (um "0" digitado no fim da planilha) não é pessoa. */
+    if (!/[a-z]/.test(nomeNorm)) { semLetra.push({ linha: i + 1, nome: String(d.nome).trim() }); continue; }
+
+    /* 16/12/2026 (usuário: "esse não concorda virou associado"): quem marcou
+       "Não concordo" no termo ENTRA nos canhotos; continua no aviso, para a
+       secretaria saber quem é. */
+    if (iTermo >= 0 && compassoCanhotos_recusouTermo_(linha[iTermo]))
       recusados.push({ linha: i + 1, nome: compassoCanhotos_nome_(d.nome) });
-      continue;
-    }
 
     var chaveNome = nomeNorm.replace(/[^a-z ]/g, '').replace(/\s+/g, ' ');
     if ((d.cpf && vistosCpf[d.cpf]) || vistosNome[chaveNome]) {
@@ -124,7 +129,9 @@ function compassoCanhotos_montar_(grid) {
   });
 
   if (recusados.length)
-    avisos.push({ tipo: 'recusou_termo', texto: recusados.length + ' pessoa(s) marcaram "Não concordo" no termo e ficaram FORA dos canhotos.', itens: recusados });
+    avisos.push({ tipo: 'recusou_termo', texto: recusados.length + ' pessoa(s) marcaram "Não concordo" no termo — ENTRARAM nos canhotos (viraram associados).', itens: recusados });
+  if (semLetra.length)
+    avisos.push({ tipo: 'sem_letra', texto: semLetra.length + ' linha(s) com "nome" sem nenhuma letra (ex.: "0") — ignorada(s), não são inscrição.', itens: semLetra });
   if (repetidos.length)
     avisos.push({ tipo: 'repetido', texto: repetidos.length + ' inscrição(ões) repetida(s) — mesmo CPF ou mesmo nome. Ficou valendo a primeira.', itens: repetidos });
   if (semEscola.length)
