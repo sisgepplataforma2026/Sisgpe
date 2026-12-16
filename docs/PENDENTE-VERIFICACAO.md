@@ -7291,7 +7291,7 @@ e-mail de pedido de documento. Marque o que falta para montar o e-mail."; marcan
 aparecendo como antes. Ver prévia / Salvar e aprovar não mudam. faltaTexto (nova) chamada no fim de botoes() e itensMudaram()
 (VoucherPedidosEmailUI.html, alterado a pedido). t365. Falta no ar: abrir um pedido completo (nada marcado) e um com documento faltando.
 
-## ⚖️ Canhotos: "dividir automático" equilibrado (16/12/2026) — publicado nesta data; NÃO TESTADO no ar
+## ⚖️ Canhotos: "dividir automático" equilibrado (16/12/2026) — NO AR (produção 9deabb0, 16/12/2026), NÃO TESTADO no ar
 
 Usuário: "não possa ficar um item maior do que o outro, com muita gente"; "Sim, melhora o dividir automático e publica em
 produção". canhDividirAuto (CompassoCanhotos.html, função viva, alterada a pedido) testa todas as divisões: menor maior mesa e,
