@@ -525,7 +525,7 @@
     'td{border:.45mm solid #1c3fae;padding:0 1.8mm;vertical-align:middle;overflow:hidden}'+
     'td.n{text-align:center;font-weight:700;font-size:'+G.fN+'pt;padding:0}'+
     'td.nm{font-weight:700;font-size:'+G.fNm+'pt;line-height:1.12;text-transform:uppercase}'+
-    'td.nm .es{display:block;margin-top:1.2mm;font-weight:600;font-size:'+G.fEs+'pt;line-height:1.15;text-transform:none;color:#1f3a8a}'+
+    'td.nm .es{display:block;margin-top:1.2mm;font-weight:600;font-size:'+G.fEs+'pt;line-height:1.15;text-transform:uppercase;color:#1f3a8a}'+
     '.th-dir{position:absolute;left:'+G.canhL+'mm;right:3mm;background:#ffd51c;border:.45mm solid #1c3fae;display:flex;align-items:center;'+
       'justify-content:center;font-family:"Baloo 2",Arial Black,sans-serif;font-weight:800;font-size:10pt;color:#0b1446;white-space:nowrap;overflow:hidden}'+
     'tr.vz td{background:repeating-linear-gradient(135deg,#fff 0 2mm,#f2f4fa 2mm 4mm)}'+
@@ -538,7 +538,7 @@
     '.cv{position:absolute;display:flex;align-items:center;white-space:nowrap;overflow:hidden;line-height:1;color:#0b1446}'+
     '.cv.cx{background:#fff;border-radius:1mm;gap:1.2mm;padding:0 1.2mm;box-shadow:0 0 0 .25mm #c9d6ff inset}.cv.cx .rot{font-weight:600;color:#1f4fd0;flex:none}'+
     '.cv-in{display:flex;align-items:center;flex:1;min-width:0;height:100%;white-space:nowrap;overflow:hidden}'+
-    '.cv-in.nome{font-weight:700;text-transform:uppercase}.cv-in.escola{font-weight:600}'+
+    '.cv-in.nome{font-weight:700;text-transform:uppercase}.cv-in.escola{font-weight:600;text-transform:uppercase}'+
     '.cv.faixa{font-weight:700}.cv.faixa b{font-weight:800}'+
     '.cv.urna{justify-content:center;font-family:"Baloo 2",Arial Black,sans-serif;font-weight:800;color:#fff;letter-spacing:.02em;text-shadow:0 .2mm .6mm rgba(0,0,0,.6)}'+
     '.capa-fundo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,#2a1d9e 0%,#14136e 45%,#0b0f45 100%)}'+
@@ -557,12 +557,18 @@
     '@media print{body{background:#fff}.barra{display:none}.folha{margin:0;box-shadow:none;page-break-after:always}}';
   }
 
-  /* Encolhe a fonte até caber; se nem no mínimo couber, corta com reticências
-     — nome comprido não pode vazar para a caixa do lado. */
+  /* Encolhe a fonte até caber. 16/12/2026 (usuário: "coloca o nome inteiro no canhoto e tem que
+     ajustar"; "não pode cortar"): antes, abaixo de 55% cortava com reticências ("ADNA DE JESUS
+     VIEIRA SI..."). Agora mede o maior tamanho que cabe numa linha e o maior em duas linhas, e
+     fica com o que deixa a letra maior. Nunca corta. t367. */
   var JS_AJUSTE=
-    'function ajustar(){var els=document.querySelectorAll(".fit");for(var i=0;i<els.length;i++){var e=els[i],'+
-    'pt=parseFloat(e.style.fontSize),min=pt*.55;while(e.scrollWidth>e.clientWidth+.5&&pt>min){pt-=.2;e.style.fontSize=pt+"pt";}'+
-    'if(e.scrollWidth>e.clientWidth+.5){e.style.display="block";e.style.textOverflow="ellipsis";e.style.lineHeight=e.clientHeight+"px";}}}';
+    'function ajustar(){var els=document.querySelectorAll(".fit");for(var i=0;i<els.length;i++){var e=els[i],p0=parseFloat(e.style.fontSize),'+
+    'cabe=function(){return e.scrollWidth<=e.clientWidth+.5&&(e.style.whiteSpace!=="normal"||e.scrollHeight<=e.clientHeight+.5);},'+
+    'modo=function(duas){e.style.whiteSpace=duas?"normal":"nowrap";e.style.lineHeight=duas?"1.05":"";e.style.overflowWrap=duas?"anywhere":"";},'+
+    'maior=function(duas){modo(duas);var lo=2,hi=p0;e.style.fontSize=hi+"pt";if(cabe())return hi;'+
+    'for(var k=0;k<12;k++){var m=(lo+hi)/2;e.style.fontSize=m+"pt";if(cabe())lo=m;else hi=m;}return lo;};'+
+    'var um=maior(false);if(um>=p0){e.style.fontSize=p0+"pt";continue;}var dois=maior(true);'+
+    'if(um>=dois){modo(false);e.style.fontSize=um+"pt";}else e.style.fontSize=dois+"pt";}}';
 
   function documento(paginas, imprimir, G){
     return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Canhotos do sorteio — Compasso da Vida 2026</title>'+

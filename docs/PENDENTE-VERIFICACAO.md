@@ -7298,3 +7298,11 @@ produção". canhDividirAuto (CompassoCanhotos.html, função viva, alterada a p
 entre essas, menor diferença. Com a planilha real de 16/12 (588 pessoas), 7 mesas: A–C 98 · D–F 87 · G–J 109 · K–L 71 · M–N 74 ·
 O–R 67 · S–Z 82 (antes L–M 115 ao lado de D–E 67). Tela igual. t366 (contra busca exaustiva, 1 a 12 mesas), t205. Falta no ar:
 Eventos › Festa › Canhotos, ② com 7 mesas, conferir as faixas acima.
+
+## ✂️ Canhotos: nome e escola inteiros, nunca cortados (16/12/2026) — NÃO PUBLICADO, NÃO TESTADO no ar
+
+Usuário: "coloca o nome inteiro no canhoto e tem que ajustar"; "não pode cortar"; "olhas as letras maiúscula e minúscula".
+O ajuste da fonte (JS_AJUSTE em CompassoCanhotos.html, função viva, alterada a pedido) não usa mais reticências: mede o maior
+tamanho numa linha e o maior em duas, e fica com o que deixa a letra maior. A escola passou a sair em MAIÚSCULAS como o nome
+(no canhoto e na lista da mesa). Gerado com a planilha real de 16/12 (588 pessoas, 7 mesas): 0 campos cortados ou vazando
+(antes 400); menor nome 22,3pt. t367 (Chromium, nomes inventados), t205, t366. Falta no ar: gerar e imprimir uma folha.
