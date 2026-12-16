@@ -168,7 +168,7 @@ function aprovarFichaSindicalizacao(idFicha, aprovadoPor, tokenSessao) {
     }
 
     try {
-      r.LINK_PDF = gerarPDFFichaSindicalizacao(r.ID_FICHA);
+      r.LINK_PDF = gerarPDFFichaSindicalizacao_(r.ID_FICHA);
       sindAdm_gravar_(r);
     } catch (ePdf) {
       Logger.log('PDF pós-aprovação falhou (' + idFicha + '): ' + ePdf.message);
@@ -255,7 +255,7 @@ function definirMatriculaInicialSindicalizacao(ultimaMatriculaUsada) {
  * Gera o PDF da ficha no layout do formulário oficial, com a assinatura
  * eletrônica no rodapé. Salva na pasta do Drive e retorna a URL.
  */
-function gerarPDFFichaSindicalizacao(idFicha) {
+function gerarPDFFichaSindicalizacao_(idFicha) {
   var r = sindAdm_buscarPorId_(idFicha);
   if (!r) throw new Error('Ficha não encontrada: ' + idFicha);
 
@@ -299,7 +299,7 @@ function gerarPDFFichaSindicalizacao(idFicha) {
        - titulo de eleitor, zona e secao SAEM (nao existem no papel);
        - escolaridade vira caixa de marcar com NOVE opcoes;
        - contatos viram WhatsApp / telefonico / recado;
-       - o texto da autorizacao fica o COMPLETO (Art. 545 + Clausula 56 +
+       - o texto da autorizacao fica o COMPLETO (Art. 545 + Clausula 38 +
          Assembleia + Edital) — o do papel e mais curto, e encurtar texto de
          documento com valor legal nao se faz por questao de layout.
 
@@ -427,7 +427,7 @@ function gerarPDFFichaSindicalizacao(idFicha) {
 
     '<div class="aut">' +
     '<div class="aut-txt" style="width:55%;">' +
-    'Neste ato e nos termos do <b>Art. 545 da CLT</b> e da <b>Cláusula 56 da ' +
+    'Neste ato e nos termos do <b>Art. 545 da CLT</b> e da <b>Cláusula 38ª da ' +
     'Convenção Coletiva de Trabalho 2026/2027</b>, autorizo o desconto mensal ' +
     'em folha de pagamento, no percentual de <b>2% (dois por cento)</b> sobre ' +
     'meu salário-base, em favor do Sindicato dos Educadores Técnico-' +
@@ -957,7 +957,7 @@ function listarAbasDaPlanilha() {
 function regerarPDFFicha(idFicha) {
   var r = sindAdm_buscarPorId_(idFicha);
   if (!r) throw new Error('Ficha não encontrada: ' + idFicha);
-  r.LINK_PDF = gerarPDFFichaSindicalizacao(idFicha);
+  r.LINK_PDF = gerarPDFFichaSindicalizacao_(idFicha);
   sindAdm_gravar_(r);
   sindAdm_limparCache_();
   Logger.log('PDF regerado: ' + r.LINK_PDF);
