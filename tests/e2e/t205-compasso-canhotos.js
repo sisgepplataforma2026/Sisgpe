@@ -204,7 +204,11 @@ if (!dom.jsdomDisponivel()) {
   const capas = (doc.match(/<section class="folha capa">/g) || []).length;
   const nFaixas = manual.split(" ").length;
   b.igual(capas, nFaixas, "uma capa por faixa (" + capas + ")");
-  b.ok(/<span>LETRAS<\/span><b>A – F<\/b>/.test(doc) && /<span>MESA<\/span><b>1<\/b><i>de 4<\/i>/.test(doc) && /Canhotos entregues/.test(doc), "a capa diz as letras, a mesa e tem o controle de entrega");
+  /* 16/12/2026: "todas as letras: A - B - C" na capa, e "tira essa numeração" da lista de controle. */
+  b.ok(/<span>LETRAS<\/span><b[^>]*>S – T – U – V – W – X – Y – Z<\/b>|S – T – U – V –<br>W – X – Y – Z/.test(doc), "a capa da última faixa (S–Z) lista letra por letra");
+  b.ok(!/<th>Nº<\/th>/.test(doc) && !/<td class="n">/.test(doc), "a lista de controle não tem mais a coluna do número de inscrição");
+  if (process.env.CANH_DUMP) fs.writeFileSync(process.env.CANH_DUMP, doc);
+  b.ok(/<span>LETRAS<\/span><b style="font-size:[\d.]+pt">A – B – C –(?:<br>)? ?D – E – F<\/b>/.test(doc) && /<span>MESA<\/span><b>1<\/b><i>de 4<\/i>/.test(doc) && /Canhotos entregues/.test(doc), "a capa diz as letras, a mesa e tem o controle de entrega");
   /* 15/12/2026: os canhotos EM BRANCO (bônus da ficha) saem no fim, numerados em continuação — conferidos à parte. */
   const brancas = doc.match(/<section class="folha branco">[\s\S]*?<\/section>/g) || [];
   const folhas = doc.replace(/<section class="folha (capa|branco)">[\s\S]*?<\/section>/g, "").split('<section class="folha">').slice(1);

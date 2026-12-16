@@ -434,8 +434,8 @@
     for(var i=0;i<nLinhas;i++){
       var p=pessoas[i];
       var tr='<tr style="height:'+G.altLinha.toFixed(2)+'mm"';
-      if(!p){ linhas+=tr+' class="vz"><td></td><td></td></tr>'; continue; }
-      linhas+=tr+'><td class="n">'+esc(p.numero)+'</td><td class="nm">'+esc(p.nome)+'<span class="es">'+esc(p.escola)+'</span></td></tr>';
+      if(!p){ linhas+=tr+' class="vz"><td></td></tr>'; continue; }
+      linhas+=tr+'><td class="nm">'+esc(p.nome)+'<span class="es">'+esc(p.escola)+'</span></td></tr>';
       var topo=topoTab+ALT_TH+i*G.altLinha; n++;
       canhotos+='<span class="tes" style="top:'+(topo+G.altLinha/2-2.6).toFixed(2)+'mm">✂</span>'+
         '<div class="canh-arte cv-c" style="top:'+(topo+(G.altLinha-altC)/2).toFixed(2)+'mm;height:'+altC.toFixed(2)+'mm;width:'+largC.toFixed(2)+'mm">'+
@@ -456,8 +456,8 @@
     return '<section class="folha">'+topoPag+
       '<div class="cab esq" style="top:'+cabTop+'mm"><b>LISTA DE CONTROLE</b> '+(G.o==='retrato'?'(fica na portaria)':'(permanece na portaria)')+'</div>'+
       '<div class="cab dir" style="top:'+cabTop+'mm"><b>CANHOTOS</b> (destacar e entregar ao participante)</div>'+
-      '<table style="top:'+topoTab+'mm"><colgroup><col style="width:'+G.colN+'mm"><col></colgroup>'+
-        '<tr style="height:'+ALT_TH+'mm"><th>Nº</th><th>Participante e escola</th></tr>'+
+      '<table style="top:'+topoTab+'mm"><colgroup><col></colgroup>'+
+        '<tr style="height:'+ALT_TH+'mm"><th>Participante e escola</th></tr>'+
         linhas+
       '</table>'+
       /* A faixa amarela do lado dos canhotos, na altura do cabeçalho da
@@ -485,7 +485,7 @@
       '<div class="capa-cx" style="top:'+(70*escBn+(G.o==='paisagem'?1:4)).toFixed(1)+'mm">'+
         '<div class="capa-lin">'+
           '<div class="capa-mesa"><span>MESA</span><b>'+(idx+1)+'</b><i>de '+total+'</i></div>'+
-          '<div class="capa-letras"><span>'+(f.de===f.ate?'LETRA':'LETRAS')+'</span><b>'+(f.de===f.ate?esc(f.de):esc(f.de)+' – '+esc(f.ate))+'</b></div>'+
+          capaLetras(f, G)+
         '</div>'+
         '<div class="capa-de">de <b>'+esc(prim.nome||'')+'</b><br>até <b>'+esc(ult.nome||'')+'</b></div>'+
         '<div class="capa-info"><b>'+f.pessoas.length+'</b> participantes &nbsp;·&nbsp; <b>'+nFolhas+'</b> folha'+(nFolhas>1?'s':'')+' de canhotos</div>'+
@@ -493,6 +493,24 @@
       '</div>'+
       '<div class="rod capa-rod"><span>No Compasso da Vida 2026 · SindEducação-ES · Festa dos Educadores · 19/12/2026</span><span>Capa da mesa '+(idx+1)+' · letras <b>'+esc(f.rotulo)+'</b></span></div>'+
     '</section>';
+  }
+  /* 16/12/2026 ("deve colocar todas as letras: A - B - C, para todas as
+     capas"): o quadro amarelo lista cada letra da faixa, não só a 1ª e a
+     última. O tamanho cai com o número de letras para caber no quadro; com
+     muitas letras, quebra em duas linhas. */
+  function capaLetras(f, G){
+    var ls=[], a=LETRAS.indexOf(f.de), z=LETRAS.indexOf(f.ate);
+    for(var i=a;i<=z&&i>=0;i++) ls.push(LETRAS[i]);
+    if(!ls.length) ls=[f.de];
+    var base=G.o==='paisagem'?78:64, larg=G.o==='paisagem'?165:88, minimo=G.o==='paisagem'?38:30;
+    function pt(n){ return Math.min(base, larg/((2*n-1)*0.3528)); }   // ~2 em por letra com o traço
+    var linhas=[ls], tam=pt(ls.length);
+    if(tam<minimo && ls.length>3){
+      var m=Math.ceil(ls.length/2); linhas=[ls.slice(0,m), ls.slice(m)];
+      tam=Math.min(pt(m), G.o==='paisagem'?60:44);
+    }
+    var txt=linhas.map(function(l){ return l.map(esc).join(' – '); }).join(' –<br>');
+    return '<div class="capa-letras"><span>'+(ls.length===1?'LETRA':'LETRAS')+'</span><b style="font-size:'+tam.toFixed(1)+'pt">'+txt+'</b></div>';
   }
   function cssFolha(G){
     return '@page{size:A4 '+(G.o==='paisagem'?'landscape':'portrait')+';margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
