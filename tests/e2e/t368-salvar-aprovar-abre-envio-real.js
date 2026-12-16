@@ -64,6 +64,29 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.igual((doc.getElementById("certEnvSub") || {}).textContent, ped("duda@exemplo.com").PROTOCOLO, "e o protocolo do certificado gerado");
   ov.classList.remove("ativo"); await t.assentar(200);
   b.ok(/\bon\b/.test(doc.getElementById("vpeAbaPedidos").className), "fechou o envio: volta sozinho para a Entrada, para o próximo e-mail");
+
+  b.fluxo("Emitidos: 📧 Enviar abre o mesmo envio e volta para Emitidos");
+  const pe = pedido("EVA", "52998224725", "EVA MATOS", "eva@exemplo.com");
+  const re = g.voucherPedidosConferirEmitir(pe.ID_PEDIDO, {}, {}, TOKEN);
+  b.ok(re.ok, "um voucher emitido, aguardando envio", re.mensagem);
+  t.clicar("#vpeAbaEmitidos"); await t.assentar(200);
+  const protE = ped("eva@exemplo.com").PROTOCOLO;
+  const bt = doc.querySelector("#vpeEmiLista [data-vpe='enviarUm'][data-arg='" + protE + "']");
+  b.ok(!!bt, "a linha tem o botão 📧 Enviar");
+  t.clicar(bt); await t.assentar(300);
+  b.ok(ov.classList.contains("ativo"), "abre o envio da Nova solicitação");
+  b.igual(doc.getElementById("certEnvSub").textContent, protE, "com o protocolo certo");
+  ov.classList.remove("ativo"); await t.assentar(200);
+  b.ok(/\bon\b/.test(doc.getElementById("vpeAbaEmitidos").className), "fechou: volta para Emitidos");
+
+  b.fluxo("resposta pela conversa: sem o e-mail \"Item compartilhado\" do Google");
+  const ins = []; const drvOrig = g.Drive;
+  g.Drive = Object.assign({}, drvOrig || {}, { Permissions: { insert: (res, id, opt) => { ins.push({ res, id, opt }); return {}; } } });
+  const avOrig = g.DriveApp.getFileById; let viewer = 0;
+  g.DriveApp.getFileById = function (id) { const f = avOrig.call(g.DriveApp, id); if (f) f.addViewer = () => { viewer++; }; return f; };
+  try { g.voucherPedidosEnviarEmitidos([pe.ID_PEDIDO], TOKEN); } finally { g.Drive = drvOrig; g.DriveApp.getFileById = avOrig; }
+  b.ok(ins.length >= 1 && ins.every(x => x.opt && x.opt.sendNotificationEmails === false && x.res.role === "reader"), "o acesso ao PDF é dado SEM notificação do Google", JSON.stringify(ins).slice(0, 200));
+  b.igual(viewer, 0, "o addViewer (que manda o aviso) não é usado");
   b.resumo();
   process.exit(process.exitCode || 0);
 })();

@@ -1647,8 +1647,13 @@ function vpeResponderThread_(reg, htmlCorpo, anexosIds, quem, assinaturaHtml, ex
 
   var conta = vpeContaLeitor_();
   (anexosIds || []).forEach(function (id) {
-    try { DriveApp.getFileById(String(id)).addViewer(conta); }
-    catch (e) { Logger.log("Não compartilhou " + id + " com " + conta + ": " + e.message); }
+    /* 16/12/2026 (usuário: "não pode sair como link compartilhado"): o acesso é só para o robô da Secretaria
+       anexar o PDF; sem o e-mail "Item compartilhado com você" do Google. addViewer fica de reserva. */
+    try { Drive.Permissions.insert({ role: "reader", type: "user", value: conta }, String(id), { sendNotificationEmails: false }); }
+    catch (e0) {
+      try { DriveApp.getFileById(String(id)).addViewer(conta); }
+      catch (e) { Logger.log("Não compartilhou " + id + " com " + conta + ": " + e.message); }
+    }
   });
 
   VPE_ULTIMA_SAIDA_ID = "ENV_" + Utilities.getUuid().replace(/-/g, "").slice(0, 20).toUpperCase();

@@ -189,7 +189,7 @@
 #vpeEmitidos { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0 0 18px; }
 #vpeEmitidos .vpe-emi-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 #vpeEmitidos .vpe-emi-linha { background: var(--surface); border: var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 6px;
-  display: grid; grid-template-columns: 26px 1.6fr 1.2fr 1.6fr 0.9fr 1fr; gap: 8px; align-items: center; font-size: 12.5px; }
+  display: grid; grid-template-columns: 26px 1.6fr 1.2fr 1.6fr 0.9fr 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
 #vpeEmitidos .vpe-emi-linha small { color: var(--g500); display: block; }
 #vpeEmitidos .vpe-emi-aviso { grid-column: 2 / -1; background: var(--amber-lt); color: #92400e; border-radius: 8px; padding: 4px 8px; font-size: 11.5px; }
 #vpeEnvOverlay .vpe-env-lista { max-height: 320px; overflow: auto; font-size: 13px; margin: 8px 0; }
@@ -274,7 +274,7 @@
   </div>
   <div id="vpeEmiLista"></div>
   <div style="font-size:11.5px;color:var(--g500);margin-top:8px;">Ao enviar, o voucher é refeito com a <b>data do envio</b> (mesmo código, mesmo percentual)
-    e sai como <b>resposta no e-mail do pedido</b>, pela caixa da Secretaria. Presenciais: aba 3.</div>
+    e sai como <b>resposta no e-mail do pedido</b>, pela caixa da Secretaria. <b>📧 Enviar</b> na linha abre o envio da Nova solicitação (e-mail, cópia à escola, WhatsApp). Presenciais: aba 3.</div>
 </div>
 
 <div class="of-modal-overlay" id="vpeEnvOverlay">
@@ -845,6 +845,8 @@ var VPE = (function () {
           "<div>↩ resposta no e-mail do pedido<small>" + esc(i.para) + " · caixa da Secretaria</small></div>" +
           "<div>" + esc(i.emitidoEm) + "<small>sai com a data do envio</small></div>" +
           "<div><small>conferido por</small>" + esc(i.conferidoPor) + "</div>" +
+          /* 16/12/2026 (usuário, "pode"): enviar como na Nova solicitação — abre o mesmo modal de envio. */
+          (i.protocolo ? "<div><button type='button' class='btn btn-teal' data-vpe='enviarUm' data-arg='" + esc(i.protocolo) + "'>📧 Enviar</button></div>" : "") +
           (i.aviso ? "<div class='vpe-emi-aviso'>⚠ " + esc(i.aviso) + "</div>" : "") + "</div>";
       }).join("");
     }
@@ -1512,7 +1514,7 @@ var VPE = (function () {
       abrirEnvio(r.protocolo);
     });
   }
-  function abrirEnvio(prot) {
+  function abrirEnvio(prot, voltarPara) {
     aba("solicitacoes");
     /* 16/12/2026 (usuário: "ele está vindo para essa tela"): a tela de Solicitações publica o envio como
        window.certAbrirEnvio — window.envAbrir nunca existiu na página, e o envio não abria. */
@@ -1524,7 +1526,7 @@ var VPE = (function () {
     var ob = new MutationObserver(function () {
       if (ov.classList.contains("ativo")) return;
       ob.disconnect();   // fechou o envio: conclui o pedido se o e-mail saiu
-      aba("pedidos");    // 16/12/2026 (usuário: "não posso abrir mais uma tela"): volta para a Entrada, para o próximo e-mail
+      aba(voltarPara || "pedidos");    // 16/12/2026 (usuário: "não posso abrir mais uma tela"): volta para onde estava (Entrada, ou Emitidos)
       rodar("voucherPedidosConcluirEnviados", [], function () { carregar(); });
     });
     ob.observe(ov, { attributes: true, attributeFilter: ["class"] });
@@ -1651,7 +1653,7 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
+                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
                 escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,
