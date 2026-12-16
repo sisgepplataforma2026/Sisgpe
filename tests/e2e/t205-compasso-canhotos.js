@@ -209,7 +209,7 @@ if (!dom.jsdomDisponivel()) {
   /* 16/12/2026: "todas as letras: A - B - C" na capa, e "tira essa numeração" da lista de controle. */
   b.ok(/<span>LETRAS<\/span><b[^>]*>S – T – U – V – W – X – Y – Z<\/b>|S – T – U – V –<br>W – X – Y – Z/.test(doc), "a capa da última faixa (S–Z) lista letra por letra");
   { const inscritos = doc.replace(/<section class="folha branco">[\s\S]*?<\/section>/g, "");
-    b.ok(!/<th>Nº<\/th>/.test(inscritos) && !/<td class="n">/.test(inscritos), "a lista de controle dos inscritos não tem mais a coluna do número de inscrição (os canhotos em branco continuam numerados)"); }
+    b.ok(!/<th>Nº<\/th>/.test(inscritos) && !/<td class="n">/.test(inscritos), "a lista de controle dos inscritos não tem mais a coluna do número de inscrição"); }
   if (process.env.CANH_DUMP) fs.writeFileSync(process.env.CANH_DUMP, doc);
   b.ok(/<span>LETRAS<\/span><b style="font-size:[\d.]+pt">A – B – C –(?:<br>)? ?D – E – F<\/b>/.test(doc) && /<span>MESA<\/span><b>1<\/b><i>de 4<\/i>/.test(doc) && /Canhotos entregues/.test(doc), "a capa diz as letras, a mesa e tem o controle de entrega");
   /* 15/12/2026: os canhotos EM BRANCO (bônus da ficha) saem no fim, numerados em continuação — conferidos à parte. */
@@ -245,9 +245,9 @@ if (!dom.jsdomDisponivel()) {
   b.ok(!/@x\.com|9000000000/.test(doc), "a folha não traz e-mail nem CPF");
   b.ok(/border-left:1mm dashed/.test(doc), "a linha de corte é grossa (1 mm), não um fio");
   b.ok(/window\.print\(\)/.test(doc), "a janela já abre pronta para imprimir");
-  const numsBr = brancas.map(f => [...f.matchAll(/<td class="n">(\d+)<\/td>/g)].map(m => m[1])).flat();
-  b.igual(numsBr.length, 20, "no fim, 20 canhotos em branco (o padrão)");
-  b.igual(numsBr[0] + "…" + numsBr[numsBr.length - 1], "0061…0080", "numerados em continuação dos 60 inscritos");
+  const nBr = brancas.map(f => (f.match(/class="canh-arte cv-c"/g) || []).length).reduce((x, y) => x + y, 0);
+  b.igual(nBr, 20, "no fim, 20 canhotos em branco (o padrão)");
+  b.ok(brancas.every(f => !/<td class="n">|<th>Nº<\/th>/.test(f)), "16/12/2026: os canhotos em branco saem SEM número");
   b.ok(doc.lastIndexOf('<section class="folha branco">') > doc.lastIndexOf('<section class="folha">'), "as em branco vêm depois de todas as folhas das faixas");
 
   b.passo("8. prévia: uma folha só, sem disparar a impressão");

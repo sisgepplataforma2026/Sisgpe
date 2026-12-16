@@ -145,7 +145,8 @@
     <h3>④ Canhotos em branco (bônus da ficha de sindicalização)</h3>
     <div class="cn-linha">
       <span style="font-size:13.5px;font-weight:600">Quantos?</span> <input type="number" id="canhBrQtd" min="0" max="300" value="20">
-      <span style="font-size:13.5px;font-weight:600">Começar do Nº</span> <input type="number" id="canhBrIni" min="1" value="1" style="width:84px">
+      <!-- 16/12/2026 (usuário: "os canhotos em branco estão saindo com número"): sem número na folha; o campo fica escondido. -->
+      <input type="number" id="canhBrIni" min="1" value="1" style="display:none">
       <button class="cn-bt sec" id="canhBtBranco">🖨 Gerar só os em branco</button>
     </div>
     <p class="cn-nota" style="margin:10px 0 0" id="canhBrNota"></p>
@@ -693,7 +694,7 @@
     if(!BR_INI_MEXIDO) g('canhBrIni').value=LISTA.length+1;
     var q=brQtd(), i0=brIni(), G=geometria(orient(), porFolha()), fl=q?Math.ceil(q/G.nDem):0;
     g('canhBrNota').innerHTML=q
-      ? 'Nº <b>'+pad4(i0)+'</b> a <b>'+pad4(i0+q-1)+'</b> — continua a numeração dos inscritos (o último é o '+pad4(LISTA.length)+'). '+
+      ? 'Sem número, com Nome e Escola em branco para escrever à mão. '+
         q+' canhoto'+(q>1?'s':'')+' · '+fl+' folha'+(fl>1?'s':'')+', na folha e no número por folha escolhidos acima. Também saem no fim de “Gerar todas as folhas”.'
       : 'Nenhum canhoto em branco.';
   }
@@ -710,8 +711,8 @@
     var lin='<div style="display:flex;align-items:flex-end;gap:1.6mm;height:'+Math.max(6,(G.altLinha-8)/2).toFixed(1)+'mm"><span style="'+lab+'">';
     for(var i=0;i<G.nDem;i++){
       var tr='<tr style="height:'+G.altLinha.toFixed(2)+'mm"';
-      if(!nums[i]){ linhas+=tr+' class="vz"><td></td><td></td></tr>'; continue; }
-      linhas+=tr+'><td class="n">'+nums[i]+'</td><td style="padding:1mm 2.5mm 2.5mm">'+
+      if(!nums[i]){ linhas+=tr+' class="vz"><td></td></tr>'; continue; }
+      linhas+=tr+'><td style="padding:1mm 2.5mm 2.5mm">'+
         lin+'Nome:</span><i style="flex:1;border-bottom:.35mm solid #1c3fae"></i></div>'+
         lin+'Escola:</span><i style="flex:1;border-bottom:.35mm solid #1c3fae"></i></div></td></tr>';
       var topo=topoTab+ALT_TH+i*G.altLinha;
@@ -726,8 +727,8 @@
         '<span>folha '+(idx+1)+' de '+total+'</span></div>'+
       '<div class="cab esq" style="top:'+cabTop+'mm"><b>LISTA DE CONTROLE</b> '+(G.o==='retrato'?'(fica na portaria)':'(permanece na portaria)')+'</div>'+
       '<div class="cab dir" style="top:'+cabTop+'mm"><b>CANHOTOS</b> (destacar e entregar ao participante)</div>'+
-      '<table style="top:'+topoTab+'mm"><colgroup><col style="width:'+G.colN+'mm"><col></colgroup>'+
-        '<tr style="height:'+ALT_TH+'mm"><th>Nº</th><th>Participante e escola</th></tr>'+linhas+'</table>'+
+      '<table style="top:'+topoTab+'mm"><colgroup><col></colgroup>'+
+        '<tr style="height:'+ALT_TH+'mm"><th>Participante e escola</th></tr>'+linhas+'</table>'+
       '<div class="th-dir" style="top:'+topoTab+'mm;height:'+ALT_TH+'mm">'+(G.largC>130?'✂ Destaque pela linha pontilhada e entregue ao participante':'✂ Destaque pela linha pontilhada')+'</div>'+
       '<div class="corte" style="top:'+(cabTop-1)+'mm"></div>'+cortes(nums.length, G, topoTab)+canhotos+
       '<div class="rod"><span>No Compasso da Vida 2026 · SindEducação-ES · Festa dos Educadores · 19/12/2026</span>'+
