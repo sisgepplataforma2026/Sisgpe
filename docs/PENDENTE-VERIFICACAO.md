@@ -7263,7 +7263,7 @@ na conferência (cor herdada do fundo escuro): 1 regra de CSS em VoucherPedidosE
 da Jhuly pelo "Ver" (deve abrir em nova guia); depois da próxima leitura de e-mail de voucher, ver se a identidade dela foi reconhecida; e
 conferir que o texto da conferência está legível.
 
-## ↻ Botão Girar na prévia de anexo (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+## ↻ Botão Girar na prévia de anexo (15/12/2026) — NO AR (produção 1bae30a, 15/12/2026), NÃO TESTADO no ar
 
 Usuário: "Tem como colocar um botão para girar a imagem" → desenho docs/mock-girar-foto.png → "Pode fazer o botão girar e publica em produção".
 Só em foto, ao lado de "Abrir no Google Drive"; cada clique gira 90° (sentido do relógio) só na tela, sempre a partir do original; o arquivo não
@@ -7271,7 +7271,7 @@ muda; ao abrir outro anexo volta ao normal. Vale no pedido de voucher e na Caixa
 chamada em sisgepPreviaAnexo (função viva, alterada a pedido). "Abrir em nova guia" abre a foto original (sem o giro). Teto de referência da
 página (t45) 3,75 → 3,76 MB, com o "sim". t363 no Chromium real. Falta no ar: abrir a foto da Jhuly e girar.
 
-## ✅ Pedido por e-mail: "Salvar e aprovar" como na Nova solicitação, e o e-mail padrão (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+## ✅ Pedido por e-mail: "Salvar e aprovar" como na Nova solicitação, e o e-mail padrão (15/12/2026) — NO AR (produção 1bae30a, 15/12/2026), NÃO TESTADO no ar
 
 Usuário colou o e-mail da Nova solicitação: "Esse é o padrão que deve sair no email" → comparação docs/mock-email-padrao-comparado.png
 (a resposta do pedido dizia "retirada na sede" com o PDF anexo, vinha com assinatura dobrada e sem cópia da instituição) → desenho
@@ -7282,7 +7282,7 @@ VoucherPedidosSalvarAprovar.gs (novo) + botões e salvarAprovar/abrirEnvio em Vo
 aguardando envio" (vpeEnviarEmitido_, função viva, alterada a pedido) passa a dizer "segue anexo" e sai com uma assinatura só. t364, t206,
 t207. Falta no ar: um pedido real até o Enviar — conferir o e-mail que chega, a cópia da instituição e o pedido saindo da lista.
 
-## ✅ Pedido por e-mail: "E-mail que vai sair" só quando falta documento (15/12/2026) — publicado nesta data; NÃO TESTADO no ar
+## ✅ Pedido por e-mail: "E-mail que vai sair" só quando falta documento (15/12/2026) — NO AR (produção 1bae30a, 15/12/2026), NÃO TESTADO no ar
 
 Usuário: "O e-mail que vai sair não deveria aparecer somente quando não ficar devendo documento" → desenho
 docs/mock-email-so-se-faltar.png → "Sim, pode implementar e publica em produção". Na conferência do pedido, com nada marcado em "O que está
