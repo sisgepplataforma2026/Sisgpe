@@ -59,7 +59,9 @@ const RAIZ = path.resolve(__dirname, "../..");
    de verdade é o carregamento sob demanda (ver abaixo), não subir de novo. */
 /* 15/12/2026: 3,75 → 3,76 MB, com o "sim" do usuário ("Pode fazer o botão girar e publica em produção"), para caber o
    botão ↻ Girar da prévia de anexo (a página estava a 0,1 KB do teto). Não é limite do Apps Script (ver acima). */
-const TETO = Math.round(3.76 * 1024 * 1024);
+/* 16/12/2026: 3,76 → 3,78 MB, com o "sim" do usuário, para caber o aviso de voucher já emitido no CPF e os vários
+   dependentes no pedido por e-mail (a página passou 7,7 KB). Não é limite do Apps Script (ver acima). */
+const TETO = Math.round(3.78 * 1024 * 1024);
 const ATENCAO = Math.round(2.7 * 1024 * 1024);
 
 /* Se um dia o carregamento sob demanda entrar, o índice cai para a ordem de
