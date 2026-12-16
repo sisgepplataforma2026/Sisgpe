@@ -1235,7 +1235,7 @@ function declTextoWhatsapp_(p) {
   l.push("");
   l.push("Guarde este documento e apresente-o à direção da instituição de ensino, quando solicitado.");
   l.push("");
-  l.push("Desejamos um excelente e abençoado dia!");
+  l.push(voucherVotoDoPeriodo_());   // 16/12/2026 ("ajusta"): dia, tarde ou noite pela hora
   l.push("");
   l.push("*SindEducação-ES*");
   l.push("Compromisso com os educadores.");

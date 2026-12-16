@@ -19,7 +19,7 @@ const esperado = [
   "📥 *Acesse sua declaração:*",
   "https://drive.google.com/file/d/ABC/view", "",
   "Guarde este documento e apresente-o à direção da instituição de ensino, quando solicitado.", "",
-  "Desejamos um excelente e abençoado dia!", "",
+  g.voucherVotoDoPeriodo_(), "",   // 16/12/2026: dia/tarde/noite pela hora (VoucherSaudacao.gs)
   "*SindEducação-ES*",
   "Compromisso com os educadores."
 ].join("\n");
