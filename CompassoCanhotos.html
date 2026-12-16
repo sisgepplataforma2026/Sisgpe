@@ -718,7 +718,7 @@
       canhotos+='<span class="tes" style="top:'+(topo+G.altLinha/2-2.6).toFixed(2)+'mm">✂</span>'+
         '<div class="canh-arte cv-c" style="top:'+(topo+(G.altLinha-altC)/2).toFixed(2)+'mm;height:'+altC.toFixed(2)+'mm;width:'+largC.toFixed(2)+'mm">'+
           (G.artW<largC-.5 ? '<div class="canh-arte cv-art"></div>' : '')+
-          caixa('nome','Nome:','',altC)+caixa('escola','Escola:','',altC)+campoUrna(altC)+
+          caixa('nome','Nome:','',altC)+caixa('escola','Escola:','',altC)+campoUrna(altC, largC)+
         '</div>';
     }
     return '<section class="folha branco">'+
