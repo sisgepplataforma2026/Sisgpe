@@ -89,7 +89,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const t = dom.montar(g, ["VoucherPedidosEmailUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   const botao = rot => Array.from(doc.querySelectorAll("#vpeMAcoes button")).find(x => x.textContent.trim() === rot);
-  const envios = []; win.envAbrir = prot => { envios.push(prot); const o = doc.getElementById("certEnvioOverlay"); if (o) o.classList.add("ativo"); };
+  const envios = []; win.certAbrirEnvio = prot => { envios.push(prot); const o = doc.getElementById("certEnvioOverlay"); if (o) o.classList.add("ativo"); };
   const ov = doc.createElement("div"); ov.id = "certEnvioOverlay"; doc.body.appendChild(ov);
   win.VPE.abrir(pd.ID_PEDIDO); await t.assentar(60);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(80);

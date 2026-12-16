@@ -1514,8 +1514,11 @@ var VPE = (function () {
   }
   function abrirEnvio(prot) {
     aba("solicitacoes");
-    if (typeof window.envAbrir !== "function") { aviso("Certificado " + prot + " gerado. Envie pela lista de solicitações.", "warn"); return; }
-    window.envAbrir(prot);
+    /* 16/12/2026 (usuário: "ele está vindo para essa tela"): a tela de Solicitações publica o envio como
+       window.certAbrirEnvio — window.envAbrir nunca existiu na página, e o envio não abria. */
+    var abrirEnv = window.certAbrirEnvio || window.envAbrir;
+    if (typeof abrirEnv !== "function") { aviso("Certificado " + prot + " gerado. Envie pela lista de solicitações.", "warn"); return; }
+    abrirEnv(prot);
     var ov = document.getElementById("certEnvioOverlay");
     if (!ov || !window.MutationObserver) return;
     var ob = new MutationObserver(function () {
