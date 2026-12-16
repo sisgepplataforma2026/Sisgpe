@@ -148,6 +148,9 @@
 #vpeModal .of-modal-foot { flex-wrap: wrap; }
 #vpeModal .of-modal-body,#vpeModal .of-modal-foot{color:#1e293b}
 #vpeModal .vpe-just { display: none; margin-top: 10px; }
+#vpeModal .vpe-just.no-rodape { margin: 0; padding: 10px 20px; background: #fffbeb; border-top: 1px solid #fcd34d; }
+#vpeModal .vpe-just.no-rodape h4 { color: #92400e; margin-bottom: 4px; }
+#vpeModal .vpe-just-pend { font-size: 12px; color: #92400e; margin: 0 0 6px; }
 #vpeModal .vpe-sind { border: 1px solid var(--g200,#e2e8f0); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #f8fafc; }
 #vpeModal .vpe-sind-bt { display: flex; gap: 8px; margin: 6px 0; }
 #vpeModal .vpe-sind-bt button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--g300,#cbd5e1); background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: var(--navy,#001f4d); }
@@ -845,7 +848,6 @@ var VPE = (function () {
           "<div>↩ resposta no e-mail do pedido<small>" + esc(i.para) + " · caixa da Secretaria</small></div>" +
           "<div>" + esc(i.emitidoEm) + "<small>sai com a data do envio</small></div>" +
           "<div><small>conferido por</small>" + esc(i.conferidoPor) + "</div>" +
-          /* 16/12/2026 (usuário, "pode"): enviar como na Nova solicitação — abre o mesmo modal de envio. */
           (i.protocolo ? "<div><button type='button' class='btn btn-teal' data-vpe='enviarUm' data-arg='" + esc(i.protocolo) + "'>📧 Enviar</button></div>" : "") +
           (i.aviso ? "<div class='vpe-emi-aviso'>⚠ " + esc(i.aviso) + "</div>" : "") + "</div>";
       }).join("");
@@ -1305,6 +1307,8 @@ var VPE = (function () {
       } else if (s === "NAO_ASSOCIADO") {
         nota("Sai na conversa do aluno, com a assinatura da Secretaria, e o pedido é concluído. Confira o texto ao lado.");
         add("📍 Enviar orientação presencial", "btn-teal", "responder", "SEDE");
+        add("🔓 Emitir com autorização", "btn-outline", "emitirAutorizado");
+        var comAut = true;
       } else {
         var previa = estado.previaId === estado.atual.item.id;
         b.push("<label style='flex-basis:100%;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-bottom:6px;'>" +
@@ -1318,11 +1322,13 @@ var VPE = (function () {
           if (st !== "PRONTO") add("✉ Pedir o que falta", "btn-outline", "responder", "COMPLEMENTO");
           add("👁 Ver prévia do certificado", "btn-outline", "verPrevia");
           add("✅ Salvar e aprovar", "btn-teal", "salvarAprovar");
+          if (st !== "PRONTO") var comObs = true;
         }
       }
     }
     b.push("<button type='button' class='btn btn-outline' data-vpe='fechar'>Voltar</button>");
     el("vpeMAcoes").innerHTML = b.join("");
+    if (comObs) mostrarObs(); else if (comAut) mostrarObs(true); else if (el("vpeMJustBox") && /no-rodape/.test(el("vpeMJustBox").className)) el("vpeMJustBox").style.display = "none";
     faltaTexto();
   }
   /* 15/12/2026 (usuário: "O e-mail que vai sair não deveria aparecer somente quando ficar devendo documento" → desenho → "pode"):
@@ -1479,13 +1485,50 @@ var VPE = (function () {
     });
   }
 
+  /* 16/12/2026: associado não trava (observação opcional); não associado só com autorização escrita. */
+  function mostrarObs(autorizacao) {
+    var just = el("vpeMJustBox"), rod = el("vpeMAcoes");
+    if (!just || !rod) return;
+    if (just.parentNode !== rod.parentNode) rod.parentNode.insertBefore(just, rod);
+    just.className = "vpe-just no-rodape";
+    el("vpeMJustTitulo").textContent = autorizacao ? "Não associado — autorização (obrigatória)"
+      : "Observação (opcional)";
+    el("vpeMJust").placeholder = autorizacao ? "Ex.: envio autorizado por Leonil"
+      : "Ex.: a ficha veio no corpo do e-mail";
+    var pend = (estado.atual && estado.atual.item && estado.atual.item.pendencias || []).map(function (p) { return String(p).split("|").slice(1).join("|") || String(p); });
+    var pl = el("vpeMJustPend");
+    if (!pl) { pl = document.createElement("div"); pl.id = "vpeMJustPend"; pl.className = "vpe-just-pend"; just.insertBefore(pl, el("vpeMJust")); }
+    if (autorizacao) { pl.textContent = "Sem ela, só a orientação presencial. Fica registrada com o seu nome."; just.style.display = "block"; return; }
+    pl.textContent = pend.length ? "O sistema apontou: " + pend.join(" · ") : "";
+    just.style.display = "block";
+  }
+
+  function emitirAutorizado() {
+    var txt = String(el("vpeMJust").value || "").trim();
+    if (txt.length < 10) { mostrarObs(true); el("vpeMJust").focus(); aviso("Escreva quem autorizou o envio.", "warn"); return; }
+    travar(true);
+    rodar("voucherPedidosAutorizarNaoAssociado", [estado.atual.item.id, txt], function (r) {
+      if (!r.ok) { travar(false); aviso(r.mensagem || "Não foi possível.", "err"); return; }
+      aprovarCom({ forcar: true, justificativa: "Não associado — envio autorizado: " + txt });
+    });
+  }
+
   function pedirMotivo(modo, titulo, dica) {
     var just = el("vpeMJustBox");
     if (estado.modo === modo && just.style.display !== "none") return el("vpeMJust").value;
     estado.modo = modo;
     el("vpeMJustTitulo").textContent = titulo;
     el("vpeMJust").value = "";
-    just.style.display = ""; el("vpeMJust").focus();
+    var rod = el("vpeMAcoes");
+    if (rod && just.parentNode !== rod.parentNode) rod.parentNode.insertBefore(just, rod);
+    just.className = "vpe-just no-rodape";
+    var pend = (estado.atual && estado.atual.item && estado.atual.item.pendencias || []).map(function (p) { return String(p).split("|").slice(1).join("|") || String(p); });
+    var pl = el("vpeMJustPend");
+    if (!pl) { pl = document.createElement("div"); pl.id = "vpeMJustPend"; pl.className = "vpe-just-pend"; just.insertBefore(pl, el("vpeMJust")); }
+    pl.textContent = pend.length ? "Pendência: " + pend.join(" · ") : "";
+    /* "block": com "" o CSS a escondia */
+    just.style.display = "block"; el("vpeMJust").focus();
+    if (just.scrollIntoView) just.scrollIntoView({ block: "nearest" });
     aviso(dica, "warn");
     return null;
   }
@@ -1497,15 +1540,17 @@ var VPE = (function () {
     if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
     var opc = {};
     if (estado.atual.item.estado !== "PRONTO") {
-      var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
-        "Há pendências. Escreva por que validar mesmo assim e clique de novo.");
-      if (j === null) return;
-      opc = { forcar: true, justificativa: j };
+      var obs = String(el("vpeMJust").value || "").trim();
+      opc = { forcar: true, justificativa: obs.length >= 5 ? obs : "Aprovado com pendência apontada pelo sistema; documentos conferidos por quem aprovou." + (obs ? " " + obs : "") };
     }
     var pm = pctParaEnviar();
     if (pm.erro) { aviso(pm.erro, "warn"); return; }
     if (pm.percentualManual) { opc.percentualManual = pm.percentualManual; opc.motivoPercentual = pm.motivoPercentual; }
     travar(true);
+    aprovarCom(opc);
+  }
+  function aprovarCom(opc) {
+    aviso("⏳ Gerando o certificado… pode levar até 1 minuto. Não feche nem clique de novo.", "ok");
     rodar("voucherPedidosSalvarAprovar", [estado.atual.item.id, camposDaTela(), opc], function (r) {
       travar(false);
       if (!r.ok) { aviso(r.mensagem || "Não foi possível.", "err"); return; }
@@ -1516,8 +1561,7 @@ var VPE = (function () {
   }
   function abrirEnvio(prot, voltarPara) {
     aba("solicitacoes");
-    /* 16/12/2026 (usuário: "ele está vindo para essa tela"): a tela de Solicitações publica o envio como
-       window.certAbrirEnvio — window.envAbrir nunca existiu na página, e o envio não abria. */
+    /* a página publica certAbrirEnvio; envAbrir nunca existiu (16/12/2026) */
     var abrirEnv = window.certAbrirEnvio || window.envAbrir;
     if (typeof abrirEnv !== "function") { aviso("Certificado " + prot + " gerado. Envie pela lista de solicitações.", "warn"); return; }
     abrirEnv(prot);
@@ -1526,7 +1570,7 @@ var VPE = (function () {
     var ob = new MutationObserver(function () {
       if (ov.classList.contains("ativo")) return;
       ob.disconnect();   // fechou o envio: conclui o pedido se o e-mail saiu
-      aba(voltarPara || "pedidos");    // 16/12/2026 (usuário: "não posso abrir mais uma tela"): volta para onde estava (Entrada, ou Emitidos)
+      aba(voltarPara || "pedidos");    // volta para onde estava
       rodar("voucherPedidosConcluirEnviados", [], function () { carregar(); });
     });
     ob.observe(ov, { attributes: true, attributeFilter: ["class"] });
@@ -1538,7 +1582,7 @@ var VPE = (function () {
     if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
     if (estado.atual.item.estado !== "PRONTO") {
       var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
-        "Há pendências. Escreva por que validar mesmo assim e clique de novo.");
+        "Há pendências. Escreva o motivo acima dos botões.");
       if (j === null) return;
       opc = { forcar: true, justificativa: j };
     }
@@ -1555,7 +1599,7 @@ var VPE = (function () {
     var opc = {};
     if (estado.atual.item.estado !== "PRONTO") {
       var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
-        "Há pendências. Escreva por que validar mesmo assim e clique de novo.");
+        "Há pendências. Escreva o motivo acima dos botões.");
       if (j === null) return;
       opc = { forcar: true, justificativa: j };
     }
@@ -1653,7 +1697,7 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
+                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
                 escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,
