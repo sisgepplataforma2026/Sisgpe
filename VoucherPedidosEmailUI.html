@@ -148,6 +148,12 @@
 #vpeModal .of-modal-foot { flex-wrap: wrap; }
 #vpeModal .of-modal-body,#vpeModal .of-modal-foot{color:#1e293b}
 #vpeModal .vpe-just { display: none; margin-top: 10px; }
+#vpeModal .vpe-deps { margin-top: 12px; }
+#vpeModal .vpe-dep { display: grid; grid-template-columns: 22px 1.5fr .9fr .8fr 1fr 22px; gap: 6px; align-items: center; border: 1.5px solid #d8e0ea; border-radius: 10px; padding: 7px 8px; margin-top: 6px; font-size: 12px; }
+#vpeModal .vpe-dep.on { border-color: #0f8a5f; background: #f0fdf4; }
+#vpeModal .vpe-dep input, #vpeModal .vpe-dep select { width: 100%; font-size: 12px; padding: 4px 6px; }
+#vpeModal .vpe-dep small { grid-column: 2 / -1; color: #64748b; }
+#vpeModal .vpe-dep-add { margin-top: 6px; width: 100%; border: 1.5px dashed #94a3b8; border-radius: 10px; padding: 7px; background: #fff; color: #1565C0; font-weight: 800; cursor: pointer; }
 #vpeModal .vpe-just.no-rodape { margin: 0; padding: 10px 20px; background: #fffbeb; border-top: 1px solid #fcd34d; }
 #vpeModal .vpe-just.no-rodape h4 { color: #92400e; margin-bottom: 4px; }
 #vpeModal .vpe-just-pend { font-size: 12px; color: #92400e; margin: 0 0 6px; }
@@ -327,6 +333,7 @@
           <div class="vpe-campos" id="vpeMCampos"></div>
           <div class="vpe-pct" id="vpeMPct"><span id="vpeMPctLinha"></span><div id="vpeMPctMan"></div></div>
           <div class="vpe-regras" id="vpeMRegras"></div>
+          <div class="vpe-deps" id="vpeMDeps"></div>
           <div id="vpeMHist" style="display:none;"></div>
           </div>
           <div id="vpeMPreviaBox" style="display:none;">
@@ -1148,6 +1155,7 @@ var VPE = (function () {
         "<small class='" + cls + "'>" + esc(origem ? "↳ " + origem : "") + "</small></div>";
     }).join("");
     ajustarBeneficiario();
+    depsCarregar(it, concl);
     sisgepHistoricoVoucher(el("vpeMHist"), it.protocolo);
     estado.pct = { conv: d.percentual ? d.percentual.valor : "", origem: d.percentual ? d.percentual.origem : "", base: "", recalc: false };
     estado.pctManual = false; el("vpeMPctMan").innerHTML = "";
@@ -1485,6 +1493,45 @@ var VPE = (function () {
     });
   }
 
+  /* VÁRIOS DEPENDENTES (16/12/2026, desenho aprovado): o principal é o de cima; os outros, aqui (VoucherPedidosDependentes.gs). */
+  function depsCarregar(it, concl) {
+    estado.deps = []; depsDesenhar(concl);
+    if (concl || it.estado === "EMITIDO") return;
+    rodar("voucherPedidosDependentesSugeridos", [it.id, camposDaTela()], function (r) {
+      if (!r.ok || !estado.atual || estado.atual.item.id !== it.id) return;
+      estado.deps = (r.itens || []).map(function (x) { x.on = /certidão/.test(x.origem || ""); return x; });
+      depsDesenhar(false);
+    });
+  }
+  function depsDesenhar(concl) {
+    var box = el("vpeMDeps"); if (!box) return;
+    if (concl) { box.innerHTML = ""; return; }
+    var ds = estado.deps || [];
+    box.innerHTML = "<h4>Outros dependentes neste pedido" + (ds.length ? " (" + ds.length + ")" : "") + "</h4>" +
+      ds.map(function (d, i) {
+        return "<div class='vpe-dep" + (d.on ? " on" : "") + "'><input type='checkbox' data-dep-on='" + i + "'" + (d.on ? " checked" : "") + ">" +
+          "<input data-dep='" + i + "' data-f='nome' placeholder='nome do dependente' value='" + esc(d.nome || "") + "'>" +
+          "<input data-dep='" + i + "' data-f='dataNascimento' placeholder='nascimento' value='" + esc(d.dataNascimento || "") + "'>" +
+          "<select data-dep='" + i + "' data-f='ordemFilho'><option value=''>ordem</option>" + ["1", "2", "3"].map(function (o) {
+            return "<option value='" + o + "'" + (String(d.ordemFilho) === o ? " selected" : "") + ">" + o + "º filho" + "</option>"; }).join("") + "</select>" +
+          "<input data-dep='" + i + "' data-f='curso' placeholder='curso / série' value='" + esc(d.curso || "") + "'>" +
+          "<button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 6px;'>✕</button>" +
+          "<small>" + esc(d.origem || "incluído à mão") + " · percentual pela convenção (1º e 2º 100%, 3º 60%)" + "</small></div>";
+      }).join("") +
+      "<button type='button' class='vpe-dep-add' data-vpe='depAdd'>＋ Adicionar dependente</button>";
+  }
+  function depsMarcados() {
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMDeps [data-dep]"), function (x) {
+      var d = (estado.deps || [])[Number(x.getAttribute("data-dep"))]; if (d) d[x.getAttribute("data-f")] = x.value;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMDeps [data-dep-on]"), function (x) {
+      var d = (estado.deps || [])[Number(x.getAttribute("data-dep-on"))]; if (d) d.on = x.checked;
+    });
+    return (estado.deps || []).filter(function (d) { return d.on && String(d.nome || "").trim(); })
+      .map(function (d) { return { nome: d.nome, tipo: d.tipo || "FILHO", ordemFilho: d.ordemFilho || "", curso: d.curso || "",
+        modalidade: d.modalidade || "", area: d.area || "", instituicao: d.instituicao || "", dataNascimento: d.dataNascimento || "" }; });
+  }
+
   /* 16/12/2026: associado não trava (observação opcional); não associado só com autorização escrita. */
   function mostrarObs(autorizacao) {
     var just = el("vpeMJustBox"), rod = el("vpeMAcoes");
@@ -1550,13 +1597,15 @@ var VPE = (function () {
     aprovarCom(opc);
   }
   function aprovarCom(opc) {
-    aviso("⏳ Gerando o certificado… pode levar até 1 minuto. Não feche nem clique de novo.", "ok");
-    rodar("voucherPedidosSalvarAprovar", [estado.atual.item.id, camposDaTela(), opc], function (r) {
-      travar(false);
-      if (!r.ok) { aviso(r.mensagem || "Não foi possível.", "err"); return; }
-      fechar(); carregar();
-      aviso(r.mensagem, "ok");
-      abrirEnvio(r.protocolo);
+    var id = estado.atual.item.id, campos = camposDaTela(), deps = depsMarcados();
+    aviso("⏳ Gerando " + (deps.length ? (deps.length + 1) + " certificados… pode levar alguns minutos." : "o certificado… pode levar até 1 minuto.") + " Não feche nem clique de novo.", "ok");
+    rodar("voucherPedidosSalvarAprovar", [id, campos, opc], function (r) {
+      if (!r.ok) { travar(false); aviso(r.mensagem || "Não foi possível.", "err"); return; }
+      var fim = function (msg, tipo) { travar(false); fechar(); carregar(); aviso(msg, tipo); abrirEnvio(r.protocolo); };
+      if (!deps.length) { fim(r.mensagem, "ok"); return; }
+      rodar("voucherPedidosEmitirDependentes", [id, campos, deps, opc], function (d) {
+        fim(r.mensagem + " " + (d.mensagem || ""), d.ok && d.emitidos === deps.length ? "ok" : "warn");
+      });
     });
   }
   function abrirEnvio(prot, voltarPara) {
@@ -1697,7 +1746,8 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
+                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); (estado.deps = estado.deps || []).push({ nome: "", tipo: "FILHO", on: true, origem: "" }); depsDesenhar(false); },
+                depTirar: function (i) { depsMarcados(); estado.deps.splice(Number(i), 1); depsDesenhar(false); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
                 escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,

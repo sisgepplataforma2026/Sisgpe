@@ -1,0 +1,110 @@
+/**
+ * PEDIDO POR E-MAIL COM VÁRIOS DEPENDENTES (16/12/2026)
+ *
+ * O usuário: "quando tiver mais de um beneficiário, vários dependentes, ele aqui vai reconhecer todos os
+ * dependentes, vai ter algum botãozinho de adicionar dependente"; "ele já importa o percentual de cada
+ * dependente ... tem que identificar o que a pessoa está solicitando por e-mail e em cima disso se adaptar".
+ * Desenho aprovado ("PODE SM"): um cartão por beneficiário, ordem do filho e percentual da convenção, ＋ Adicionar
+ * dependente, um clique gera todos e o envio sai com todos num e-mail só (o envio da Nova solicitação já junta).
+ *
+ * O beneficiário principal continua pelo caminho de sempre (voucherPedidosSalvarAprovar). Os OUTROS saem aqui,
+ * cada um pela mesma porta da Nova solicitação (voucherCriarSolicitacao + gerarDocumentoVoucher) — com as
+ * mesmas travas: duplicidade no período, até o 3º filho, idade. Código novo; nada do que existe foi alterado.
+ */
+
+/** Sugestões: certidões anexas com outro nome + os dependentes que já tiveram voucher (memória do CPF). */
+function voucherPedidosDependentesSugeridos(id, campos, tokenSessao) {
+  try {
+    var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    var reg = vpeExigirPedido_(id, sessao);
+    campos = campos || {};
+    function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z ]/g, "").replace(/\s+/g, " ").trim(); }
+    var titular = norm(campos.nome), principal = norm(campos.nomeBeneficiario || campos.nome);
+    var vistos = {}, itens = [];
+    vistos[titular] = 1; vistos[principal] = 1;
+
+    var ext = (vpeJson_(reg.DADOS_JSON, {}) || {}).extracao || {};
+    (ext.anexos || []).forEach(function (a) {
+      var n = norm(a.nomePessoa);
+      if (!n || vistos[n] || !/CERTIDAO_NASC/.test(String(a.tipo || ""))) return;
+      vistos[n] = 1;
+      itens.push({ nome: String(a.nomePessoa).trim().toUpperCase(), tipo: "FILHO", dataNascimento: String(a.dataNascimento || ""),
+        origem: "certidão anexa" });
+    });
+
+    var cpf = String(campos.cpf || "").replace(/\D/g, "");
+    if (cpf.length === 11) {
+      var mem = {};
+      try { mem = voucherMemoriaAssociado(cpf, tokenSessao) || {}; } catch (e) { mem = {}; }
+      (mem.dependentes || []).forEach(function (d) {
+        var n = norm(d.nome);
+        if (!n || d.ehTitular || vistos[n]) return;
+        vistos[n] = 1;
+        itens.push({ nome: String(d.nome).trim().toUpperCase(), tipo: String(d.tipo || "FILHO").toUpperCase(),
+          ordemFilho: String(d.ordemFilho || ""), dataNascimento: String(d.dataNascimento || ""),
+          curso: String(d.curso || ""), modalidade: String(d.modalidade || ""), area: String(d.area || ""),
+          instituicao: String(d.instituicao || ""),
+          origem: "já teve voucher" + (d.ultimoPeriodo ? " (último: " + d.ultimoPeriodo + ")" : "") });
+      });
+    }
+    return { ok: true, itens: itens };
+  } catch (e) {
+    return { ok: false, itens: [], mensagem: e.message };
+  }
+}
+
+/**
+ * Emite os OUTROS beneficiários do pedido. `campos` = os dados do titular na tela; `extras` = [{ nome, tipo,
+ * ordemFilho, dataNascimento, curso, modalidade, area, instituicao }]. Devolve um resultado por dependente:
+ * um recusado (ex.: já tem voucher no período) não derruba os outros.
+ */
+function voucherPedidosEmitirDependentes(id, campos, extras, opcoes, tokenSessao) {
+  try {
+    var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    var reg = vpeExigirPedido_(id, sessao);
+    var quem = sessao.email || sessao.usuario || "";
+    campos = campos || {}; opcoes = opcoes || {};
+    function c(k) { return String(campos[k] == null ? "" : campos[k]).trim(); }
+    vpeChecarDestinoAmbiente_(reg.REMETENTE_EMAIL);
+    var obsBase = "Pedido por e-mail (" + reg.REMETENTE_EMAIL + ", pedido " + reg.ID_PEDIDO + "), dependente incluído na conferência por " +
+      (quem || "—") + "." + (opcoes.justificativa ? " Observação: " + String(opcoes.justificativa).trim() : "");
+    var res = [];
+    (Array.isArray(extras) ? extras : []).forEach(function (x) {
+      var nome = String(x && x.nome || "").trim().toUpperCase();
+      if (!nome) return;
+      var r = { nome: nome, ok: false, protocolo: "", mensagem: "" };
+      try {
+        var tipo = String(x.tipo || "FILHO").toUpperCase();
+        var nasc = String(x.dataNascimento || "").trim(), idade = nasc ? vpeIdade_(vpeData_(nasc)) : "";
+        var cria = voucherCriarSolicitacao({
+          cpf: c("cpf"), nome: c("nome"), email: reg.REMETENTE_EMAIL, telefone: c("telefone"),
+          escola: c("escola"), modalidade: String(x.modalidade || c("modalidade")), area: String(x.area || c("area")),
+          curso: String(x.curso || c("curso")), regime: c("regime") || "SEMESTRAL", periodo: String(x.periodo || c("periodo")),
+          instituicao: String(x.instituicao || c("instituicao")), emailInstituicao: c("emailInstituicao"),
+          tipoBeneficiario: tipo, beneficiario: nome, dataNascimento: nasc, idade: idade, idadeBeneficiario: idade,
+          ordemFilho: tipo === "FILHO" ? String(x.ordemFilho || "") : "",
+          enteadoDeclaradoIR: tipo === "ENTEADO" ? "SIM" : "",
+          situacaoSindical: "ASSOCIADO", canal: "EMAIL",
+          tipoDocumentoVinculo: ({ DECLARACAO_ESCOLA: "DECLARACAO_RH", CTPS: "CTPS" })[c("comprovanteVinculo")] || "CONTRACHEQUE",
+          observacoes: obsBase, aprovar: true
+        }, tokenSessao);
+        if (!cria || !cria.ok) { r.mensagem = (cria && cria.mensagem) || "Não foi possível criar."; res.push(r); return; }
+        r.protocolo = cria.protocolo;
+        var emit = gerarDocumentoVoucher(cria.protocolo, "CERTIFICADO", { rg: c("rg"), observacao: obsBase });
+        if (!emit || (!emit.ok && !/já emitido/i.test(String(emit.mensagem || "")))) {
+          r.mensagem = "Solicitação " + cria.protocolo + " criada, mas a emissão falhou: " + ((emit && emit.mensagem) || "");
+          res.push(r); return;
+        }
+        r.ok = true; r.mensagem = "Certificado " + cria.protocolo + " gerado.";
+        try { vpeAuditar_("DEPENDENTE_EMITIDO", reg, nome + " → " + cria.protocolo, sessao); } catch (eA) { }
+      } catch (e) { r.mensagem = e.message; }
+      res.push(r);
+    });
+    var okN = res.filter(function (r) { return r.ok; }).length;
+    return { ok: true, resultados: res, emitidos: okN,
+             mensagem: okN + " dependente(s) gerado(s)" + (res.length > okN ? "; " + (res.length - okN) + " não: " +
+               res.filter(function (r) { return !r.ok; }).map(function (r) { return r.nome + " — " + r.mensagem; }).join(" | ") : "") };
+  } catch (e) {
+    return { ok: false, resultados: [], mensagem: e.message };
+  }
+}

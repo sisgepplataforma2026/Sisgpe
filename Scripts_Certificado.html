@@ -200,6 +200,11 @@
 #certNovaBox .cert-nv-benef-res.ok { background:#ecfdf5; color:#047857; }
 #certNovaBox .cert-nv-benef-res.erro { background:#fef2f2; color:#b91c1c; }
 /* A FAIXA DE RENOVACAO — aparece so quando a memoria achou dependentes. */
+#certNovaBox .cert-nv-ja { border:1.5px solid #fca5a5; background:#fef2f2; border-radius:12px; padding:10px 14px; margin:14px 0 0; font-size:12.5px; }
+#certNovaBox .cert-nv-ja.so-info { border-color:#cbd5e1; background:#f8fafc; }
+#certNovaBox .cert-nv-ja-it { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px dashed #e2e8f0; }
+#certNovaBox .cert-nv-ja-it:first-of-type { border-top:0; }
+#certNovaBox .cert-nv-ja-it.atual b { color:#b91c1c; }
 #certNovaBox .cert-nv-renov { border:1.5px solid #bfdbfe; background:#eff6ff; border-radius:12px; padding:12px 14px; margin:14px 0; }
 #certNovaBox .cert-nv-renov-tit { font-size:12.5px; font-weight:800; color:#1565C0; margin-bottom:8px; }
 #certNovaBox .cert-nv-renov-item { font-size:12px; color:#334155; padding:3px 0; }
@@ -1394,6 +1399,7 @@
            Comeca escondida e some quando nao ha o que renovar: faixa vazia
            na tela e ruido que a pessoa aprende a ignorar, e no dia em que
            tiver conteudo ela ja nao olha mais. -->
+      <div class="cert-nv-ja" id="certNvJa" style="display:none;grid-column:1/-1;"></div>
       <div class="cert-nv-renov" id="certNvRenov" style="display:none;grid-column:1/-1;">
         <div class="cert-nv-renov-tit" id="certNvRenovTit"></div>
         <div id="certNvRenovLista"></div>
@@ -4610,6 +4616,7 @@ function nvLimpar(){
   if(g('certNvConferiBox')) g('certNvConferiBox').style.display='none';
   if(g('certNvConferi')) g('certNvConferi').checked=false;
   if(g('certNvRenov')) g('certNvRenov').style.display='none';
+  if(g('certNvJa')) { g('certNvJa').style.display='none'; _nvJa = []; }
   if(g('certNvRenovLista')) g('certNvRenovLista').innerHTML='';
   if(g('certNvTrava')) g('certNvTrava').innerHTML='';
   nvSalvarHabilitar();
@@ -4949,10 +4956,56 @@ function nvFamiliaBuscar(){
     })
     .withFailureHandler(function(){})
     .voucherMemoriaAssociado(cpfAgora, certToken());
+  nvJaBuscar(cpfAgora);   // 16/12/2026: "já tem voucher?" logo no CPF
+}
+
+/* 16/12/2026: "já tem voucher?" no CPF (VoucherJaEmitidos.gs) */
+var _nvJa = [];
+function nvJaBuscar(cpf){
+  if(g('certNvJa')) g('certNvJa').style.display='none';
+  _nvJa = [];
+  google.script.run.withSuccessHandler(function(r){
+    if(String((nvCampos().cpf)||'').replace(/\D/g,'') !== cpf) return;
+    _nvJa = (r && r.itens) || [];
+    nvJaDesenhar();
+  }).withFailureHandler(function(){}).voucherJaEmitidosDoCpf(cpf, certToken());
+}
+function nvJaPeriodo(){
+  var p = nvPeriodoValor();
+  if(p) return p;
+  var d = new Date(), m = d.getMonth() + 1;
+  return m >= 11 ? (d.getFullYear() + 1) + '/1' : (m >= 5 ? d.getFullYear() + '/2' : d.getFullYear() + '/1');
+}
+function nvJaDesenhar(){
+  var box = g('certNvJa'); if(!box) return;
+  if(!_nvJa.length){ box.style.display='none'; return; }
+  var per = nvJaPeriodo(), atuais = _nvJa.filter(function(x){ return x.periodo === per; });
+  function linha(x){
+    var quem = x.ordemFilho ? x.ordemFilho + 'º filho' : (/TITULAR/.test(x.tipo) ? 'o próprio titular' : String(x.tipo||'').toLowerCase());
+    var det = [quem, x.curso, x.instituicao, x.percentual ? x.percentual + '%' : ''].filter(Boolean).join(' · ');
+    var quando = (x.emitidoEm ? 'emitido em <b>' + cert_escHtml(x.emitidoEm) + '</b>' : 'pedido em ' + cert_escHtml(x.pedidoEm || '—') + ' · ' + cert_escHtml(x.status || ''))
+      + (x.enviadoEm ? ' · enviado ✓ ' + cert_escHtml(x.enviadoEm) : (x.emitidoEm ? ' · <b>não enviado</b>' : ''));
+    return '<div class="cert-nv-ja-it' + (x.periodo === per ? ' atual' : '') + '"><span><b>' + cert_escHtml(x.beneficiario) + '</b> · '
+      + cert_escHtml(x.periodo) + ' · ' + cert_escHtml(x.protocolo || '') + '<br><small>' + cert_escHtml(det) + '</small></span>'
+      + '<span style="text-align:right">' + quando
+      + (x.protocolo && x.emitidoEm ? '<br><button type="button" class="cert-btn cert-btn-secondary cert-btn-sm js-ja-env" data-p="' + cert_escHtml(x.protocolo) + '">📧 Ver / reenviar</button>' : '')
+      + '</span></div>';
+  }
+  box.className = 'cert-nv-ja' + (atuais.length ? '' : ' so-info');
+  box.innerHTML = (atuais.length
+      ? '<b style="color:#b91c1c">⚠ Já tem voucher para ' + cert_escHtml(per) + ' (' + atuais.length + ')</b> — para o mesmo beneficiário e semestre não dá para emitir de novo.'
+      : '<b>Vouchers anteriores deste CPF</b> — nenhum para ' + cert_escHtml(per) + '.')
+    + _nvJa.slice(0, 6).map(linha).join('')
+    + (_nvJa.length > 6 ? '<small>… e mais ' + (_nvJa.length - 6) + ' anteriores.</small>' : '');
+  box.style.display = '';
+  Array.prototype.forEach.call(box.querySelectorAll('.js-ja-env'), function(b){
+    b.addEventListener('click', function(){ envAbrir(b.getAttribute('data-p')); });
+  });
 }
 
 function nvChecarPeriodo(){
   nvFamiliaBuscar();
+  if(_nvJa.length) nvJaDesenhar();   // o período mudou: o aviso acompanha
   var d = nvCampos();
   if(String(d.cpf||'').replace(/\D/g,'').length !== 11 || !String(d.modalidade||'').trim()){
     nvTravaDesenhar(null); return;
