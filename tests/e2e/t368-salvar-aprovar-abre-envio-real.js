@@ -62,6 +62,8 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(ov && ov.classList.contains("ativo"), "e a tela de ENVIO abre (antes não abria)");
   b.igual((doc.getElementById("certEnvNome") || {}).textContent, "EDUARDA LIMA", "com a pessoa certa");
   b.igual((doc.getElementById("certEnvSub") || {}).textContent, ped("duda@exemplo.com").PROTOCOLO, "e o protocolo do certificado gerado");
+  ov.classList.remove("ativo"); await t.assentar(200);
+  b.ok(/\bon\b/.test(doc.getElementById("vpeAbaPedidos").className), "fechou o envio: volta sozinho para a Entrada, para o próximo e-mail");
   b.resumo();
   process.exit(process.exitCode || 0);
 })();

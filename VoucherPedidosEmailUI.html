@@ -1524,6 +1524,7 @@ var VPE = (function () {
     var ob = new MutationObserver(function () {
       if (ov.classList.contains("ativo")) return;
       ob.disconnect();   // fechou o envio: conclui o pedido se o e-mail saiu
+      aba("pedidos");    // 16/12/2026 (usuário: "não posso abrir mais uma tela"): volta para a Entrada, para o próximo e-mail
       rodar("voucherPedidosConcluirEnviados", [], function () { carregar(); });
     });
     ob.observe(ov, { attributes: true, attributeFilter: ["class"] });
