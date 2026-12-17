@@ -57,7 +57,8 @@
   function tok() { return typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : ""; }
   function av(m, t) { if (typeof toast === "function") toast(m, t || "ok", 6000); }
   function run(fn, args, ok) {
-    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { S.rodando = false; av(e && e.message || "Erro.", "err"); })[fn].apply(null, args.concat([tok()]));
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { S.rodando = false; av(e && e.message || "Erro.", "err"); });
+    r[fn].apply(r, args.concat([tok()]));   // com o próprio runner como "this" (com null, o google.script.run não chama)
   }
   var ROT = { PRONTO: ["ok", "🟢 Pronto"], FALTA_DOC: ["fa", "🟡 Falta documento"], AGUARDANDO: ["fa", "⏳ Pedido de documento feito"],
     PRECISA_VOCE: ["az", "🔵 Precisa de você"], NAO_ENCONTRADO: ["ve", "🟠 Não associado"], EMITIDO: ["ci", "📄 Emitido, falta enviar"], CONCLUIDO: ["ci", "✓ Concluído"] };
@@ -138,7 +139,7 @@
     });
   }
   function mostrar(sim) {
-    E("vprSec").style.display = sim ? "" : "none";
+    E("vprSec").style.display = sim ? "block" : "none";   // "block": com "" o CSS (#vprSec{display:none}) a mantinha escondida
     var b = E("vpeAbaRelacao"); if (b) b.className = "vpe-aba" + (sim ? " on" : "");
     if (sim) {
       ["vpeSecao", "vpeEmitidos", "secCertificadoAdmin"].forEach(function (id) { if (E(id)) E(id).style.display = "none"; });

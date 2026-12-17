@@ -122,7 +122,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const abaR = doc.getElementById("vpeAbaRelacao");
   b.ok(!!abaR, "a aba 📋 Relação nominal aparece ao lado da Entrada");
   t.clicar(abaR); await t.assentar(300);
-  b.ok(doc.getElementById("vprSec").style.display !== "none" && doc.getElementById("vpeSecao").style.display === "none", "abre a relação e esconde a Entrada");
+  b.ok(doc.getElementById("vprSec").style.display === "block" && doc.getElementById("vpeSecao").style.display === "none", "abre a relação (display block: o CSS a esconde) e esconde a Entrada");
   const tab = doc.getElementById("vprTab").textContent;
   b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada)");
   b.ok(/Nome diferente da certidão: SARA KETH FARIAS/.test(tab) && /Sindicalizando/.test(tab), "mostra o nome da certidão e o Sindicalizando");
@@ -148,7 +148,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   t2.clicar("#vpeAbaRelacao"); await t2.assentar(600);
   b.ok(t2.chamadas.some(c => c.fn === "voucherPedidosRelacaoTela") && !!t2.doc.getElementById("vprSec"), "1º clique: busca a tela no servidor");
   await t2.assentar(400);
-  b.ok(t2.doc.getElementById("vprSec").style.display !== "none" && /FABIO DIAS/.test(t2.doc.getElementById("vprTab").textContent), "e mostra a relação", t2.doc.getElementById("vprSec").style.display + " / " + typeof t2.win.VPR + " / " + t2.doc.getElementById("vprTab").textContent.slice(0, 120));
+  b.ok(t2.doc.getElementById("vprSec").style.display === "block" && /FABIO DIAS/.test(t2.doc.getElementById("vprTab").textContent), "e mostra a relação", t2.doc.getElementById("vprSec").style.display + " / " + typeof t2.win.VPR + " / " + t2.doc.getElementById("vprTab").textContent.slice(0, 120));
   const idx = fsx.readFileSync(px.join(__dirname, "..", "..", "index.html"), "utf8");
   b.ok(/include\('VoucherPedidosRelacaoCarga'\)/.test(idx) && !/include\('VoucherPedidosRelacaoUI'\)/.test(idx), "o index inclui só o carregador");
   b.resumo();
