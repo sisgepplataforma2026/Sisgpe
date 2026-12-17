@@ -32,6 +32,20 @@ function voucherPedidosDependentesSugeridos(id, campos, tokenSessao) {
         origem: "certidão anexa" });
     });
 
+    /* 17/12/2026 (Débora: "dois vouchers para meus dois filhos: Lucas … – 1ª série Ensino Médio; Liz … – 3º ano
+       Ensino Fundamental" virava UM pedido com os dois cursos juntos): os nomes escritos no TEXTO do e-mail viram
+       cartões; o que casa com o beneficiário principal corrige o curso/nível dele. */
+    var doTexto = vpdDoTexto_(String(campos.__texto || ""));
+    var principalSug = null, nomeSeq = 0;
+    doTexto.forEach(function (x) {
+      nomeSeq++;
+      var n = norm(x.nome);
+      if (vpdMesmoNome_(n, principal) && campos.nomeBeneficiario) { principalSug = { curso: x.curso, modalidade: x.modalidade, ordemFilho: String(nomeSeq) }; vistos[n] = 1; return; }
+      if (!n || vistos[n] || vpdMesmoNome_(n, titular)) return;
+      vistos[n] = 1;
+      itens.push({ nome: x.nome.toUpperCase(), tipo: "FILHO", ordemFilho: String(nomeSeq), curso: x.curso, modalidade: x.modalidade, origem: "escrito no e-mail" });
+    });
+
     var cpf = String(campos.cpf || "").replace(/\D/g, "");
     if (cpf.length === 11) {
       var mem = {};
@@ -47,7 +61,7 @@ function voucherPedidosDependentesSugeridos(id, campos, tokenSessao) {
           origem: "já teve voucher" + (d.ultimoPeriodo ? " (último: " + d.ultimoPeriodo + ")" : "") });
       });
     }
-    return { ok: true, itens: itens };
+    return { ok: true, itens: itens, principal: principalSug };
   } catch (e) {
     return { ok: false, itens: [], mensagem: e.message };
   }
@@ -79,8 +93,8 @@ function voucherPedidosEmitirDependentes(id, campos, extras, opcoes, tokenSessao
         var cria = voucherCriarSolicitacao({
           cpf: c("cpf"), nome: c("nome"), email: reg.REMETENTE_EMAIL, telefone: c("telefone"),
           escola: c("escola"), modalidade: String(x.modalidade || c("modalidade")), area: String(x.area || c("area")),
-          curso: String(x.curso || c("curso")), regime: c("regime") || "SEMESTRAL", periodo: String(x.periodo || c("periodo")),
-          instituicao: String(x.instituicao || c("instituicao")), emailInstituicao: c("emailInstituicao"),
+          curso: String(x.curso || c("curso")), regime: String(x.regime || c("regime") || "SEMESTRAL"), periodo: String(x.periodo || c("periodo")),
+          instituicao: String(x.instituicao || c("instituicao")), emailInstituicao: String(x.emailInstituicao || c("emailInstituicao")),
           tipoBeneficiario: tipo, beneficiario: nome, dataNascimento: nasc, idade: idade, idadeBeneficiario: idade,
           ordemFilho: tipo === "FILHO" ? String(x.ordemFilho || "") : "",
           enteadoDeclaradoIR: tipo === "ENTEADO" ? "SIM" : "",
@@ -107,4 +121,32 @@ function voucherPedidosEmitirDependentes(id, campos, extras, opcoes, tokenSessao
   } catch (e) {
     return { ok: false, resultados: [], mensagem: e.message };
   }
+}
+
+/** Linhas "Nome Sobrenome – 1ª série Ensino Médio" no texto do e-mail. Só aceita quando a 2ª parte fala de série/ano/curso. */
+function vpdDoTexto_(texto) {
+  var out = [];
+  String(texto || "").split(/\r?\n|;/).forEach(function (linha) {
+    var m = String(linha).trim().match(/^[-•*\d.)\s]*([A-Za-zÀ-ÿ']+(?:\s+[A-Za-zÀ-ÿ']+){1,7})\s*[-–—:,]\s*(.{3,90})$/);
+    if (!m) return;
+    var nome = m[1].trim(), resto = m[2].trim();
+    if (!/s[ée]rie|\bano\b|per[ií]odo|semestre|ensino|infantil|fundamental|m[ée]dio|gradua|curso|maternal|pr[ée]|ber[çc]|creche|t[ée]cnico/i.test(resto)) return;
+    if (/^(atenciosamente|obrigad|segue|seguem|bom dia|boa tarde|boa noite|ol[áa]|prezad)/i.test(nome)) return;
+    var mod = /m[ée]dio/i.test(resto) ? "ENSINO_MEDIO" : /fundamental/i.test(resto) ? "ENSINO_FUNDAMENTAL"
+      : /ber[çc]|creche/i.test(resto) ? "CRECHE" : /infantil|maternal|pr[ée].?escola|jardim/i.test(resto) ? "EDUCACAO_INFANTIL"
+      : /pr[ée].?vestibular|cursinho/i.test(resto) ? "PRE_VESTIBULAR" : /t[ée]cnico/i.test(resto) ? "TECNICO"
+      : /p[óo]s.?gradua|especializa|mestrado|doutorado/i.test(resto) ? "POS_GRADUACAO" : /gradua|faculdade|bacharel|licenciatura/i.test(resto) ? "GRADUACAO" : "";
+    var curso = resto.replace(/\s*(do|da|no|na)\s+(centro|col[ée]gio|escola|instituto|faculdade)\b.*$/i, "").trim();
+    out.push({ nome: nome, curso: curso, modalidade: mod });
+  });
+  return out;
+}
+
+/** Mesmo nome: todas as palavras (3+ letras) do mais curto estão no mais longo. */
+function vpdMesmoNome_(a, b) {
+  a = String(a || "").trim(); b = String(b || "").trim();
+  if (!a || !b) return false;
+  var x = a.split(" "), y = b.split(" "), curto = x.length <= y.length ? x : y, longo = curto === x ? y : x;
+  var ws = curto.filter(function (w) { return w.length > 2; });
+  return ws.length > 0 && ws.every(function (w) { return longo.indexOf(w) > -1; });
 }
