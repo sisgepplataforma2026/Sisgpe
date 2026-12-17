@@ -109,6 +109,14 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
     b.ok(re.ok, "reenvia e conclui", re.mensagem);
   }
 
+  b.fluxo("cruza com os já emitidos: pedido antigo, sem semestre, de quem já tem o certificado");
+  SIM.EXTRACOES["VEL"] = base({ titular: { nome: "ANA MARIA SOUZA", cpf: "11144477735" }, periodo: "", curso: "" , anexos: [] });
+  novaThread("SOLICITAÇÃO DESCONTO", "ana2@exemplo.com", "Solicito o voucher de desconto funcionário. Ana Maria Souza CPF 111.444.777-35. CASO:VEL", [SIM.jpg("foto.jpg")]);
+  SIM.ciclo(); g.voucherPedidosLerAgora(TOKEN);
+  const relV = g.voucherPedidosRelacao("", TOKEN);
+  const velho = relV.itens.filter(i => i.remetente === "ana2@exemplo.com")[0];
+  b.ok(velho && velho.jaAtendido && velho.jaEmitido && velho.jaEmitido.protocolo === lt.protocolos[0], "sem semestre e sem documentos, mas já tem o certificado: sai dos pendentes", velho && JSON.stringify({ e: velho.estado, j: velho.jaEmitido, per: velho.periodo }));
+
   b.fluxo("pedir o que falta em lote");
   const pf = g.voucherPedidosLotePedirFalta([pF.ID_PEDIDO], false, TOKEN);
   b.ok(pf.feitos === 1, "o pedido de documento vai para a fila da Secretaria", pf.mensagem);
@@ -124,7 +132,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   t.clicar(abaR); await t.assentar(300);
   b.ok(doc.getElementById("vprSec").style.display === "block" && doc.getElementById("vpeSecao").style.display === "none", "abre a relação (display block: o CSS a esconde) e esconde a Entrada");
   const tab = doc.getElementById("vprTab").textContent;
-  b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada)");
+  b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada — nem o pedido velho dela, cruzado com os emitidos)");
   b.igual(doc.getElementById("vprPer").value, "ABERTOS", "e só nos semestres em aberto (os passados ficam fora por padrão)");
   b.ok(/Nome diferente da certidão: SARA KETH FARIAS/.test(tab) && /Sindicalizando/.test(tab), "mostra o nome da certidão e o Sindicalizando");
   doc.getElementById("vprSit").value = ""; doc.getElementById("vprSit").dispatchEvent(new win.Event("change")); await t.assentar(50);

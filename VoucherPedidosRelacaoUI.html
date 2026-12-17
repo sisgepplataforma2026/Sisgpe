@@ -63,10 +63,11 @@
   }
   var ROT = { PRONTO: ["ok", "🟢 Pronto"], FALTA_DOC: ["fa", "🟡 Falta documento"], AGUARDANDO: ["fa", "⏳ Pedido de documento feito"],
     PRECISA_VOCE: ["az", "🔵 Precisa de você"], NAO_ENCONTRADO: ["ve", "🟠 Não associado"], EMITIDO: ["ci", "📄 Emitido, falta enviar"], CONCLUIDO: ["ci", "✓ Concluído"] };
-  function sit(i) { return i.sindicalizando ? ["ro", "🟣 Sindicalizando"] : (ROT[i.estado] || ["ci", i.estado]); }
+  function sit(i) { return i.jaAtendido ? ["ci", "✓ Já tem certificado"] : i.sindicalizando ? ["ro", "🟣 Sindicalizando"] : (ROT[i.estado] || ["ci", i.estado]); }
   function casa(i, f) {
-    if (f === "PEND") return i.pendente; if (f === "FEITO") return !i.pendente; if (f === "SIND") return i.sindicalizando;
-    return !f || i.estado === f;
+    var pend = i.pendente && !i.jaAtendido;   // já tem certificado (cruzado com os emitidos) não é pendente
+    if (f === "PEND") return pend; if (f === "FEITO") return !pend; if (f === "SIND") return pend && i.sindicalizando;
+    return !f || (pend && i.estado === f);
   }
   function pessoas(lista) {
     var m = {}, ordem = [];
@@ -88,8 +89,8 @@
   function cont(f) { return pessoas(S.itens.filter(function (i) { return casa(i, f) && noPer(i); })).length; }
   function lotes() {
     var pr = pessoas(S.itens.filter(function (i) { return i.estado === "PRONTO" && !i.jaEmitido && noPer(i); }));
-    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && i.textoFalta && noPer(i); });
-    var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta && noPer(i); });
+    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && !i.jaAtendido && i.textoFalta && noPer(i); });
+    var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && !i.jaAtendido && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta && noPer(i); });
     return { pr: pr, fa: fa, le: le };
   }
   function desenhar() {
@@ -119,7 +120,7 @@
             return o.join("<br>") || "—";
           }).join("<hr style='border:0;border-top:1px dashed #e2e8f0;margin:4px 0'>") + "</td>" +
           "<td>" + esc(a.recebidoEm) + (p.its.length > 1 ? "<small>" + p.its.length + " pedidos</small>" : "") +
-          (a.pendente && maisAntigo >= S.diasParado ? "<small class='parado'>parado há " + maisAntigo + " dias</small>" : a.pendente ? "<small>há " + maisAntigo + " dia(s)</small>" : "") + "</td>" +
+          (a.pendente && !a.jaAtendido && maisAntigo >= S.diasParado ? "<small class='parado'>parado há " + maisAntigo + " dias</small>" : a.pendente ? "<small>há " + maisAntigo + " dia(s)</small>" : "") + "</td>" +
           "<td class='noprint'><button type='button' class='btn btn-outline' data-abrir='" + esc(a.id) + "' style='padding:3px 8px'>Abrir</button></td></tr>";
       }).join("") + "</table>" : "<p style='color:#64748b'>Nenhum pedido nesta seleção.</p>";
     var ac = S.acerto;

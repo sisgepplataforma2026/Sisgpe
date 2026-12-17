@@ -46,7 +46,11 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
     /* vouchers já emitidos, por CPF — uma leitura só (item 3) */
     var emitidos = {};
     try {
-      var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName(VOUCHER_ABA_SOLICITACOES);
+      /* os certificados de verdade estão na planilha de PRODUÇÃO — a homologação só LÊ de lá, para o cruzamento
+         bater com o que já foi emitido (17/12/2026: na homologação o cruzamento não achava nada) */
+      var idEmit = PLANILHA_ID;
+      try { idEmit = getPlanilhaId("producao") || PLANILHA_ID; } catch (eP) { }
+      var sh = SpreadsheetApp.openById(idEmit).getSheetByName(VOUCHER_ABA_SOLICITACOES);
       if (sh && sh.getLastRow() > 1) {
         var t = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
         var cab = t[0].map(function (c) { return String(c || "").trim(); });
@@ -67,7 +71,7 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       }
     } catch (eE) { Logger.log("relacao/emitidos: " + eE.message); }
 
-    var itens = [];
+    var itens = [], abertos = vpePeriodosAbertos_();
     vpeLinhas_().forEach(function (r) {
       if (String(r.CAIXA || "") !== alvo) return;
       var e = String(r.ESTADO || "");
@@ -95,11 +99,21 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       var sinal = (String(r.ASSUNTO || "") + " " + (ext.anexos || []).map(function (a) { return (a.tipo || "") + " " + (a.nome || ""); }).join(" "));
       it.sindicalizando = it.pendente && !(d.associado && d.associado.filiado) && !r.ASSOCIADO_CONFIRMADO_POR && /SINDICALIZ|FILIA|FICHA/i.test(vprNorm_(sinal));
       /* (3) já tem voucher para este beneficiário e semestre */
+      /* 17/12/2026 (usuário: "tem que cruzar com os certificados já emitidos, pois tem emitidos e está na relação"):
+         cruza por CPF + beneficiário. Sem semestre no pedido, vale qualquer semestre em aberto; o nome bate por
+         todas as palavras do mais curto (acento e ordem não importam). Achou: o pedido sai dos pendentes. */
       it.jaEmitido = null;
       if (it.pendente && cpf.length === 11 && emitidos[cpf]) {
-        var nb = vprNorm_(it.nomeBenef), per = v("periodo");
-        var m = emitidos[cpf].filter(function (x) { return (!per || x.periodo === per) && (x.benef === nb || (nb && x.benef.indexOf(nb) > -1)); })[0];
-        if (m) it.jaEmitido = m;
+        var nb = vprNorm_(it.tipoBenef === "TITULAR" ? (v("nome") || it.nomeBenef) : it.nomeBenef), per = v("periodo");
+        var mesmo = function (x) {
+          if (!nb || !x.benef) return false;
+          var a1 = nb.split(" "), b1 = x.benef.split(" "), curto = a1.length <= b1.length ? a1 : b1, longo = curto === a1 ? b1 : a1;
+          return curto.filter(function (w) { return w.length > 2; }).every(function (w) { return longo.indexOf(w) > -1; });
+        };
+        var m = emitidos[cpf].filter(function (x) {
+          return (per ? x.periodo === per : abertos.indexOf(x.periodo) > -1) && mesmo(x);
+        })[0];
+        if (m) { it.jaEmitido = m; it.jaAtendido = true; }
       }
       itens.push(it);
     });
@@ -113,7 +127,7 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       return !mudou && !Object.keys(ed).length; }).length };
     /* (1) o mais antigo (parado há mais tempo) primeiro */
     itens.sort(function (a, b) { return (a.ultimoTs || 0) - (b.ultimoTs || 0); });
-    return { ok: true, caixa: alvo, itens: itens, diasParado: VPR_DIAS_PARADO, acerto: acerto, periodosAbertos: vpePeriodosAbertos_() };
+    return { ok: true, caixa: alvo, itens: itens, diasParado: VPR_DIAS_PARADO, acerto: acerto, periodosAbertos: abertos };
   } catch (e) {
     return { ok: false, mensagem: e.message, itens: [] };
   }
