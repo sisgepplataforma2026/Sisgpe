@@ -67,11 +67,13 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const botao = rot => Array.from(doc.querySelectorAll("#vpeMAcoes button")).find(x => x.textContent.trim() === rot);
   win.VPE.abrir(p.ID_PEDIDO); await t.assentar(150);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(150);
-  const cards = () => Array.from(doc.querySelectorAll("#vpeMDeps .vpe-dep"));
+  const cards = () => Array.from(doc.querySelectorAll("#vpeMDeps .vpe-cartao"));
   b.igual(cards().length, 1, "1 cartão sugerido (o Pedro)");
-  b.ok(doc.querySelector("#vpeMDeps [data-dep-on='0']").checked, "vem marcado (certidão anexa)");
+  b.ok(cards()[0].querySelectorAll("[data-f]").length === 11, "o cartão tem os MESMOS campos do beneficiário 1 (17/12/2026)");
+  b.ok(!!doc.querySelector("#vpeMCampos .vpe-base") && /Titular/.test(doc.getElementById("vpeMCampos").textContent), "o titular aparece separado, com a situação na base");
   t.clicar("#vpeMDeps [data-vpe='depAdd']"); await t.assentar(50);
   b.igual(cards().length, 2, "＋ Adicionar dependente cria outro cartão");
+  b.igual(doc.querySelector("#vpeMDeps [data-dep='1'][data-f='instituicao']").value, doc.querySelector("#vpeMCampos [data-k='instituicao']").value, "o cartão novo já vem com a instituição do beneficiário 1");
   const nm = doc.querySelector("#vpeMDeps [data-dep='1'][data-f='nome']"); nm.value = "LUIZA SOUZA";
   doc.querySelector("#vpeMDeps [data-dep='1'][data-f='ordemFilho']").value = "3";
   doc.querySelector("#vpeMDeps [data-dep='1'][data-f='dataNascimento']").value = "01/02/2019";

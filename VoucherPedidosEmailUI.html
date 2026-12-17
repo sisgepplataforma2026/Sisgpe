@@ -149,10 +149,13 @@
 #vpeModal .of-modal-body,#vpeModal .of-modal-foot{color:#1e293b}
 #vpeModal .vpe-just { display: none; margin-top: 10px; }
 #vpeModal .vpe-deps { margin-top: 12px; }
-#vpeModal .vpe-dep { display: grid; grid-template-columns: 22px 1.5fr .9fr .8fr 1fr 22px; gap: 6px; align-items: center; border: 1.5px solid #d8e0ea; border-radius: 10px; padding: 7px 8px; margin-top: 6px; font-size: 12px; }
-#vpeModal .vpe-dep.on { border-color: #0f8a5f; background: #f0fdf4; }
-#vpeModal .vpe-dep input, #vpeModal .vpe-dep select { width: 100%; font-size: 12px; padding: 4px 6px; }
-#vpeModal .vpe-dep small { grid-column: 2 / -1; color: #64748b; }
+#vpeModal .vpe-gr { margin: 12px 0 6px; }
+#vpeModal .vpe-base { font-size: 12px; border-radius: 9px; padding: 6px 9px; margin-bottom: 8px; }
+#vpeModal .vpe-base.ok { background: #ecfdf5; border: 1px solid #a7f3d0; } #vpeModal .vpe-base.no { background: #fef2f2; border: 1px solid #fecaca; }
+#vpeModal .vpe-cartao { border: 1.5px solid #c7d7fe; background: #f8faff; border-radius: 11px; padding: 10px; }
+#vpeModal .vpe-cartao.n2 { border-color: #a7f3d0; background: #f6fffa; margin-top: 10px; }
+#vpeModal .vpe-cartao-tit { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+#vpeModal .vpe-chips button { margin: 4px 6px 0 0; }
 #vpeModal .vpe-dep-add { margin-top: 6px; width: 100%; border: 1.5px dashed #94a3b8; border-radius: 10px; padding: 7px; background: #fff; color: #1565C0; font-weight: 800; cursor: pointer; }
 #vpeModal .vpe-just.no-rodape { margin: 0; padding: 10px 20px; background: #fffbeb; border-top: 1px solid #fcd34d; }
 #vpeModal .vpe-just.no-rodape h4 { color: #92400e; margin-bottom: 4px; }
@@ -329,8 +332,7 @@
           <h4>Conferência</h4>
           <div class="vpe-pend" id="vpeMPend"></div>
           <div id="vpeMEscola" style="display:none;margin:8px 0;border:1px solid var(--amber,#d97706);background:var(--amber-lt,#fef3c7);border-radius:10px;padding:10px 12px;font-size:12.5px;"></div>
-          <h4>Dados do pedido <span style="text-transform:none;letter-spacing:0;font-weight:600;">— confira e corrija</span></h4>
-          <div class="vpe-campos" id="vpeMCampos"></div>
+          <div id="vpeMCampos"></div>
           <div class="vpe-pct" id="vpeMPct"><span id="vpeMPctLinha"></span><div id="vpeMPctMan"></div></div>
           <div class="vpe-regras" id="vpeMRegras"></div>
           <div class="vpe-deps" id="vpeMDeps"></div>
@@ -1138,7 +1140,8 @@ var VPE = (function () {
     desenharEscola(d, it.estado);
     desenharMemoria(d.memoria);
     var concl = it.estado === "CONCLUIDO";
-    el("vpeMCampos").innerHTML = CAMPOS.map(function (c) {
+    var htmlCampo = {};
+    CAMPOS.forEach(function (c) { htmlCampo[c[0]] = (function () {
       var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
       var lista = Array.isArray(c[2]) ? c[2] : (c[2] ? (d.opcoes[c[2]] || []) : null);
       var origem = f.origem || "";
@@ -1153,7 +1156,18 @@ var VPE = (function () {
       }
       return "<div class='vpe-campo' data-campo='" + chave + "'><label>" + esc(c[1]) + "</label>" + input +
         "<small class='" + cls + "'>" + esc(origem ? "↳ " + origem : "") + "</small></div>";
-    }).join("");
+    })(); });
+    /* 17/12/2026 (usuário: "conferência deveria ter dados do titular" / "dados do dependente"): titular separado e
+       o beneficiário num cartão; os outros dependentes, em cartões com os MESMOS campos (depsDesenhar). */
+    var TIT = ["nome", "cpf", "telefone", "rg", "escola", "comprovanteVinculo"];
+    var as = d.associado;
+    el("vpeMCampos").innerHTML = "<h4 class='vpe-gr'>👤 Titular (associado)</h4>" +
+      "<div class='vpe-base " + (as ? "ok" : "no") + "'>" + (as ? "✓ <b>" + (as.filiado ? "Associado(a)" : "Na base, marcado como NÃO filiado") + "</b> na base do sindicato" +
+        (as.nome ? " · " + esc(as.nome) : "") + (as.escola ? " · " + esc(as.escola) : "") : "✗ <b>Não encontrado</b> na base do sindicato pelo CPF/e-mail") + "</div>" +
+      "<div class='vpe-campos'>" + TIT.map(function (k) { return htmlCampo[k]; }).join("") + "</div>" +
+      "<h4 class='vpe-gr'>🎓 Beneficiário 1</h4><div class='vpe-campos vpe-cartao'>" +
+      ["tipoBeneficiario", "nomeBeneficiario", "dataNascimento", "ordemFilho", "curso", "modalidade", "area", "instituicao", "emailInstituicao", "periodo", "regime"]
+        .map(function (k) { return htmlCampo[k] || ""; }).join("") + "</div>";   // a mesma ordem dos cartões dos outros dependentes
     ajustarBeneficiario();
     depsCarregar(it, concl);
     sisgepHistoricoVoucher(el("vpeMHist"), it.protocolo);
@@ -1494,42 +1508,69 @@ var VPE = (function () {
   }
 
   /* VÁRIOS DEPENDENTES (16/12/2026, desenho aprovado): o principal é o de cima; os outros, aqui (VoucherPedidosDependentes.gs). */
+  /* 17/12/2026: cada dependente num cartão com os MESMOS campos do beneficiário 1; nomes do TEXTO do e-mail também viram cartão. */
+  var DEPF = [["tipo", "Para quem é", "beneficiarios", "tipoBeneficiario"], ["nome", "Nome completo", "", "nomeBeneficiario"],
+    ["dataNascimento", "Nascimento", "", "dataNascimento"], ["ordemFilho", "Ordem do filho (ensino básico)", "", "ordemFilho"],
+    ["curso", "Curso / série", "", "curso"], ["modalidade", "Nível do curso", "modalidades", "modalidade"], ["area", "Área (graduação)", "areas", "area"],
+    ["instituicao", "Instituição de ensino", "", "instituicao"], ["emailInstituicao", "E-mail da instituição", "", "emailInstituicao"],
+    ["periodo", "Semestre", "periodos", "periodo"], ["regime", "Regime", ["SEMESTRAL", "ANUAL"], "regime"]];
   function depsCarregar(it, concl) {
-    estado.deps = []; depsDesenhar(concl);
+    estado.deps = []; estado.depsMem = []; depsDesenhar(concl);
     if (concl || it.estado === "EMITIDO") return;
-    rodar("voucherPedidosDependentesSugeridos", [it.id, camposDaTela()], function (r) {
+    var c = camposDaTela();
+    c.__texto = ((estado.atual && estado.atual.mensagens) || []).map(function (m) { return m.corpo || ""; }).join("\n");
+    rodar("voucherPedidosDependentesSugeridos", [it.id, c], function (r) {
       if (!r.ok || !estado.atual || estado.atual.item.id !== it.id) return;
-      estado.deps = (r.itens || []).map(function (x) { x.on = /certidão/.test(x.origem || ""); return x; });
+      var base = camposDaTela();
+      (r.itens || []).forEach(function (x) {
+        DEPF.forEach(function (f) { if (!x[f[0]] && ["instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) x[f[0]] = base[f[3]] || ""; });
+        if (/já teve/.test(x.origem || "")) estado.depsMem.push(x); else estado.deps.push(x);
+      });
+      var p = r.principal;   // o e-mail lista o principal com o próprio curso: corrige "Ensino Médio,Ensino Fundamental"
+      if (p) ["curso", "modalidade", "ordemFilho"].forEach(function (k) {
+        var x = document.querySelector("#vpeMCampos [data-k='" + k + "']");
+        if (x && p[k] && (!x.value || /,/.test(x.value) || k === "curso")) { x.value = p[k]; var sm = x.parentNode.querySelector("small"); if (sm) sm.textContent = "↳ escrito no e-mail"; }
+      });
       depsDesenhar(false);
     });
   }
   function depsDesenhar(concl) {
     var box = el("vpeMDeps"); if (!box) return;
     if (concl) { box.innerHTML = ""; return; }
-    var ds = estado.deps || [];
-    box.innerHTML = "<h4>Outros dependentes neste pedido" + (ds.length ? " (" + ds.length + ")" : "") + "</h4>" +
-      ds.map(function (d, i) {
-        return "<div class='vpe-dep" + (d.on ? " on" : "") + "'><input type='checkbox' data-dep-on='" + i + "'" + (d.on ? " checked" : "") + ">" +
-          "<input data-dep='" + i + "' data-f='nome' placeholder='nome do dependente' value='" + esc(d.nome || "") + "'>" +
-          "<input data-dep='" + i + "' data-f='dataNascimento' placeholder='nascimento' value='" + esc(d.dataNascimento || "") + "'>" +
-          "<select data-dep='" + i + "' data-f='ordemFilho'><option value=''>ordem</option>" + ["1", "2", "3"].map(function (o) {
-            return "<option value='" + o + "'" + (String(d.ordemFilho) === o ? " selected" : "") + ">" + o + "º filho" + "</option>"; }).join("") + "</select>" +
-          "<input data-dep='" + i + "' data-f='curso' placeholder='curso / série' value='" + esc(d.curso || "") + "'>" +
-          "<button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 6px;'>✕</button>" +
-          "<small>" + esc(d.origem || "incluído à mão") + " · percentual pela convenção (1º e 2º 100%, 3º 60%)" + "</small></div>";
+    var ds = estado.deps || [], op = (estado.atual && estado.atual.opcoes) || {};
+    box.innerHTML = ds.map(function (d, i) {
+        return "<div class='vpe-campos vpe-cartao n2'><div class='vpe-cartao-tit'><span>🎓 Beneficiário " + (i + 2) + " <small style='font-weight:600;color:#64748b'>" +
+          esc(d.origem || "incluído à mão") + "</small></span><button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 8px;'>✕ tirar</button></div>" +
+          DEPF.map(function (f) {
+            var lista = Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");
+            var inp = lista ? "<select data-dep='" + i + "' data-f='" + f[0] + "'><option value=''>—</option>" + lista.map(function (o) {
+                return "<option" + (String(o) === v ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>"
+              : "<input data-dep='" + i + "' data-f='" + f[0] + "' value='" + esc(v) + "'>";
+            return "<div class='vpe-campo'><label>" + esc(f[1]) + "</label>" + inp + "</div>";
+          }).join("") + "<div class='vpe-cartao-tit' id='vpeDepPct" + i + "' style='font-weight:600;font-size:12px;'></div></div>";
       }).join("") +
+      ((estado.depsMem || []).length ? "<div class='vpe-chips' style='margin-top:8px;font-size:12px;'>Já tiveram voucher: " + estado.depsMem.map(function (m, k) {
+        return "<button type='button' class='btn btn-outline' data-vpe='depMem' data-arg='" + k + "' style='padding:2px 8px;'>＋ " + esc(m.nome) + "</button>"; }).join("") + "</div>" : "") +
       "<button type='button' class='vpe-dep-add' data-vpe='depAdd'>＋ Adicionar dependente</button>";
+    ds.forEach(function (d, i) { depPct(i); });
+  }
+  function depPct(i) {
+    var d = (estado.deps || [])[i], alvo = el("vpeDepPct" + i); if (!d || !alvo || !estado.atual) return;
+    var c = camposDaTela();
+    DEPF.forEach(function (f) { c[f[3]] = d[f[0]] || ""; });
+    rodar("voucherPedidosRegras", [estado.atual.item.id, c], function (r) {
+      if (!r || !r.ok || !el("vpeDepPct" + i)) return;
+      var ruins = (r.linhas || []).filter(function (l) { return l.tipo !== "ok"; }).map(function (l) { return l.texto; });
+      el("vpeDepPct" + i).innerHTML = "<span>Percentual: <b style='color:#0f8a5f'>" + esc(r.percentual ? r.percentual + "%" : "—") + "</b> pela convenção</span>" +
+        (ruins.length ? "<span style='color:#b45309'>⚠ " + esc(ruins.join(" · ")) + "</span>" : "");
+    });
   }
   function depsMarcados() {
     Array.prototype.forEach.call(document.querySelectorAll("#vpeMDeps [data-dep]"), function (x) {
       var d = (estado.deps || [])[Number(x.getAttribute("data-dep"))]; if (d) d[x.getAttribute("data-f")] = x.value;
     });
-    Array.prototype.forEach.call(document.querySelectorAll("#vpeMDeps [data-dep-on]"), function (x) {
-      var d = (estado.deps || [])[Number(x.getAttribute("data-dep-on"))]; if (d) d.on = x.checked;
-    });
-    return (estado.deps || []).filter(function (d) { return d.on && String(d.nome || "").trim(); })
-      .map(function (d) { return { nome: d.nome, tipo: d.tipo || "FILHO", ordemFilho: d.ordemFilho || "", curso: d.curso || "",
-        modalidade: d.modalidade || "", area: d.area || "", instituicao: d.instituicao || "", dataNascimento: d.dataNascimento || "" }; });
+    return (estado.deps || []).filter(function (d) { return String(d.nome || "").trim(); })
+      .map(function (d) { var o = {}; DEPF.forEach(function (f) { o[f[0]] = d[f[0]] || ""; }); o.tipo = o.tipo || "FILHO"; return o; });
   }
 
   /* 16/12/2026: associado não trava (observação opcional); não associado só com autorização escrita. */
@@ -1746,7 +1787,10 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); (estado.deps = estado.deps || []).push({ nome: "", tipo: "FILHO", on: true, origem: "" }); depsDesenhar(false); },
+                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); var b = camposDaTela(), n = { tipo: "FILHO", origem: "" };
+                  DEPF.forEach(function (f) { if (["modalidade", "instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) n[f[0]] = b[f[3]] || ""; });
+                  (estado.deps = estado.deps || []).push(n); depsDesenhar(false); },
+                depMem: function (k) { depsMarcados(); var m = estado.depsMem.splice(Number(k), 1)[0]; if (m) estado.deps.push(m); depsDesenhar(false); },
                 depTirar: function (i) { depsMarcados(); estado.deps.splice(Number(i), 1); depsDesenhar(false); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
                 responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
                 ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
@@ -1768,6 +1812,7 @@ var VPE = (function () {
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-conferi")) estado.conferi = !!ev.target.checked;
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k")) regrasDepois();
     if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k") === "tipoBeneficiario") ajustarBeneficiario();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-dep")) { depsMarcados(); depPct(Number(ev.target.getAttribute("data-dep"))); }
     if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-falta-chk")) itensMudaram();
     if (ev.target && ["vpeFSemestre", "vpeFEscola", "vpeFPara", "vpeFAntigos", "vpeFDe", "vpeFAte", "vpeFOrdem", "vpeFVer"].indexOf(ev.target.id) > -1) desenharLista();
     if (ev.target && ["vpeESemestre", "vpeEEscola", "vpeEConferido"].indexOf(ev.target.id) > -1) desenharEmitidos();
