@@ -113,7 +113,7 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       return !mudou && !Object.keys(ed).length; }).length };
     /* (1) o mais antigo (parado há mais tempo) primeiro */
     itens.sort(function (a, b) { return (a.ultimoTs || 0) - (b.ultimoTs || 0); });
-    return { ok: true, caixa: alvo, itens: itens, diasParado: VPR_DIAS_PARADO, acerto: acerto };
+    return { ok: true, caixa: alvo, itens: itens, diasParado: VPR_DIAS_PARADO, acerto: acerto, periodosAbertos: vpePeriodosAbertos_() };
   } catch (e) {
     return { ok: false, mensagem: e.message, itens: [] };
   }

@@ -125,6 +125,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(doc.getElementById("vprSec").style.display === "block" && doc.getElementById("vpeSecao").style.display === "none", "abre a relação (display block: o CSS a esconde) e esconde a Entrada");
   const tab = doc.getElementById("vprTab").textContent;
   b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada)");
+  b.igual(doc.getElementById("vprPer").value, "ABERTOS", "e só nos semestres em aberto (os passados ficam fora por padrão)");
   b.ok(/Nome diferente da certidão: SARA KETH FARIAS/.test(tab) && /Sindicalizando/.test(tab), "mostra o nome da certidão e o Sindicalizando");
   doc.getElementById("vprSit").value = ""; doc.getElementById("vprSit").dispatchEvent(new win.Event("change")); await t.assentar(50);
   b.ok(/ANA MARIA SOUZA/.test(doc.getElementById("vprTab").textContent), "em Todas, aparece a Ana com o protocolo");

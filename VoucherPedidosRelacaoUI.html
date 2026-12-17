@@ -8,7 +8,8 @@
 #vprSec .k b{display:block;font-size:20px}#vprSec .k span{font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase}
 #vprSec .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 #vprSec .bar input,#vprSec .bar select{padding:6px 9px;border:1.5px solid #d8e0ea;border-radius:8px;font-size:12.5px}
-#vprSec table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+#vprSec table{width:100%;border-collapse:collapse;font-size:12px;background:#fff;color:#0f172a}
+#vprSec td,#vprSec td b,#vprSec .k b{color:#0f172a}
 #vprSec th{background:var(--navy,#001f4d);color:#fff;text-align:left;padding:7px 8px;font-size:10.5px;text-transform:uppercase}
 #vprSec td{padding:7px 8px;border-bottom:1px solid #eef2f7;vertical-align:top}
 #vprSec td small{display:block;color:#64748b}
@@ -73,19 +74,22 @@
     return ordem.map(function (k) { return { k: k, its: m[k] }; });
   }
   function visiveis() {
-    var q = String(E("vprBusca").value || "").toLowerCase(), es = E("vprEsc").value, pe = E("vprPer").value;
+    var q = String(E("vprBusca").value || "").toLowerCase(), es = E("vprEsc").value, pe = E("vprPer").value, ab = S.abertos || [];
     return S.itens.filter(function (i) {
       if (!casa(i, S.filtro)) return false;
-      if (es && i.escola !== es) return false; if (pe && i.periodo !== pe) return false;
+      if (es && i.escola !== es) return false;
+      if (pe === "ABERTOS") { if (i.periodo && ab.indexOf(i.periodo) < 0) return false; }   // 17/12: semestres passados ficam fora por padrão
+      else if (pe && i.periodo !== pe) return false;
       if (q && (i.nome + " " + i.nomeBenef + " " + i.cpfMascarado + " " + i.escola + " " + i.remetente).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
   }
-  function cont(f) { return pessoas(S.itens.filter(function (i) { return casa(i, f); })).length; }
+  function noPer(i) { var pe = E("vprPer").value, ab = S.abertos || []; return pe === "ABERTOS" ? (!i.periodo || ab.indexOf(i.periodo) > -1) : (!pe || i.periodo === pe); }
+  function cont(f) { return pessoas(S.itens.filter(function (i) { return casa(i, f) && noPer(i); })).length; }
   function lotes() {
-    var pr = pessoas(S.itens.filter(function (i) { return i.estado === "PRONTO" && !i.jaEmitido; }));
-    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && i.textoFalta; });
-    var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta; });
+    var pr = pessoas(S.itens.filter(function (i) { return i.estado === "PRONTO" && !i.jaEmitido && noPer(i); }));
+    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && i.textoFalta && noPer(i); });
+    var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta && noPer(i); });
     return { pr: pr, fa: fa, le: le };
   }
   function desenhar() {
@@ -127,14 +131,14 @@
     var es = {}, pe = {}; S.itens.forEach(function (i) { if (i.escola) es[i.escola] = 1; if (i.periodo) pe[i.periodo] = 1; });
     var e1 = E("vprEsc").value, p1 = E("vprPer").value;
     E("vprEsc").innerHTML = "<option value=''>Escola: todas</option>" + Object.keys(es).sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
-    E("vprPer").innerHTML = "<option value=''>Semestre: todos</option>" + Object.keys(pe).sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
-    E("vprEsc").value = e1; E("vprPer").value = p1;
+    E("vprPer").innerHTML = "<option value='ABERTOS'>Semestres em aberto (" + esc((S.abertos || []).join(", ")) + ")</option><option value=''>Semestre: todos</option>" + Object.keys(pe).sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+    E("vprEsc").value = e1; E("vprPer").value = S.perIni ? p1 : "ABERTOS"; S.perIni = true;
   }
   function carregar() {
     E("vprTab").innerHTML = "<p style='color:#64748b'>Carregando a relação…</p>";
     run("voucherPedidosRelacao", [""], function (r) {
       if (!r || !r.ok) { E("vprTab").innerHTML = "<p>" + esc(r && r.mensagem || "Não foi possível carregar.") + "</p>"; return; }
-      S.itens = r.itens || []; S.diasParado = r.diasParado || 5; S.acerto = r.acerto || null;
+      S.itens = r.itens || []; S.diasParado = r.diasParado || 5; S.acerto = r.acerto || null; S.abertos = r.periodosAbertos || [];
       preencherFiltros(); desenhar();
     });
   }
