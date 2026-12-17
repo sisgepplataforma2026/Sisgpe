@@ -1,0 +1,225 @@
+<!-- Voucher por e-mail — RELAÇÃO NOMINAL + LOTE (17/12/2026). Backend: VoucherPedidosRelacao.gs. Aba nova ao lado da
+     Entrada; usa a mesma emissão e o mesmo envio de sempre. Nada sai sem o clique de quem conferiu a lista. -->
+<style>
+#vprSec{display:none;padding:4px 0 18px}
+#vprSec .k{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#vprSec .k button{flex:1;min-width:120px;text-align:left;border:1.5px solid #e2e8f0;border-radius:12px;padding:7px 11px;background:#fff;cursor:pointer}
+#vprSec .k button.on{border-color:#1565C0;background:#eef4ff}
+#vprSec .k b{display:block;font-size:20px}#vprSec .k span{font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase}
+#vprSec .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#vprSec .bar input,#vprSec .bar select{padding:6px 9px;border:1.5px solid #d8e0ea;border-radius:8px;font-size:12.5px}
+#vprSec table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+#vprSec th{background:var(--navy,#001f4d);color:#fff;text-align:left;padding:7px 8px;font-size:10.5px;text-transform:uppercase}
+#vprSec td{padding:7px 8px;border-bottom:1px solid #eef2f7;vertical-align:top}
+#vprSec td small{display:block;color:#64748b}
+#vprSec .t{font-size:10.5px;font-weight:800;border-radius:99px;padding:1px 7px;white-space:nowrap;display:inline-block;margin:1px 0}
+#vprSec .ok{background:#dcfce7;color:#166534}#vprSec .fa{background:#fef3c7;color:#92400e}#vprSec .az{background:#e8f0ff;color:#1f4fd0}
+#vprSec .ve{background:#fee2e2;color:#991b1b}#vprSec .ci{background:#f1f5f9;color:#475569}#vprSec .ro{background:#f3e8ff;color:#6b21a8}
+#vprSec .parado{color:#b91c1c;font-weight:800}#vprSec .aviso{color:#b45309;font-weight:700}
+#vprSec .med{margin-top:10px;font-size:12px;color:#475569}#vprSec .med i{display:block;height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin:4px 0}
+#vprSec .med i u{display:block;height:100%;background:#0f8a5f}
+#vprLote{position:fixed;inset:0;background:rgba(0,20,50,.45);display:none;align-items:center;justify-content:center;z-index:9000}
+#vprLote>div{background:#fff;border-radius:14px;width:min(720px,94vw);max-height:86vh;overflow:auto;padding:16px 18px}
+#vprLote h3{margin:0 0 4px}#vprLote .li{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:12.5px}
+@media print{body *{visibility:hidden}#vprSec,#vprSec *{visibility:visible}#vprSec{position:absolute;left:0;top:0}#vprSec .bar,#vprSec .k,#vprSec .noprint{display:none}}
+</style>
+<div id="vprSec">
+  <div class="k" id="vprK"></div>
+  <div class="bar">
+    <input id="vprBusca" placeholder="🔎 nome, CPF, escola…" style="flex:1;min-width:180px">
+    <select id="vprSit"><option value="PEND">Pendentes</option><option value="">Todas</option><option value="PRONTO">🟢 Prontos</option><option value="FALTA_DOC">🟡 Falta documento</option><option value="AGUARDANDO">⏳ Pedido de documento feito</option><option value="PRECISA_VOCE">🔵 Precisa de você</option><option value="NAO_ENCONTRADO">🟠 Não associado</option><option value="SIND">🟣 Sindicalizando</option><option value="FEITO">✓ Emitido / enviado</option></select>
+    <select id="vprEsc"><option value="">Escola: todas</option></select>
+    <select id="vprPer"><option value="">Semestre: todos</option></select>
+  </div>
+  <div class="bar">
+    <button type="button" class="btn btn-teal" id="vprBtAprovar">✅ Aprovar e enviar os prontos</button>
+    <button type="button" class="btn btn-outline" id="vprBtFalta">📩 Pedir o que falta</button>
+    <button type="button" class="btn btn-outline" id="vprBtLembrar">🔔 Lembrar</button>
+    <span style="flex:1"></span>
+    <button type="button" class="btn btn-outline" id="vprBtCsv">⬇ Exportar planilha</button>
+    <button type="button" class="btn btn-outline" id="vprBtImp">🖨 Imprimir</button>
+  </div>
+  <div id="vprTab"></div>
+  <div class="med noprint" id="vprMed"></div>
+</div>
+<div id="vprLote"><div><h3 id="vprLTit"></h3><p id="vprLSub" style="font-size:12px;color:#64748b;margin:0 0 8px"></p>
+  <div id="vprLLista"></div>
+  <label id="vprLInstW" style="display:block;font-size:12.5px;margin-top:8px"><input type="checkbox" id="vprLInst"> Mandar cópia para a instituição de ensino (para todos)</label>
+  <label style="display:block;font-size:12.5px;margin-top:6px"><input type="checkbox" id="vprLConf"> Conferi a lista.</label>
+  <p id="vprLProg" style="font-weight:700;font-size:12.5px;margin:8px 0 0"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button type="button" class="btn btn-teal" id="vprLOk"></button><button type="button" class="btn btn-outline" id="vprLVoltar">Voltar</button></div>
+</div></div>
+<script>
+(function () {
+  var E = function (id) { return document.getElementById(id); };
+  var S = { itens: [], filtro: "PEND", diasParado: 5, acerto: null, rodando: false };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tok() { return typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : ""; }
+  function av(m, t) { if (typeof toast === "function") toast(m, t || "ok", 6000); }
+  function run(fn, args, ok) {
+    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { S.rodando = false; av(e && e.message || "Erro.", "err"); })[fn].apply(null, args.concat([tok()]));
+  }
+  var ROT = { PRONTO: ["ok", "🟢 Pronto"], FALTA_DOC: ["fa", "🟡 Falta documento"], AGUARDANDO: ["fa", "⏳ Pedido de documento feito"],
+    PRECISA_VOCE: ["az", "🔵 Precisa de você"], NAO_ENCONTRADO: ["ve", "🟠 Não associado"], EMITIDO: ["ci", "📄 Emitido, falta enviar"], CONCLUIDO: ["ci", "✓ Concluído"] };
+  function sit(i) { return i.sindicalizando ? ["ro", "🟣 Sindicalizando"] : (ROT[i.estado] || ["ci", i.estado]); }
+  function casa(i, f) {
+    if (f === "PEND") return i.pendente; if (f === "FEITO") return !i.pendente; if (f === "SIND") return i.sindicalizando;
+    return !f || i.estado === f;
+  }
+  function pessoas(lista) {
+    var m = {}, ordem = [];
+    lista.forEach(function (i) { var k = i.pessoa || ("ID:" + i.id); if (!m[k]) { m[k] = []; ordem.push(k); } m[k].push(i); });
+    return ordem.map(function (k) { return { k: k, its: m[k] }; });
+  }
+  function visiveis() {
+    var q = String(E("vprBusca").value || "").toLowerCase(), es = E("vprEsc").value, pe = E("vprPer").value;
+    return S.itens.filter(function (i) {
+      if (!casa(i, S.filtro)) return false;
+      if (es && i.escola !== es) return false; if (pe && i.periodo !== pe) return false;
+      if (q && (i.nome + " " + i.nomeBenef + " " + i.cpfMascarado + " " + i.escola + " " + i.remetente).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function cont(f) { return pessoas(S.itens.filter(function (i) { return casa(i, f); })).length; }
+  function lotes() {
+    var pr = pessoas(S.itens.filter(function (i) { return i.estado === "PRONTO" && !i.jaEmitido; }));
+    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && i.textoFalta; });
+    var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta; });
+    return { pr: pr, fa: fa, le: le };
+  }
+  function desenhar() {
+    var K = [["PEND", "Pendentes (pessoas)"], ["PRONTO", "🟢 Prontos"], ["FALTA_DOC", "🟡 Falta documento"], ["AGUARDANDO", "⏳ Pedido feito"],
+      ["PRECISA_VOCE", "🔵 Precisa de você"], ["NAO_ENCONTRADO", "🟠 Não associado"], ["SIND", "🟣 Sindicalizando"], ["FEITO", "✓ Emitido / enviado"]];
+    E("vprK").innerHTML = K.map(function (k) { return "<button type='button' data-f='" + k[0] + "' class='" + (S.filtro === k[0] ? "on" : "") + "'><span>" + k[1] + "</span><b>" + cont(k[0]) + "</b></button>"; }).join("");
+    var L = lotes();
+    E("vprBtAprovar").textContent = "✅ Aprovar e enviar os prontos (" + L.pr.length + ")";
+    E("vprBtFalta").textContent = "📩 Pedir o que falta (" + L.fa.length + ")";
+    E("vprBtLembrar").textContent = "🔔 Lembrar (" + L.le.length + ")";
+    var ps = pessoas(visiveis());
+    E("vprTab").innerHTML = ps.length ? "<table><tr><th>Associado (titular)</th><th>Beneficiário · situação</th><th>Escola</th><th>Curso · semestre</th><th>O que falta / observação</th><th>Pedido</th><th class='noprint'></th></tr>" +
+      ps.map(function (p) {
+        var a = p.its[0], maisAntigo = Math.max.apply(null, p.its.map(function (i) { return i.diasParado || 0; }));
+        return "<tr><td><b>" + esc(a.nome) + "</b><small>" + esc(a.cpfMascarado || a.remetente) + (a.associadoNome ? " · associado(a) ✓" : a.estado === "NAO_ENCONTRADO" ? " · não está na base" : "") + "</small></td>" +
+          "<td>" + p.its.map(function (i) { var s = sit(i);
+            return esc(i.tipoBenef === "TITULAR" ? "o próprio (titular)" : i.nomeBenef) + "<small>" + esc([i.ordemFilho ? i.ordemFilho + "º filho" : "", i.percentual ? i.percentual + "%" : ""].filter(Boolean).join(" · ")) + "</small><span class='t " + s[0] + "'>" + s[1] + "</span>"; }).join("<br>") + "</td>" +
+          "<td>" + esc(a.escola) + "</td><td>" + esc(a.curso) + "<small>" + esc(a.periodo) + "</small></td><td>" +
+          p.its.map(function (i) {
+            var o = [];
+            if (i.jaEmitido) o.push("<span class='aviso'>Já tem o certificado " + esc(i.jaEmitido.protocolo) + " (" + esc(i.jaEmitido.emitidoEm) + ")</span> <button type='button' class='btn btn-outline' data-reenv='" + esc(i.id) + "' data-p='" + esc(i.jaEmitido.protocolo) + "' style='padding:2px 7px'>Reenviar</button>");
+            if (i.nomeCertidao) o.push("<span class='aviso'>Nome diferente da certidão: " + esc(i.nomeCertidao) + "</span>");
+            if (i.pendente && i.pendencias.length) o.push(esc(i.pendencias.map(function (x) { return String(x).split("|").slice(1).join("|"); }).join(" · ")));
+            if (i.pedidoDocEm) o.push("<small>pedido de documento em " + esc(i.pedidoDocEm) + "</small>");
+            if (i.sindicalizando) o.push("<small>ficha de sindicalização no pedido — fazer o ofício de filiação; com a filiação na base, volta pronto</small>");
+            if (!i.pendente && i.protocolo) o.push(esc(i.protocolo) + (i.envio ? " · " + esc(i.envio.rotulo) : ""));
+            return o.join("<br>") || "—";
+          }).join("<hr style='border:0;border-top:1px dashed #e2e8f0;margin:4px 0'>") + "</td>" +
+          "<td>" + esc(a.recebidoEm) + (p.its.length > 1 ? "<small>" + p.its.length + " pedidos</small>" : "") +
+          (a.pendente && maisAntigo >= S.diasParado ? "<small class='parado'>parado há " + maisAntigo + " dias</small>" : a.pendente ? "<small>há " + maisAntigo + " dia(s)</small>" : "") + "</td>" +
+          "<td class='noprint'><button type='button' class='btn btn-outline' data-abrir='" + esc(a.id) + "' style='padding:3px 8px'>Abrir</button></td></tr>";
+      }).join("") + "</table>" : "<p style='color:#64748b'>Nenhum pedido nesta seleção.</p>";
+    var ac = S.acerto;
+    E("vprMed").innerHTML = ac && ac.total ? "<b>🤖 Acerto do robô</b> — só mede por enquanto<i><u style='width:" + Math.round(100 * ac.semCorrecao / ac.total) + "%'></u></i>" +
+      Math.round(100 * ac.semCorrecao / ac.total) + "% nos últimos " + ac.total + " aprovados (" + ac.semCorrecao + " como o robô sugeriu, " + (ac.total - ac.semCorrecao) +
+      " corrigidos). Com 95% em 50 seguidos, ele propõe fazer o lote sozinho — só você liga." : "";
+  }
+  function preencherFiltros() {
+    var es = {}, pe = {}; S.itens.forEach(function (i) { if (i.escola) es[i.escola] = 1; if (i.periodo) pe[i.periodo] = 1; });
+    var e1 = E("vprEsc").value, p1 = E("vprPer").value;
+    E("vprEsc").innerHTML = "<option value=''>Escola: todas</option>" + Object.keys(es).sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+    E("vprPer").innerHTML = "<option value=''>Semestre: todos</option>" + Object.keys(pe).sort().map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+    E("vprEsc").value = e1; E("vprPer").value = p1;
+  }
+  function carregar() {
+    E("vprTab").innerHTML = "<p style='color:#64748b'>Carregando a relação…</p>";
+    run("voucherPedidosRelacao", [""], function (r) {
+      if (!r || !r.ok) { E("vprTab").innerHTML = "<p>" + esc(r && r.mensagem || "Não foi possível carregar.") + "</p>"; return; }
+      S.itens = r.itens || []; S.diasParado = r.diasParado || 5; S.acerto = r.acerto || null;
+      preencherFiltros(); desenhar();
+    });
+  }
+  function mostrar(sim) {
+    E("vprSec").style.display = sim ? "" : "none";
+    var b = E("vpeAbaRelacao"); if (b) b.className = "vpe-aba" + (sim ? " on" : "");
+    if (sim) {
+      ["vpeSecao", "vpeEmitidos", "secCertificadoAdmin"].forEach(function (id) { if (E(id)) E(id).style.display = "none"; });
+      ["vpeAbaPedidos", "vpeAbaEmitidos", "vpeAbaSolicitacoes"].forEach(function (id) { if (E(id)) E(id).className = "vpe-aba"; });
+      carregar();
+    }
+  }
+  /* LOTE */
+  var L = null;
+  function abrirLote(tipo) {
+    var lt = lotes(); L = { tipo: tipo };
+    if (tipo === "APROVAR") { L.lista = lt.pr; E("vprLTit").textContent = "✅ Aprovar e enviar os prontos (" + lt.pr.length + " pessoas)";
+      E("vprLSub").textContent = "Só entra quem está 100%: associado na base, documentos ok, sem voucher no semestre. Cada pessoa recebe o e-mail padrão com o PDF, da secretaria@ — família com vários filhos, num e-mail só. Desmarque quem quiser tirar.";
+      E("vprLLista").innerHTML = lt.pr.map(function (p, n) { var a = p.its[0]; return "<label class='li'><input type='checkbox' data-n='" + n + "' checked><b>" + esc(a.nome) + "</b><span>" + p.its.map(function (i) { return esc(i.tipoBenef === "TITULAR" ? "titular" : i.nomeBenef) + (i.percentual ? " " + i.percentual + "%" : ""); }).join(" · ") + "</span></label>"; }).join("");
+      E("vprLOk").textContent = "Aprovar e enviar"; E("vprLInstW").style.display = "";
+    } else { var l = tipo === "LEMBRAR" ? lt.le : lt.fa; L.lista = l;
+      E("vprLTit").textContent = (tipo === "LEMBRAR" ? "🔔 Lembrar quem não respondeu há " + S.diasParado + "+ dias (" : "📩 Pedir o que falta (") + l.length + ")";
+      E("vprLSub").textContent = "Cada pessoa recebe o próprio texto, como resposta no e-mail dela (sai pela caixa da Secretaria em até 15 min).";
+      E("vprLLista").innerHTML = l.map(function (i, n) { return "<label class='li'><input type='checkbox' data-n='" + n + "' checked><b>" + esc(i.nome) + "</b><span>" + esc(i.pendencias.map(function (x) { return String(x).split("|").slice(1).join("|"); }).join(" · ")) + "</span></label>"; }).join("");
+      E("vprLOk").textContent = tipo === "LEMBRAR" ? "Enviar lembretes" : "Enviar pedidos"; E("vprLInstW").style.display = "none";
+    }
+    E("vprLConf").checked = false; E("vprLProg").textContent = ""; E("vprLOk").disabled = !L.lista.length;
+    E("vprLote").style.display = "flex";
+  }
+  function marcados() { return Array.prototype.filter.call(document.querySelectorAll("#vprLLista input[data-n]"), function (x) { return x.checked; }).map(function (x) { return L.lista[Number(x.getAttribute("data-n"))]; }); }
+  function executar() {
+    if (S.rodando) return;
+    if (!E("vprLConf").checked) { av("Marque \"Conferi a lista\".", "warn"); return; }
+    var sel = marcados(); if (!sel.length) return;
+    S.rodando = true; E("vprLOk").disabled = true;
+    if (L.tipo !== "APROVAR") {
+      E("vprLProg").textContent = "⏳ Enviando " + sel.length + "…";
+      run("voucherPedidosLotePedirFalta", [sel.map(function (i) { return i.id; }), L.tipo === "LEMBRAR"], function (r) {
+        S.rodando = false; E("vprLProg").textContent = r.mensagem; av(r.mensagem, r.falhas && r.falhas.length ? "warn" : "ok"); carregar(); });
+      return;
+    }
+    var n = 0, okN = 0, falhas = [], inst = E("vprLInst").checked;
+    (function prox() {
+      if (n >= sel.length) { S.rodando = false; E("vprLProg").textContent = "Pronto: " + okN + " de " + sel.length + " pessoas enviadas." + (falhas.length ? " Não: " + falhas.join(" | ") : "");
+        av(E("vprLProg").textContent, falhas.length ? "warn" : "ok"); carregar(); return; }
+      var p = sel[n++]; E("vprLProg").textContent = "⏳ " + n + " de " + sel.length + " — " + p.its[0].nome + "…";
+      run("voucherPedidosLoteAprovarPessoa", [p.its.filter(function (i) { return i.estado === "PRONTO"; }).map(function (i) { return i.id; }), { enviarInstituicao: inst }], function (r) {
+        if (r && r.ok) okN++; else falhas.push(p.its[0].nome + ": " + (r && r.mensagem || "falhou")); prox(); });
+    })();
+  }
+  function csv() {
+    var linhas = [["Associado", "CPF", "E-mail", "Beneficiário", "Ordem", "Percentual", "Escola", "Curso", "Semestre", "Situação", "O que falta", "Pedido em", "Dias parado", "Protocolo"]];
+    visiveis().forEach(function (i) { linhas.push([i.nome, i.cpfMascarado, i.remetente, i.tipoBenef === "TITULAR" ? "titular" : i.nomeBenef, i.ordemFilho, i.percentual, i.escola, i.curso, i.periodo,
+      sit(i)[1].replace(/^\S+\s/, ""), i.pendencias.map(function (x) { return String(x).split("|").slice(1).join("|"); }).join(" · "), i.recebidoEm, i.pendente ? i.diasParado : "", i.protocolo]); });
+    var txt = "\ufeff" + linhas.map(function (l) { return l.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    a.download = "Relacao nominal vouchers por email.csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function ligar() {
+    var abas = E("vpeAbas"); if (!abas || window.__vprLigado) return; window.__vprLigado = true;
+    if (!E("vpeAbaRelacao")) {   // sem o carregador (VoucherPedidosRelacaoCarga), o botão nasce aqui
+      var b = document.createElement("button"); b.type = "button"; b.className = "vpe-aba"; b.id = "vpeAbaRelacao"; b.setAttribute("role", "tab");
+      b.textContent = "📋 Relação nominal"; b.addEventListener("click", function () { mostrar(true); });
+      abas.insertBefore(b, E("vpeAbaEmitidos") || null);
+    }
+    var sec = E("vprSec"), alvo = E("vpeEmitidos") || E("vpeSecao"); if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(sec, alvo.nextSibling);
+    E("vprLote").parentNode !== document.body && document.body.appendChild(E("vprLote"));
+    abas.addEventListener("click", function (ev) { var t = ev.target.closest && ev.target.closest("[data-vpe='aba']"); if (t) mostrar(false); });
+    E("vprK").addEventListener("click", function (ev) { var t = ev.target.closest("[data-f]"); if (!t) return; S.filtro = t.getAttribute("data-f"); E("vprSit").value = S.filtro === "PEND" ? "PEND" : S.filtro; desenhar(); });
+    E("vprSit").addEventListener("change", function () { S.filtro = E("vprSit").value; desenhar(); });
+    ["vprEsc", "vprPer"].forEach(function (id) { E(id).addEventListener("change", desenhar); });
+    E("vprBusca").addEventListener("input", desenhar);
+    E("vprTab").addEventListener("click", function (ev) {
+      var a = ev.target.closest("[data-abrir]"); if (a && window.VPE && VPE.abrir) { VPE.abrir(a.getAttribute("data-abrir")); return; }
+      var r = ev.target.closest("[data-reenv]");
+      if (r) { r.disabled = true; run("voucherPedidosReenviarExistente", [r.getAttribute("data-reenv"), r.getAttribute("data-p")], function (x) { av(x.mensagem, x.ok ? "ok" : "err"); carregar(); }); }
+    });
+    E("vprBtAprovar").addEventListener("click", function () { abrirLote("APROVAR"); });
+    E("vprBtFalta").addEventListener("click", function () { abrirLote("FALTA"); });
+    E("vprBtLembrar").addEventListener("click", function () { abrirLote("LEMBRAR"); });
+    E("vprLOk").addEventListener("click", executar);
+    E("vprLVoltar").addEventListener("click", function () { if (!S.rodando) E("vprLote").style.display = "none"; });
+    E("vprBtCsv").addEventListener("click", csv);
+    E("vprBtImp").addEventListener("click", function () { window.print(); });
+  }
+  window.VPR = { ligar: ligar, mostrar: mostrar, carregar: carregar };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar); else ligar();
+})();
+</script>

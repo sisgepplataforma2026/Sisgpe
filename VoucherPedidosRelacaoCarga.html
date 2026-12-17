@@ -1,0 +1,30 @@
+<!-- Aba "📋 Relação nominal" (17/12/2026). Só o botão fica na página; a tela (VoucherPedidosRelacaoUI) vem do
+     servidor na 1ª vez que a aba é aberta (voucherPedidosRelacaoTela) — não pesa no carregamento do SISGEP. -->
+<script>
+(function () {
+  function E(id) { return document.getElementById(id); }
+  function carregarTela(feito) {
+    google.script.run.withSuccessHandler(function (html) {
+      var box = document.createElement("div"); box.innerHTML = String(html || "");
+      var scripts = Array.prototype.slice.call(box.querySelectorAll("script"));
+      scripts.forEach(function (s) { s.parentNode.removeChild(s); });
+      while (box.firstChild) document.body.appendChild(box.firstChild);
+      scripts.forEach(function (s) { (0, window.eval)(s.text || s.textContent); });   // roda no escopo global, como um include
+      feito();
+    }).withFailureHandler(function (e) { if (typeof toast === "function") toast("Não abriu a Relação nominal: " + (e && e.message || e), "error", 6000); })
+      .voucherPedidosRelacaoTela(typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : "");
+  }
+  function botao() {
+    var abas = E("vpeAbas"); if (!abas || E("vpeAbaRelacao")) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "vpe-aba"; b.id = "vpeAbaRelacao"; b.setAttribute("role", "tab");
+    b.textContent = "📋 Relação nominal";
+    b.addEventListener("click", function () {
+      if (window.VPR) { VPR.mostrar(true); return; }
+      b.textContent = "📋 Relação nominal…";
+      carregarTela(function () { b.textContent = "📋 Relação nominal"; if (window.VPR) { VPR.ligar(); VPR.mostrar(true); } });
+    });
+    abas.insertBefore(b, E("vpeAbaEmitidos") || null);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", botao); else botao();
+})();
+</script>
