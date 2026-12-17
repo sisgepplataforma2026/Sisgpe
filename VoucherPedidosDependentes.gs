@@ -41,6 +41,13 @@ function voucherPedidosDependentesSugeridos(id, campos, tokenSessao) {
       nomeSeq++;
       var n = norm(x.nome);
       if (vpdMesmoNome_(n, principal) && campos.nomeBeneficiario) { principalSug = { curso: x.curso, modalidade: x.modalidade, ordemFilho: String(nomeSeq) }; vistos[n] = 1; return; }
+      /* 17/12/2026 (Débora, real): o pedido veio como TITULAR, sem nome de beneficiário, e o curso "Ensino Médio,Ensino
+         Fundamental". O 1º nome do texto que não é o titular vira o beneficiário 1 (FILHO, com o nível dele). */
+      if (!campos.nomeBeneficiario && !principalSug && n && !vistos[n] && !vpdMesmoNome_(n, titular) && /^(|TITULAR)$/i.test(String(campos.tipoBeneficiario || ""))) {
+        principalSug = { troca: true, tipoBeneficiario: "FILHO", nomeBeneficiario: x.nome.toUpperCase(), curso: x.curso, modalidade: x.modalidade,
+          ordemFilho: String(nomeSeq) };
+        vistos[n] = 1; return;
+      }
       if (!n || vistos[n] || vpdMesmoNome_(n, titular)) return;
       vistos[n] = 1;
       itens.push({ nome: x.nome.toUpperCase(), tipo: "FILHO", ordemFilho: String(nomeSeq), curso: x.curso, modalidade: x.modalidade, origem: "escrito no e-mail" });
@@ -127,9 +134,11 @@ function voucherPedidosEmitirDependentes(id, campos, extras, opcoes, tokenSessao
 function vpdDoTexto_(texto) {
   var out = [];
   String(texto || "").split(/\r?\n|;/).forEach(function (linha) {
+    /* "*Aluna: Alice … - Fundamental II*", "> Lucas …" (citação): tira o rótulo, os asteriscos e o ">" */
+    linha = String(linha).replace(/^[\s>*]+/, "").replace(/^(alun[oa]s?|filh[oa]s?|dependentes?|nome)\s*:\s*/i, "").replace(/[\s*]+$/, "");
     var m = String(linha).trim().match(/^[-•*\d.)\s]*([A-Za-zÀ-ÿ']+(?:\s+[A-Za-zÀ-ÿ']+){1,7})\s*[-–—:,]\s*(.{3,90})$/);
     if (!m) return;
-    var nome = m[1].trim(), resto = m[2].trim();
+    var nome = m[1].trim(), resto = m[2].replace(/\*+/g, "").trim();
     if (!/s[ée]rie|\bano\b|per[ií]odo|semestre|ensino|infantil|fundamental|m[ée]dio|gradua|curso|maternal|pr[ée]|ber[çc]|creche|t[ée]cnico/i.test(resto)) return;
     if (/^(atenciosamente|obrigad|segue|seguem|bom dia|boa tarde|boa noite|ol[áa]|prezad)/i.test(nome)) return;
     var mod = /m[ée]dio/i.test(resto) ? "ENSINO_MEDIO" : /fundamental/i.test(resto) ? "ENSINO_FUNDAMENTAL"
@@ -137,6 +146,10 @@ function vpdDoTexto_(texto) {
       : /pr[ée].?vestibular|cursinho/i.test(resto) ? "PRE_VESTIBULAR" : /t[ée]cnico/i.test(resto) ? "TECNICO"
       : /p[óo]s.?gradua|especializa|mestrado|doutorado/i.test(resto) ? "POS_GRADUACAO" : /gradua|faculdade|bacharel|licenciatura/i.test(resto) ? "GRADUACAO" : "";
     var curso = resto.replace(/\s*(do|da|no|na)\s+(centro|col[ée]gio|escola|instituto|faculdade)\b.*$/i, "").trim();
+    /* Ensino básico: só a série ("1º série", "3º ano"), sem o nome do nível — o campo é "Série / ano" (17/12/2026). */
+    var serie = /^(CRECHE|EDUCACAO_INFANTIL|ENSINO_FUNDAMENTAL|ENSINO_MEDIO)$/.test(mod) && curso.match(/\b\d{1,2}\s*[ºª°o]?\s*(s[ée]rie|ano)\b/i);
+    if (serie) curso = serie[0].replace(/\s+/g, " ");
+    if (mod === "PRE_VESTIBULAR") curso = "";
     out.push({ nome: nome, curso: curso, modalidade: mod });
   });
   return out;

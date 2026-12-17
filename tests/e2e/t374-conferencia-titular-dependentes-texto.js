@@ -60,7 +60,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
     __texto: "Lucas Exemplo Mathielo - 1º série Ensino Médio\nLiz Exemplo Mathielo - 3º ano Ensino Fundamental\nSão do Centro Educacional Alfa" }, TOKEN);
   b.ok(sug.ok && sug.itens.length === 1 && sug.itens[0].nome === "LIZ EXEMPLO MATHIELO", "a Liz vira dependente", JSON.stringify(sug).slice(0, 300));
   b.igual(sug.itens[0].modalidade, "ENSINO_FUNDAMENTAL", "com o nível dela");
-  b.igual(sug.itens[0].curso, "3º ano Ensino Fundamental", "e a série");
+  b.igual(sug.itens[0].curso, "3º ano", "e a série (sem o nome do nível)");
   b.ok(sug.principal && sug.principal.modalidade === "ENSINO_MEDIO" && /1º série/.test(sug.principal.curso), "o Lucas (principal) fica com o curso dele", JSON.stringify(sug.principal));
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
@@ -73,7 +73,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(/Titular \(associado\)/.test(camp) && /Beneficiário 1/.test(camp), "titular e beneficiário separados");
   b.ok(/Associado\(a\)/.test(doc.querySelector("#vpeMCampos .vpe-base").textContent), "a faixa da base diz associado(a)", doc.querySelector("#vpeMCampos .vpe-base").textContent);
   if (process.env.VPE_HTML) require("fs").writeFileSync(process.env.VPE_HTML, "<!doctype html>" + doc.documentElement.outerHTML);
-  b.ok(/1º série Ensino Médio/.test(doc.querySelector("#vpeMCampos [data-k='curso']").value), "o curso do Lucas foi corrigido pelo texto", doc.querySelector("#vpeMCampos [data-k='curso']").value);
+  b.ok(/^1º série$/.test(doc.querySelector("#vpeMCampos [data-k='curso']").value), "o curso do Lucas foi corrigido pelo texto", doc.querySelector("#vpeMCampos [data-k='curso']").value);
   const cards = Array.from(doc.querySelectorAll("#vpeMDeps .vpe-cartao"));
   b.igual(cards.length, 1, "1 cartão: a Liz");
   b.igual(doc.querySelector("#vpeMDeps [data-dep='0'][data-f='nome']").value, "LIZ EXEMPLO MATHIELO", "com o nome dela");
