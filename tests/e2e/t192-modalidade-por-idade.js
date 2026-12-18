@@ -71,7 +71,7 @@ b.igual(win.idadeEmAnos("data-qualquer"), null, "texto que não é data também 
 
 /* ── 2. A FAIXA ──────────────────────────────────────────────────────── */
 b.passo("2. Cada faixa sugere a sua modalidade");
-[[2, "CRECHE"], [3, "CRECHE"], [4, "EDUCACAO_INFANTIL"], [5, "EDUCACAO_INFANTIL"],
+[[2, "EDUCACAO_INFANTIL"], [3, "EDUCACAO_INFANTIL"], [4, "EDUCACAO_INFANTIL"], [5, "EDUCACAO_INFANTIL"],
  [6, "ENSINO_FUNDAMENTAL"], [14, "ENSINO_FUNDAMENTAL"], [15, "ENSINO_MEDIO"],
  [17, "ENSINO_MEDIO"], [18, "PRE_VESTIBULAR"], [19, "GRADUACAO"], [40, "GRADUACAO"]
 ].forEach(function (par) {

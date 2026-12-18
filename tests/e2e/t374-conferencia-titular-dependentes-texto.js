@@ -65,7 +65,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   b.fluxo("a tela: titular, beneficiário 1 corrigido, Liz em cartão; um clique gera os dois");
-  const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
+  const t = dom.montar(g, ["VoucherNivelPadrao.html", "Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   win.VPE.abrir(p.ID_PEDIDO); await t.assentar(200);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(200);

@@ -240,7 +240,9 @@
     }).join("");
     var mod = travada ? esc(String(L.modalidade).replace(/_/g, " ")) : L.sind === "NAO" ? "" :
       "<select data-vre-k='modalidade' data-id='" + esc(L.id) + "'><option value=''>escolher…</option>" +
-      estado.modalidades.map(function (m) { return "<option value='" + esc(m) + "'" + (L.modalidade === m ? " selected" : "") + ">" + esc(m.replace(/_/g, " ")) + "</option>"; }).join("") + "</select>";
+      /* 18/12/2026 (usuário): os 6 níveis do sindicato, com o mesmo nome de toda tela (VoucherNivelPadrao). */
+      (typeof SISGEP_NIVEIS !== "undefined" ? SISGEP_NIVEIS.map(function (x) { return x[0]; }).concat(L.modalidade && !SISGEP_NIVEIS.some(function (x) { return x[0] === L.modalidade; }) ? [L.modalidade] : []) : estado.modalidades)
+        .map(function (m) { return "<option value='" + esc(m) + "'" + (L.modalidade === m ? " selected" : "") + ">" + esc(typeof sisgepNivelRotulo === "function" ? sisgepNivelRotulo(m) : m.replace(/_/g, " ")) + "</option>"; }).join("") + "</select>";
     return "<tr class='" + cls + "' data-linha='" + esc(L.id) + "'>" +
       "<td><input type='checkbox' data-vre-k='incluir' data-id='" + esc(L.id) + "'" + (L.incluir ? " checked" : "") + (travada ? " disabled" : "") + " title='Incluir na relação'></td>" +
       "<td>" + esc(L.unidade) + "</td>" +

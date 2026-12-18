@@ -653,22 +653,14 @@ var VPE = (function () {
   ];
   /* 18/12/2026 (usuário): a ordem do filho é escolhida numa lista — "Primeiro, Segundo e Terceiro filho" —, não digitada;
      "tira esse ensino básico". O valor gravado continua 1, 2 ou 3 (a regra e o certificado não mudam). */
-  /* 18/12/2026 (usuário): "Temos somente essa opção: Educação Infantil (creche), Ensino Fundamental (1º ano ao 9º ano), Ensino
-     Médio (1ª, 2ª, 3ª série), Pré-vestibular, Graduação e Pós-graduação". Creche lida pela IA vira Educação Infantil (mesma regra). */
-  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" },
-    modalidade: { EDUCACAO_INFANTIL: "Educação Infantil (creche)", CRECHE: "Educação Infantil (creche)", ENSINO_FUNDAMENTAL: "Ensino Fundamental",
-      ENSINO_MEDIO: "Ensino Médio", PRE_VESTIBULAR: "Pré-vestibular", GRADUACAO: "Graduação", POS_GRADUACAO: "Pós-graduação", TECNICO: "Técnico" } };
-  var VPE_SERIES = { ENSINO_MEDIO: ["1ª série", "2ª série", "3ª série"],
-    ENSINO_FUNDAMENTAL: ["1º ano", "2º ano", "3º ano", "4º ano", "5º ano", "6º ano", "7º ano", "8º ano", "9º ano"] };
-  /* "1º série", "1 serie", "9° ano" → o item da lista; fora da lista fica como veio (continua editável). */
-  function serieNorm(mod, v) {
-    var lista = VPE_SERIES[String(mod || "").toUpperCase()], t = String(v || "").trim();
-    if (!lista || !t) return t;
-    var m = t.match(/(\d{1,2})/), n = m ? Number(m[1]) : 0;
-    if (n >= 1 && n <= lista.length && (lista.length === 3 ? /s[ée]rie|m[ée]dio|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t) : /ano|fundamental|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t))) return lista[n - 1];
-    return t;
+  /* 18/12/2026: níveis/séries pelo padrão único (VoucherNivelPadrao). */
+  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" } };
+  var VPE_SERIES = typeof SISGEP_SERIES !== "undefined" ? SISGEP_SERIES : {};
+  function serieNorm(mod, v) { return typeof sisgepSerieNorm === "function" ? sisgepSerieNorm(mod, v) : String(v || "").trim(); }
+  function rotOpc(campo, v) {
+    if (campo === "modalidade" && typeof sisgepNivelRotulo === "function") return sisgepNivelRotulo(v);
+    var m = VPE_ROTULO_OPC[campo]; return (m && m[String(v)]) || String(v);
   }
-  function rotOpc(campo, v) { var m = VPE_ROTULO_OPC[campo]; return (m && m[String(v)]) || String(v); }
 
   function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
   function el(id) { return document.getElementById(id); }
@@ -1468,6 +1460,7 @@ var VPE = (function () {
      "pré-vestibular não precisa entrar o nome do curso"; "a área só para graduação, pós-graduação". No básico o campo
      vira "Série / ano" (o certificado continua imprimindo "do Curso/Ensino 1ª série", decisão de 23/09/2026). */
   var VPE_BASICO = ["CRECHE", "EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO"];
+  function cursoSemSerie(mod) { return { EDUCACAO_INFANTIL: "Educação Infantil", CRECHE: "Educação Infantil", PRE_VESTIBULAR: "Pré-Vestibular" }[String(mod || "").toUpperCase()] || ""; }
   function cursoDoNivel(mod) {
     mod = String(mod || "").toUpperCase();
     return { rotulo: VPE_BASICO.indexOf(mod) > -1 ? "Série / ano" : "Curso",
@@ -1480,7 +1473,9 @@ var VPE = (function () {
     if (bc) {
       bc.style.display = n.curso ? "" : "none";
       var lb = bc.querySelector("label"); if (lb) lb.textContent = n.rotulo;
-      var ic = bc.querySelector("[data-k='curso']"); if (ic && !n.curso) ic.value = "";
+      /* Sem série (infantil, pré-vestibular): o curso vai com o nome do nível — a emissão exige o campo e o certificado
+         imprime "do Curso/Ensino Educação Infantil" (18/12/2026). */
+      var ic = bc.querySelector("[data-k='curso']"); if (ic && !n.curso) ic.value = cursoSemSerie(sel ? sel.value : "");
       /* Ensino médio e fundamental: a série numa lista; os demais, texto livre. */
       if (ic && n.curso) {
         var val = serieNorm(sel ? sel.value : "", ic.value), novo = null;
@@ -1619,7 +1614,7 @@ var VPE = (function () {
             if (String(d.modalidade || "").toUpperCase() === "CRECHE") d.modalidade = "EDUCACAO_INFANTIL";
             var nv = cursoDoNivel(d.modalidade);
             if (f[0] === "curso" && nv.series) d.curso = serieNorm(d.modalidade, d.curso);
-            if (f[0] === "curso" && !nv.curso) { d.curso = ""; return ""; }
+            if (f[0] === "curso" && !nv.curso) { d.curso = cursoSemSerie(d.modalidade); return ""; }
             if (f[0] === "area" && !nv.area) return "";
             var rot = f[0] === "curso" ? nv.rotulo : f[1];
             var lista = f[0] === "curso" && nv.series ? nv.series.slice() : Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");

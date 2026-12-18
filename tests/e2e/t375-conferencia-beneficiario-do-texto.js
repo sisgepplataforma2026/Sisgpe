@@ -70,7 +70,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   b.fluxo("a tela: o beneficiário 1 vira o Lucas; a Liz em cartão; um clique gera os dois");
-  const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
+  const t = dom.montar(g, ["VoucherNivelPadrao.html", "Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   win.VPE.abrir(p.ID_PEDIDO); await t.assentar(200);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(300);
@@ -101,7 +101,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(/Nome do dependente/.test(doc.getElementById("vpeMCampos").textContent), "Nome do dependente");
   b.fluxo("níveis e séries (18/12/2026): só os 6 níveis; médio 1ª–3ª série, fundamental 1º–9º ano, infantil sem série");
   const sm = doc.querySelector("#vpeMCampos [data-k='modalidade']");
-  b.igual(Array.from(sm.options).map(o => o.textContent).join("|"), "—|Educação Infantil (creche)|Ensino Fundamental|Ensino Médio|Pré-vestibular|Graduação|Pós-graduação", "Nível do curso: as 6 opções do sindicato");
+  b.igual(Array.from(sm.options).map(o => o.textContent).join("|"), "—|Educação Infantil (creche)|Ensino Fundamental|Ensino Médio|Pré-Vestibular|Graduação|Pós-Graduação", "Nível do curso: as 6 opções do sindicato");
   const sc = doc.querySelector("#vpeMCampos [data-k='curso']");
   b.ok(sc.tagName === "SELECT" && Array.from(sc.options).map(o => o.value).join("|") === "|1ª série|2ª série|3ª série", "médio: Série numa lista 1ª/2ª/3ª", sc.tagName + " " + Array.from(sc.options || []).map(o => o.value).join("|"));
   const dc = doc.querySelector("#vpeMDeps [data-dep='0'][data-f='curso']");
