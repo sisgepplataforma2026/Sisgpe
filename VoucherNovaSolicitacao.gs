@@ -655,7 +655,7 @@ function voucherBuscarEscola(termo, tokenSessao) {
     return {
       ok: true,
       aproximada: aproximada,
-      escolas: achadas.slice(0, 10).map(function (e) {
+      escolas: achadas.slice(0, 30).map(function (e) {   // 18/12/2026: 10 → 30, para aparecerem todas as unidades ("salesiano")
         return {
           nome: String(e.escola || e.NomeEscola || e.nome || e["Escola (Razão Social)"] || "").trim(),
           fantasia: String(e.fantasia || e.Fantasia || e.NOME_FANTASIA || "").trim(),
