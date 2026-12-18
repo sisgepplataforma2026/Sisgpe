@@ -101,13 +101,17 @@ const hist = prot => { const sh = ss.getSheetByName("Voucher_Historico"); if (!s
   b.ok(!/alterado à mão/.test(t.texto("#vpeMPctLinha")) && el("vpeMPctAviso").style.display === "none",
     "com o mesmo valor da convenção (70), não diz 'alterado à mão' nem 'fora da convenção'", t.texto("#vpeMPctLinha"));
   t.digitar(el("vpeMPctValor"), "80");
-  b.ok(/Fora da convenção \(70%\)\. Fica registrado quem alterou e o motivo\./.test(t.texto("#vpeMPctMan")) && el("vpeMPctAviso").style.display !== "none",
-    "digitou 80: aparece o aviso, com as palavras do desenho");
+  b.ok(/Fora da convenção \(70%\)\. Fica registrado quem alterou\./.test(t.texto("#vpeMPctMan")) && el("vpeMPctAviso").style.display !== "none",
+    "digitou 80: aparece o aviso (motivo opcional desde 18/12/2026)");
   b.ok(/80%/.test(t.texto("#vpeMPctLinha")) && /alterado à mão/.test(t.texto("#vpeMPctLinha")), "o alto mostra 80% alterado à mão", t.texto("#vpeMPctLinha"));
   t.marcar("#vpeMConferi", true);
   const n0 = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length;
   t.clicar(botao("👁 Ver prévia do certificado")); await t.assentar(60);
-  b.igual(t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").length, n0, "sem motivo, a prévia não é pedida");
+  /* 18/12/2026 (usuário): "quando alterar ele deve aceitar e ajustar e salvar sempre" — sem motivo, segue assim mesmo. */
+  const ch0 = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia");
+  b.ok(ch0.length === n0 + 1 && ch0[ch0.length - 1].args[2].percentualManual === 80 && /alterado na confer/i.test(ch0[ch0.length - 1].args[2].motivoPercentual),
+    "sem motivo, a prévia é pedida assim mesmo (registra 'alterado na conferência')", ch0.length && JSON.stringify(ch0[ch0.length - 1].args[2]));
+  t.clicar(botao("← Corrigir dados")); await t.assentar(80);
   t.digitar(el("vpeMPctMotivo"), "acordo da diretoria");
   t.clicar(botao("👁 Ver prévia do certificado")); await t.assentar(150);
   const ch = t.chamadas.filter(c => c.fn === "voucherPedidosPrevia").pop();
