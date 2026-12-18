@@ -28,7 +28,7 @@ b.fluxo("BOLSAS · Toda modalidade do menu passa pela regra");
 const init = g.getPortalVoucherInitData();
 const modalidades = (init && init.modalidades) || [];
 
-b.ok(modalidades.length >= 7, "o menu oferece as modalidades", modalidades.length);
+b.ok(modalidades.length === 6, "o menu oferece os 6 níveis do sindicato (18/12/2026)", modalidades.length);
 b.ok(modalidades.some(function (m) { return m.value === "PRE_VESTIBULAR"; }),
   "e o pré-vestibular agora está entre elas");
 

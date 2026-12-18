@@ -1511,17 +1511,19 @@
         <div class="cert-nv-campo">
           <label class="cert-nv-lbl">Modalidade</label>
           <select class="cert-nv-in" id="certNvModalidade">
+            <!-- 18/12/2026 (usuário): só estes seis níveis. Creche, Técnico, Mestrado e Doutorado ficam ocultos
+                 (hidden) só para pedido antigo ou renovação que já tenha esse valor continuar abrindo. -->
             <option value="">—</option>
-            <option value="CRECHE">Creche (0–3)</option>
-            <option value="EDUCACAO_INFANTIL">Educação Infantil (4–5)</option>
+            <option value="EDUCACAO_INFANTIL">Educação Infantil (creche)</option>
             <option value="ENSINO_FUNDAMENTAL">Ensino Fundamental</option>
             <option value="ENSINO_MEDIO">Ensino Médio</option>
             <option value="PRE_VESTIBULAR">Pré-Vestibular</option>
-            <option value="TECNICO">Técnico</option>
             <option value="GRADUACAO">Graduação</option>
             <option value="POS_GRADUACAO">Pós-Graduação</option>
-            <option value="MESTRADO">Mestrado</option>
-            <option value="DOUTORADO">Doutorado</option>
+            <option value="CRECHE" hidden>Creche</option>
+            <option value="TECNICO" hidden>Técnico</option>
+            <option value="MESTRADO" hidden>Mestrado</option>
+            <option value="DOUTORADO" hidden>Doutorado</option>
           </select>
         </div>
         <div class="cert-nv-campo">
@@ -2146,8 +2148,9 @@ var CERT_EDIT_GRUPOS = [
     ['beneficiario','Nome do beneficiário'],['ordemFilho','Ordem do filho',[['','—'],['1','1º filho'],['2','2º filho'],['3','3º filho']]],
     ['parentesco','Parentesco'],['dataNascimento','Data de nascimento'],['idadeBeneficiario','Idade'],['enteadoDeclaradoIR','Enteado declarado no IR']]],
   ['Instituição de ensino', [['instituicao','Instituição'],['cnpjInstituicao','CNPJ da instituição'],['emailInstituicao','E-mail da instituição']]],
-  ['Curso e desconto', [['modalidade','Modalidade',[['','—'],['CRECHE','Creche'],['EDUCACAO_INFANTIL','Educação Infantil'],['ENSINO_FUNDAMENTAL','Ensino Fundamental'],
-      ['ENSINO_MEDIO','Ensino Médio'],['PRE_VESTIBULAR','Pré-Vestibular'],['TECNICO','Técnico'],['GRADUACAO','Graduação'],['POS_GRADUACAO','Pós-Graduação']]],
+  /* 18/12/2026 (usuário): os 6 níveis do sindicato, o mesmo padrão de toda tela; valor antigo (Creche, Técnico…) continua aparecendo. */
+  ['Curso e desconto', [['modalidade','Modalidade',[['','—'],['EDUCACAO_INFANTIL','Educação Infantil (creche)'],['ENSINO_FUNDAMENTAL','Ensino Fundamental'],
+      ['ENSINO_MEDIO','Ensino Médio'],['PRE_VESTIBULAR','Pré-Vestibular'],['GRADUACAO','Graduação'],['POS_GRADUACAO','Pós-Graduação']]],
     ['area','Área'],['curso','Curso'],['regime','Regime',[['','—'],['ANUAL','Anual'],['SEMESTRAL','Semestral']]],['periodo','Período (ex.: 2027 ou 2027/1)'],['percentual','Percentual (%)']]]
 ];
 function certEditDesenhar_(valores){
@@ -2159,7 +2162,9 @@ function certEditDesenhar_(valores){
       html += '<div class="cert-env-campo"><label class="cert-env-lbl" for="certEd_' + f[0] + '">' + cert_escHtml(f[1]) + '</label>';
       if(f[2]){
         html += '<select class="cert-env-input" id="certEd_' + f[0] + '" data-orig="' + cert_escHtml(v) + '">'
-          + f[2].map(function(o){ return '<option value="' + cert_escHtml(o[0]) + '"' + (String(o[0]) === v ? ' selected' : '') + '>' + cert_escHtml(o[1]) + '</option>'; }).join('')
+          + (v && !f[2].some(function(o){ return String(o[0]) === v; })   /* valor gravado fora da lista: aparece como está, nunca vira "—" */
+              ? [[v, (typeof sisgepNivelRotulo === 'function' && f[0] === 'modalidade') ? sisgepNivelRotulo(v) : v]].concat(f[2]) : f[2])
+            .map(function(o){ return '<option value="' + cert_escHtml(o[0]) + '"' + (String(o[0]) === v ? ' selected' : '') + '>' + cert_escHtml(o[1]) + '</option>'; }).join('')
           + '</select>';
       } else {
         html += '<input type="text" class="cert-env-input" id="certEd_' + f[0] + '" data-orig="' + cert_escHtml(v) + '" value="' + cert_escHtml(v) + '">';
@@ -2169,6 +2174,12 @@ function certEditDesenhar_(valores){
     html += '</div>';
   });
   g('certEditCampos').innerHTML = html;
+  /* Série/curso no padrão único (18/12/2026). */
+  var em = g('certEd_modalidade'), ec = g('certEd_curso'), ea = g('certEd_area');
+  if(em && ec && typeof sisgepAjustarCurso === 'function'){
+    var aj = function(preservar){ sisgepAjustarCurso(em.value, ec, { boxCurso:ec.parentNode, rotulo:ec.parentNode.querySelector('label'), boxArea:ea && ea.parentNode, preservar:preservar === true }); };
+    em.addEventListener('change', function(){ aj(false); }); aj(true);
+  }
 }
 function certEditAbrir(s){
   _certEdit = { protocolo: s.protocolo, emitido: false };
@@ -4076,6 +4087,7 @@ function nvFamiliaRenovar(grupo){
     g('certNvNasc').value = primeiro.dataNascimento;
     if(typeof nvNascCalcular === 'function') nvNascCalcular();
   }
+  nvNivelPadrao();
   /* ORIGEM À VISTA em cada campo copiado (Regra 0.6): nada vem calado. */
   ['certNvOrgInst','certNvOrgEmailInst','certNvOrgPct','certNvOrgRegime'].forEach(function(id){ nvOrigem(g(id), 'RENOVACAO'); });
   _nvRenovConferir = true;
@@ -4210,14 +4222,14 @@ function nvBenefAdicionar(dados){
    +   '<div class="cert-nv-campo"><label class="cert-nv-lbl">Modalidade</label>'
    +     '<select class="cert-nv-in js-modalidade">'
    +       '<option value="">—</option>'
-   +       '<option value="CRECHE">Creche (0–3)</option>'
-   +       '<option value="EDUCACAO_INFANTIL">Educação Infantil (4–5)</option>'
+   +       '<option value="EDUCACAO_INFANTIL">Educação Infantil (creche)</option>'
    +       '<option value="ENSINO_FUNDAMENTAL">Ensino Fundamental</option>'
    +       '<option value="ENSINO_MEDIO">Ensino Médio</option>'
    +       '<option value="PRE_VESTIBULAR">Pré-Vestibular</option>'
-   +       '<option value="TECNICO">Técnico</option>'
    +       '<option value="GRADUACAO">Graduação</option>'
    +       '<option value="POS_GRADUACAO">Pós-Graduação</option>'
+   +       '<option value="CRECHE" hidden>Creche</option>'
+   +       '<option value="TECNICO" hidden>Técnico</option>'
    +     '</select></div>'
    +   '<div class="cert-nv-campo js-boxNasc"><label class="cert-nv-lbl">Data de nascimento do beneficiário</label>'
    +     '<input class="cert-nv-in js-nasc" type="date"><input class="js-idade" type="hidden">'
@@ -4256,6 +4268,8 @@ function nvBenefAdicionar(dados){
   if(dados.instituicao) c.querySelector('.js-inst').value = dados.instituicao;
   if(dados.modalidade)  c.querySelector('.js-modalidade').value = dados.modalidade;
   if(dados.curso)       c.querySelector('.js-curso').value = dados.curso;
+  c.querySelector('.js-modalidade').addEventListener('change', function(){ nvBenefNivelPadrao(c); });
+  nvBenefNivelPadrao(c);
   if(dados.percentual !== undefined && dados.percentual !== '')
     c.querySelector('.js-percentual').value = dados.percentual;
 
@@ -4579,6 +4593,18 @@ function nvDataPedidoHoje(){
   nvOrigem(g('certNvOrgDataPedido'), 'HOJE');
 }
 
+/* Nível/série no padrão único (18/12/2026): médio e fundamental com a série numa lista, infantil e pré-vestibular sem
+   série, Área só na graduação e na pós. Ver VoucherNivelPadrao.html. */
+function nvNivelPadrao(){
+  var m=g('certNvModalidade'), c=g('certNvCurso'), a=g('certNvArea');
+  if(!m || !c || typeof sisgepAjustarCurso!=='function') return;
+  sisgepAjustarCurso(m.value, c, { boxCurso:c.parentNode, rotulo:c.parentNode.querySelector('label'), boxArea:a && a.parentNode });
+}
+function nvBenefNivelPadrao(c){
+  if(!c || typeof sisgepAjustarCurso!=='function') return;
+  var cu=c.querySelector('.js-curso');
+  sisgepAjustarCurso(c.querySelector('.js-modalidade').value, cu, { boxCurso:cu.parentNode, rotulo:cu.parentNode.querySelector('label') });
+}
 function nvLimpar(){
   nvDataPedidoHoje();
   ['certNvBusca','certNvCpf','certNvNome','certNvEmail','certNvTelefone','certNvEscola',
@@ -4608,6 +4634,7 @@ function nvLimpar(){
   _nvExcecao = null;
   _nvRegimeManual = false;
   _nvPctManual = false;
+  nvNivelPadrao();
   nvBenefLimpar();          /* os cards extras saem junto — ver nvLimpar */
   /* A faixa de renovação também: sem isto, o próximo atendimento abriria
      com a família do associado anterior — e ela vem MARCADA. */
@@ -4705,6 +4732,7 @@ function nvSugerir(){
         var el = g(k==='modalidade'?'certNvModalidade':k==='area'?'certNvArea':'certNvTipoBenef');
         if(el && !el.value && c[k]) el.value=c[k];
       });
+      nvNivelPadrao();
 
       /* O regime segue a mesma regra do percentual: vindo da convenção,
          manda; vazio, preenche; digitado pela pessoa, fica. */
@@ -6292,6 +6320,9 @@ function initInterno(){
     });
   }
 
+  /* 18/12/2026 (usuário): o mesmo padrão de nível/série em toda tela (VoucherNivelPadrao). */
+  if(g('certNvModalidade')) g('certNvModalidade').addEventListener('change', nvNivelPadrao);
+  nvNivelPadrao();
   /* Mudou modalidade, área, curso, ordem ou idade → o percentual pode mudar.
      São exatamente os campos que a regra da convenção lê. */
   ['certNvModalidade','certNvArea','certNvQuem','certNvSituacao'].forEach(function(id){

@@ -303,7 +303,7 @@ b.passo("5. cada documento chega na solicitação do SEU dependente");
   b.passo("e cada dependente aparece com o curso DELE");
   b.ok(/ANA MARIA/.test(recibo) && /BRUNO/.test(recibo) && /CLARA/.test(recibo),
     "os três nomes estão na lista");
-  b.ok(/6 ANO/.test(recibo) && /8 ANO/.test(recibo) && /9 ANO/.test(recibo),
+  b.ok(/6º? ANO/i.test(recibo) && /8º? ANO/i.test(recibo) && /9º? ANO/i.test(recibo),   /* 18/12/2026: a série vem da lista (6º ano) */
     "com o curso de cada um ao lado do nome", recibo.slice(0, 800));
 
   b.passo("a modalidade é mostrada por extenso, não pelo valor do banco");

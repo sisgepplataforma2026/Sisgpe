@@ -1132,7 +1132,7 @@ function atualizarProgresso() {
       /* A faixa por curso é só conferência de digitação — nunca recusa. */
       var faixas = {
         'CRECHE':{min:0,max:3,nome:'Creche'},
-        'EDUCACAO_INFANTIL':{min:4,max:5,nome:'Educação Infantil'},
+        'EDUCACAO_INFANTIL':{min:0,max:5,nome:'Educação Infantil'},   // 18/12/2026: inclui a creche
         'ENSINO_FUNDAMENTAL':{min:6,max:14,nome:'Ensino Fundamental'},
         'ENSINO_MEDIO':{min:15,max:17,nome:'Ensino Médio'},
         'PRE_VESTIBULAR':{min:16,max:30,nome:'Pré-Vestibular'},
@@ -1249,6 +1249,7 @@ function atualizarProgresso() {
         if (sug) sug.classList.remove('visivel');
         var ehGrad = String(mod.value || '').toUpperCase() === 'GRADUACAO';
         card.querySelector('.dep-box-area').classList.toggle('hidden', !ehGrad);
+        portalDepNivelPadrao(card);
         depConferirIdade(card);
         atualizarProgresso();
       };
@@ -1257,6 +1258,7 @@ function atualizarProgresso() {
            Um titular com três filhos de idades diferentes teria de escolher
            três modalidades na mão; aqui cada cartão já nasce com a sua. */
         aplicarSugestaoModalidade(this, mod, card.querySelector('.dep-sugestao'));
+        portalDepNivelPadrao(card);
         depConferirIdade(card); atualizarProgresso();
       };
       card.querySelectorAll('input,select').forEach(function (el) {
@@ -1439,7 +1441,7 @@ function atualizarProgresso() {
 
     function modalidadeSugerida(idade) {
       if (idade === null || idade < 0) return '';
-      if (idade <= 3)  return 'CRECHE';
+      if (idade <= 3)  return 'EDUCACAO_INFANTIL';   // 18/12/2026: creche é Educação Infantil (creche)
       if (idade <= 5)  return 'EDUCACAO_INFANTIL';
       if (idade <= 14) return 'ENSINO_FUNDAMENTAL';
       if (idade <= 17) return 'ENSINO_MEDIO';
@@ -1482,7 +1484,7 @@ function atualizarProgresso() {
       if (hoje.getMonth() < dataNasc.getMonth() || (hoje.getMonth() === dataNasc.getMonth() && hoje.getDate() < dataNasc.getDate())) idade--;
       var limites = {
         'CRECHE':{'min':0,'max':3,'nome':'Creche'},
-        'EDUCACAO_INFANTIL':{'min':4,'max':5,'nome':'Educação Infantil'},
+        'EDUCACAO_INFANTIL':{'min':0,'max':5,'nome':'Educação Infantil'},   // 18/12/2026: inclui a creche
         'ENSINO_FUNDAMENTAL':{'min':6,'max':14,'nome':'Ensino Fundamental'},
         'ENSINO_MEDIO':{'min':15,'max':17,'nome':'Ensino Médio'},
         'PRE_VESTIBULAR':{'min':16,'max':30,'nome':'Pré-Vestibular'},
@@ -1739,6 +1741,90 @@ function ajustarCamposVoucher() {
       parentesco.value = tipo;
     }
   }
+  portalNivelPadrao();   // 18/12/2026: série/curso no padrão único
+}
+
+/* ── NÍVEL E SÉRIE: CÓPIA DE VoucherNivelPadrao.html (o portal é servido sem include). O t378 confere que as duas
+      cópias são iguais. ── */
+/* Nível e série no mesmo padrão em toda tela de voucher (usuário, 18/12/2026): 6 níveis; médio 1ª–3ª série e
+   fundamental 1º–9º ano numa lista companheira do campo de curso; infantil e pré-vestibular sem série; Área só na graduação/pós. */
+var SISGEP_NIVEIS = [["EDUCACAO_INFANTIL", "Educação Infantil (creche)"], ["ENSINO_FUNDAMENTAL", "Ensino Fundamental"],
+  ["ENSINO_MEDIO", "Ensino Médio"], ["PRE_VESTIBULAR", "Pré-Vestibular"], ["GRADUACAO", "Graduação"], ["POS_GRADUACAO", "Pós-Graduação"]];
+var SISGEP_NIVEIS_ANTIGOS = [["CRECHE", "Creche"], ["TECNICO", "Técnico"], ["MESTRADO", "Mestrado"], ["DOUTORADO", "Doutorado"]];
+var SISGEP_SERIES = { ENSINO_MEDIO: ["1ª série", "2ª série", "3ª série"],
+  ENSINO_FUNDAMENTAL: ["1º ano", "2º ano", "3º ano", "4º ano", "5º ano", "6º ano", "7º ano", "8º ano", "9º ano"] };
+
+function sisgepNivelRotulo(v) {
+  var t = SISGEP_NIVEIS.concat(SISGEP_NIVEIS_ANTIGOS).filter(function (x) { return x[0] === String(v || "").toUpperCase(); })[0];
+  return t ? t[1] : String(v || "");
+}
+function sisgepNivelOpcoesHtml(primeira) {
+  function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  return "<option value=\"\">" + e(primeira === undefined ? "—" : primeira) + "</option>" +
+    SISGEP_NIVEIS.map(function (x) { return "<option value=\"" + x[0] + "\">" + e(x[1]) + "</option>"; }).join("") +
+    SISGEP_NIVEIS_ANTIGOS.map(function (x) { return "<option value=\"" + x[0] + "\" hidden>" + e(x[1]) + "</option>"; }).join("");
+}
+function sisgepSerieNorm(mod, v) {
+  var lista = SISGEP_SERIES[String(mod || "").toUpperCase()], t = String(v || "").trim();
+  if (!lista || !t) return t;
+  var m = t.match(/(\d{1,2})/), n = m ? Number(m[1]) : 0;
+  var ok = lista.length === 3 ? /s[ée]rie|m[ée]dio|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t) : /ano|fundamental|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t);
+  return n >= 1 && n <= lista.length && ok ? lista[n - 1] : t;
+}
+function sisgepCursoDoNivel(mod) {
+  mod = String(mod || "").toUpperCase();
+  return { rotulo: SISGEP_SERIES[mod] || mod === "EDUCACAO_INFANTIL" || mod === "CRECHE" ? "Série / ano" : "Curso",
+    curso: ["PRE_VESTIBULAR", "EDUCACAO_INFANTIL", "CRECHE"].indexOf(mod) === -1,
+    area: !mod || mod === "GRADUACAO" || mod === "POS_GRADUACAO", series: SISGEP_SERIES[mod] || null };
+}
+/* o = { boxCurso, rotulo, boxArea, preservar } — preservar: ao abrir registro gravado, não muda o valor */
+function sisgepAjustarCurso(mod, campo, o) {
+  if (!campo) return;
+  o = o || {};
+  var n = sisgepCursoDoNivel(mod);
+  function disparar(el) {
+    ["input", "change"].forEach(function (t) {
+      var ev; try { ev = new Event(t, { bubbles: true }); } catch (e1) { ev = document.createEvent("Event"); ev.initEvent(t, true, true); }
+      el.dispatchEvent(ev);
+    });
+  }
+  if (o.boxCurso) o.boxCurso.style.display = n.curso ? "" : "none";
+  if (o.rotulo) o.rotulo.textContent = n.rotulo;
+  if (o.boxArea) o.boxArea.style.display = n.area ? "" : "none";
+  /* sem série: o curso leva o nome do nível (a emissão exige o campo) */
+  var semSerie = { EDUCACAO_INFANTIL: "Educação Infantil", CRECHE: "Educação Infantil", PRE_VESTIBULAR: "Pré-Vestibular" }[String(mod || "").toUpperCase()] || "";
+  if (!n.curso && String(campo.value || "") !== semSerie && !o.preservar) { campo.value = semSerie; disparar(campo); }
+  var sel = campo.__sisgepSerie;
+  if (n.curso && n.series) {
+    var val = sisgepSerieNorm(mod, campo.value);
+    if (val && n.series.indexOf(val) === -1 && Object.keys(SISGEP_SERIES).some(function (k) { return SISGEP_SERIES[k].indexOf(val) > -1; })) val = "";
+    if (val !== String(campo.value || "") && !o.preservar) campo.value = val;
+    if (!sel) {
+      sel = document.createElement("select");
+      sel.className = String(campo.className || "").replace(/\bjs-[\w-]+/g, "").trim() + " sisgep-serie";
+      sel.addEventListener("change", function () { campo.value = sel.value; disparar(campo); });
+      campo.parentNode.insertBefore(sel, campo.nextSibling);
+      campo.__sisgepSerie = sel;
+    }
+    var ops = n.series.slice(); if (val && ops.indexOf(val) === -1) ops.unshift(val);
+    sel.innerHTML = "<option value=\"\">—</option>" + ops.map(function (x) { return "<option>" + x.replace(/</g, "&lt;") + "</option>"; }).join("");
+    sel.value = val; sel.disabled = !!campo.disabled; sel.style.display = "";
+    campo.style.display = "none";
+  } else {
+    if (sel) sel.style.display = "none";
+    campo.style.display = "";
+  }
+}
+/* ── fim da cópia ── */
+function portalNivelPadrao() {
+  var m = document.getElementById('modalidade'), c = document.getElementById('curso');
+  if (!m || !c) return;
+  sisgepAjustarCurso(m.value, c, { boxCurso: c.parentNode, rotulo: c.parentNode.querySelector('label') });
+}
+function portalDepNivelPadrao(card) {
+  var m = card.querySelector('.dep-modalidade'), c = card.querySelector('.dep-curso');
+  if (!m || !c) return;
+  sisgepAjustarCurso(m.value, c, { boxCurso: c.parentNode, rotulo: c.parentNode.querySelector('label') });
 }
 
     function obterNomeBeneficiarioFinal() {

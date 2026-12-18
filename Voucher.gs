@@ -1808,23 +1808,13 @@ function getPortalVoucherInitData() {
   return {
     logo: logo,
     escolas: listarEscolasVoucher_(),
+    /* 18/12/2026 (usuário): "Temos somente essa opção" — os 6 níveis, o mesmo padrão de toda tela de voucher. Creche é
+       Educação Infantil (creche); Técnico saiu do menu (a regra continua aceitando quem já tem). */
     modalidades: [
-      { value: "EDUCACAO_INFANTIL",  label: "Educação Infantil (4–5 anos)" },
-      { value: "CRECHE",             label: "Creche (0–3 anos)" },
-      { value: "ENSINO_FUNDAMENTAL", label: "Ensino Fundamental (6–14 anos)" },
-      { value: "ENSINO_MEDIO",       label: "Ensino Médio (15–17 anos)" },
-      /* PRÉ-VESTIBULAR FALTAVA NO MENU — 17/09/2026, apontado pelo usuário:
-         "tem pré-vestibular também". Ele existia numa tabela de percentual do
-         painel (100%) e em lugar nenhum mais: não estava aqui, então ninguém
-         conseguia pedir, e não estava na regra, então quem pedisse por outro
-         caminho levaria "Modalidade não reconhecida".
-
-         É o MESMO defeito que o Ensino Médio teve, e que está documentado
-         vinte linhas abaixo em calcularRegraVoucherConvencao_. Duas vezes a
-         mesma falha: uma modalidade que existe num lugar do sistema e não
-         existe nos outros dois. */
-      { value: "PRE_VESTIBULAR",     label: "Pré-Vestibular (17–18 anos)" },
-      { value: "TECNICO",            label: "Técnico (15–25 anos)" },
+      { value: "EDUCACAO_INFANTIL",  label: "Educação Infantil (creche)" },
+      { value: "ENSINO_FUNDAMENTAL", label: "Ensino Fundamental" },
+      { value: "ENSINO_MEDIO",       label: "Ensino Médio" },
+      { value: "PRE_VESTIBULAR",     label: "Pré-Vestibular" },
       { value: "GRADUACAO",          label: "Graduação" },
       { value: "POS_GRADUACAO",      label: "Pós-Graduação" }
     ],

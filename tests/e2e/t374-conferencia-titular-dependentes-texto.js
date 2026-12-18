@@ -65,15 +65,15 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   b.fluxo("a tela: titular, beneficiário 1 corrigido, Liz em cartão; um clique gera os dois");
-  const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
+  const t = dom.montar(g, ["VoucherNivelPadrao.html", "Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   win.VPE.abrir(p.ID_PEDIDO); await t.assentar(200);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(200);
   const camp = doc.getElementById("vpeMCampos").textContent;
-  b.ok(/Titular \(associado\)/.test(camp) && /Beneficiário 1/.test(camp), "titular e beneficiário separados");
+  b.ok(/Titular \(associado\)/.test(camp) && /Primeiro dependente|Bolsa para o próprio associado/.test(camp), "titular e beneficiário separados");
   b.ok(/Associado\(a\)/.test(doc.querySelector("#vpeMCampos .vpe-base").textContent), "a faixa da base diz associado(a)", doc.querySelector("#vpeMCampos .vpe-base").textContent);
   if (process.env.VPE_HTML) require("fs").writeFileSync(process.env.VPE_HTML, "<!doctype html>" + doc.documentElement.outerHTML);
-  b.ok(/^1º série$/.test(doc.querySelector("#vpeMCampos [data-k='curso']").value), "o curso do Lucas foi corrigido pelo texto", doc.querySelector("#vpeMCampos [data-k='curso']").value);
+  b.ok(/^1ª série$/.test(doc.querySelector("#vpeMCampos [data-k='curso']").value), "o curso do Lucas foi corrigido pelo texto", doc.querySelector("#vpeMCampos [data-k='curso']").value);
   const cards = Array.from(doc.querySelectorAll("#vpeMDeps .vpe-cartao"));
   b.igual(cards.length, 1, "1 cartão: a Liz");
   b.igual(doc.querySelector("#vpeMDeps [data-dep='0'][data-f='nome']").value, "LIZ EXEMPLO MATHIELO", "com o nome dela");
