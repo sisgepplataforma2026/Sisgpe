@@ -315,6 +315,7 @@ const rotulos = () => Array.from(doc.querySelectorAll("#vpeMAcoes button")).map(
   b.ok(botao("👁 Ver prévia do certificado"), "a emissão fica disponível (pela prévia)", rotulos().join(", "));
 
   b.passo("9. Não associado: um clique envia a orientação presencial (texto do usuário, saudação pelo turno)");
+  g.VPE_RECESSO.fim = new Date(2000, 0, 1);   // 18/12/2026: aqui se confere a mensagem padrão; o recesso, no t380
   await decidir("NAO_ASSOCIADO", false);
   const txt = el("vpeMResposta").value;
   b.ok(/^(Bom dia|Boa tarde|Boa noite)!/.test(txt), "abre com a saudação do turno", txt.slice(0, 20));

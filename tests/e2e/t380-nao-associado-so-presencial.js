@@ -43,8 +43,19 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const pres = g.voucherPedidosTextoPresencial(p.ID_PEDIDO, {}, TOKEN).texto;
   b.ok(/presencial/i.test(pres), "a orientação presencial é montada pelo sistema");
   b.fluxo("recesso de 21/12/2026 a 20/01/2027 (usuário, 18/12/2026)");
-  b.ok(/recesso de 21\/12\/2026 a 20\/01\/2027.*somente a partir de 21\/01\/2027/.test(g.vpeTextoPresencial_({}, new Date(2026, 11, 18, 17))), "até 20/01/2027 a orientação avisa o recesso e a volta");
-  b.ok(!/recesso/.test(g.vpeTextoPresencial_({}, new Date(2027, 0, 21, 9))), "a partir de 21/01/2027 o aviso sai sozinho");
+  const tr = g.vpeTextoPresencial_({}, new Date(2026, 11, 18, 17));
+  b.ok(/^Boa tarde!\n\nInformamos que o SINDEDUCAÇÃO-ES estará em recesso no período de 21\/12\/2026 a 20\/01\/2027/.test(tr) && /presencialmente na sede do sindicato, a partir de 21\/01\/2027/.test(tr) &&
+    /\n\nPermanecemos à disposição para esclarecimentos\.\n\nDesejamos a você e à sua família um Feliz Natal e um próspero Ano Novo!\n\nAtenciosamente,\nMarcelha Aline\nAdministrativo \/ Secretaria\nSINDEDUCAÇÃO-ES\n📞 \(27\) 99735-8900\n✉️ secretaria@sindeducacao\.com$/.test(tr),
+    "até 20/01/2027 sai o texto do recesso, o do usuário, com espaçamento", tr.slice(0, 200));
+  b.ok(!/responda a este e-mail com|ser[áa] emitido e encaminhado/.test(tr), "sem pedido de documento por e-mail");
+  b.fluxo("votos de fim de ano, ajustando no tempo; após janeiro de 2027, nada");
+  const voto = d => (g.vpeTextoPresencial_({}, d).match(/Desejamos a você e à sua família [^\n]*/) || [""])[0];
+  b.ok(/Feliz Natal e um próspero Ano Novo/.test(voto(new Date(2026, 11, 24, 10))), "até o Natal: Feliz Natal e próspero Ano Novo");
+  b.ok(/um próspero Ano Novo!$/.test(voto(new Date(2026, 11, 28, 10))) && !/Natal/.test(voto(new Date(2026, 11, 28, 10))), "de 26 a 31/12: próspero Ano Novo");
+  b.ok(/feliz e próspero 2027/.test(voto(new Date(2027, 0, 10, 10))), "no recesso de janeiro: feliz 2027");
+  b.ok(/feliz e próspero 2027/.test(voto(new Date(2027, 0, 25, 10))) && /^Bom dia!\n\nVerificamos/.test(g.vpeTextoPresencial_({}, new Date(2027, 0, 25, 10))), "fim de janeiro: mensagem padrão, com o voto");
+  b.igual(voto(new Date(2027, 1, 1, 10)), "", "a partir de fevereiro de 2027: sem voto");
+  b.ok(!/recesso/.test(g.vpeTextoPresencial_({}, new Date(2027, 0, 21, 9))) && /^Bom dia!\n\nVerificamos que você não consta/.test(g.vpeTextoPresencial_({}, new Date(2027, 0, 21, 9))), "a partir de 21/01/2027 volta a mensagem padrão");
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   b.fluxo("tela: o botão só aparece com a orientação na caixa");
