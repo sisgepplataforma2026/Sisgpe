@@ -48,7 +48,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.igual(g.voucherAreaDoCurso_("Física (bacharelado)").area, "ENGENHARIA", "Física sozinha continua Engenharia");
 
   const p = pedido("ROD", "11144477735", "RODRIGO EXEMPLO COIMBRA", "rodrigo@exemplo.com",
-    { curso: "Edução Física (licenciatura)", modalidade: "GRADUACAO", area: "SAUDE", periodo: "2027/1" });
+    { curso: "Edução Física (licenciatura)", modalidade: "GRADUACAO", area: "SAUDE", periodo: "2027/1", instituicao_ensino: "" });
   b.ok(!!p, "o pedido entrou", p && p.ESTADO);
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html"], { token: TOKEN });
@@ -56,6 +56,9 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   win.VPE.abrir(p.ID_PEDIDO); await t.assentar(200);
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(300);
   b.igual(doc.querySelector("#vpeMCampos [data-k='area']").value, "HUMANAS", "a regra do sistema põe Humanas (a IA tinha dito Saúde)");
+  b.igual(doc.querySelector("#vpeMCampos [data-k='instituicao']").value, "COLEGIO ALFA LTDA", "sem instituição no e-mail: vem a escola onde o associado trabalha");
+  b.ok(/onde o associado trabalha/.test(doc.querySelector("#vpeMCampos [data-k='instituicao']").parentNode.textContent), "com a origem à vista");
+  b.ok(/própria associado|próprio associado/.test(doc.getElementById("vpeMBenTit").textContent), "titular: 'Bolsa para o próprio associado'", doc.getElementById("vpeMBenTit").textContent);
 
   b.fluxo("altera o percentual e NÃO escreve o motivo: salva assim mesmo");
   t.clicar("[data-vpe='alterarPct']"); await t.assentar(100);

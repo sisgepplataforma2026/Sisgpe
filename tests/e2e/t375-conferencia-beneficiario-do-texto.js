@@ -89,6 +89,16 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const cards = Array.from(doc.querySelectorAll("#vpeMDeps .vpe-cartao"));
   b.igual(cards.length, 1, "1 cartão: a Liz");
   b.igual(doc.querySelector("#vpeMDeps [data-dep='0'][data-f='nome']").value, "LIZ EXEMPLO MATHIELO", "com o nome dela");
+  b.fluxo("nomes da tela (18/12/2026): Primeiro/Segundo dependente, ordem do filho numa lista");
+  b.ok(/Primeiro dependente/.test(doc.getElementById("vpeMBenTit").textContent), "o 1º cartão se chama Primeiro dependente");
+  b.ok(/Segundo dependente/.test(doc.querySelector("#vpeMDeps .vpe-cartao-tit").textContent), "o da Liz: Segundo dependente");
+  const so = doc.querySelector("#vpeMCampos [data-k='ordemFilho']");
+  b.ok(so && so.tagName === "SELECT" && Array.from(so.options).map(o => o.textContent).join("|") === "—|Primeiro filho|Segundo filho|Terceiro filho" && so.value === "1",
+    "Ordem do filho: lista Primeiro/Segundo/Terceiro, marcada no Primeiro", so && Array.from(so.options).map(o => o.textContent + "=" + o.value).join(",") + " v=" + so.value);
+  const sd = doc.querySelector("#vpeMDeps [data-dep='0'][data-f='ordemFilho']");
+  b.ok(sd && sd.tagName === "SELECT" && sd.value === "2", "no cartão da Liz: Segundo filho", sd && sd.value);
+  b.ok(!/ensino básico/i.test(doc.getElementById("vpeMCampos").textContent + doc.getElementById("vpeMDeps").textContent), "sem \"(ensino básico)\" no rótulo");
+  b.ok(/Nome do dependente/.test(doc.getElementById("vpeMCampos").textContent), "Nome do dependente");
   b.fluxo("ensino básico: sem nome de curso (Série / ano) e sem Área; pré-vestibular sem curso; graduação com os dois");
   const lbl = sel => { const x = doc.querySelector(sel); return x ? x.parentNode.querySelector("label").textContent : null; };
   const vis = k => { const x = doc.querySelector("#vpeMCampos [data-campo='" + k + "']"); return !!x && x.style.display !== "none"; };

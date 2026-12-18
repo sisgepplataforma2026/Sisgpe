@@ -648,9 +648,13 @@ var VPE = (function () {
     ["curso", "Curso"], ["modalidade", "Nível do curso", "modalidades"],
     ["area", "Área (graduação)", "areas"], ["instituicao", "Instituição de ensino"], ["emailInstituicao", "E-mail da instituição (cópia do certificado)"], ["periodo", "Semestre", "periodos"],
     ["regime", "Regime", ["SEMESTRAL", "ANUAL"]], ["tipoBeneficiario", "Para quem é", "beneficiarios"],
-    ["nomeBeneficiario", "Nome do beneficiário"], ["dataNascimento", "Nascimento do beneficiário"],
-    ["ordemFilho", "Ordem do filho (ensino básico)"]
+    ["nomeBeneficiario", "Nome do dependente"], ["dataNascimento", "Nascimento do dependente"],
+    ["ordemFilho", "Ordem do filho", ["1", "2", "3"]]
   ];
+  /* 18/12/2026 (usuário): a ordem do filho é escolhida numa lista — "Primeiro, Segundo e Terceiro filho" —, não digitada;
+     "tira esse ensino básico". O valor gravado continua 1, 2 ou 3 (a regra e o certificado não mudam). */
+  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" } };
+  function rotOpc(campo, v) { var m = VPE_ROTULO_OPC[campo]; return (m && m[String(v)]) || String(v); }
 
   function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
   function el(id) { return document.getElementById(id); }
@@ -1141,6 +1145,12 @@ var VPE = (function () {
     desenharMemoria(d.memoria);
     var concl = it.estado === "CONCLUIDO";
     var htmlCampo = {};
+    /* 18/12/2026 (usuário): "a instituição de ensino automaticamente tem que buscar a da mãe ou do pai" — sem instituição
+       lida, vem a escola onde o associado trabalha, com a origem à vista; se o filho estuda em outra unidade, edita. */
+    var cInst = d.campos.instituicao, cEsc = d.campos.escola;
+    if (!concl && (!cInst || !String(cInst.valor || "").trim()) && cEsc && String(cEsc.valor || "").trim()) {
+      d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a escola onde o associado trabalha — confira" };
+    }
     CAMPOS.forEach(function (c) { htmlCampo[c[0]] = (function () {
       var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
       var lista = Array.isArray(c[2]) ? c[2] : (c[2] ? (d.opcoes[c[2]] || []) : null);
@@ -1150,7 +1160,7 @@ var VPE = (function () {
       if (lista) {
         var vals = lista.slice(); if (f.valor && vals.indexOf(String(f.valor)) === -1) vals.unshift(String(f.valor));
         input = "<select data-k='" + chave + "'" + (concl ? " disabled" : "") + "><option value=''>—</option>" +
-          vals.map(function (v) { return "<option" + (String(v) === String(f.valor) ? " selected" : "") + ">" + esc(v) + "</option>"; }).join("") + "</select>";
+          vals.map(function (v) { return "<option value='" + esc(v) + "'" + (String(v) === String(f.valor) ? " selected" : "") + ">" + esc(rotOpc(chave, v)) + "</option>"; }).join("") + "</select>";
       } else {
         input = "<input data-k='" + chave + "' value='" + esc(f.valor) + "'" + (concl ? " disabled" : "") + ">";
       }
@@ -1165,7 +1175,7 @@ var VPE = (function () {
       "<div class='vpe-base " + (as ? "ok" : "no") + "'>" + (as ? "✓ <b>" + (as.filiado ? "Associado(a)" : "Na base, marcado como NÃO filiado") + "</b> na base do sindicato" +
         (as.nome ? " · " + esc(as.nome) : "") + (as.escola ? " · " + esc(as.escola) : "") : "✗ <b>Não encontrado</b> na base do sindicato pelo CPF/e-mail") + "</div>" +
       "<div class='vpe-campos'>" + TIT.map(function (k) { return htmlCampo[k]; }).join("") + "</div>" +
-      "<h4 class='vpe-gr'>🎓 Beneficiário 1</h4><div class='vpe-campos vpe-cartao'>" +
+      "<h4 class='vpe-gr' id='vpeMBenTit'>🎓 Primeiro dependente</h4><div class='vpe-campos vpe-cartao'>" +
       ["tipoBeneficiario", "nomeBeneficiario", "dataNascimento", "ordemFilho", "curso", "modalidade", "area", "instituicao", "emailInstituicao", "periodo", "regime"]
         .map(function (k) { return htmlCampo[k] || ""; }).join("") + "</div>";   // a mesma ordem dos cartões dos outros dependentes
     ajustarBeneficiario();
@@ -1458,9 +1468,18 @@ var VPE = (function () {
     }
     if (ba) ba.style.display = n.area ? "" : "none";
   }
+  var VPE_ORDINAL = ["Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
+  function principalEhTitular() {
+    var sel = document.querySelector("#vpeMCampos [data-k='tipoBeneficiario']");
+    return !!sel && String(sel.value || "").toUpperCase() === "TITULAR";
+  }
   function ajustarBeneficiario() {
     var sel = document.querySelector("#vpeMCampos [data-k='tipoBeneficiario']");
     var tipo = sel ? String(sel.value || "").toUpperCase() : "";
+    /* 18/12/2026 (usuário): "Beneficiário 1" passa a "Primeiro dependente"; se a bolsa é do próprio associado, diz isso. */
+    var tit = el("vpeMBenTit");
+    if (tit) tit.textContent = tipo === "TITULAR" ? "🎓 Bolsa para o próprio associado" : "🎓 Primeiro dependente";
+    if (el("vpeMDeps") && (estado.deps || []).length && el("vpeMDeps").querySelector(".vpe-cartao")) { depsMarcados(); depsDesenhar(false); }
     Object.keys(SO_BENEFICIARIO).forEach(function (k) {
       var box = document.querySelector("#vpeMCampos [data-campo='" + k + "']");
       if (box) box.style.display = !tipo || SO_BENEFICIARIO[k].indexOf(tipo) > -1 ? "" : "none";
@@ -1532,7 +1551,7 @@ var VPE = (function () {
   /* VÁRIOS DEPENDENTES (16/12/2026, desenho aprovado): o principal é o de cima; os outros, aqui (VoucherPedidosDependentes.gs). */
   /* 17/12/2026: cada dependente num cartão com os MESMOS campos do beneficiário 1; nomes do TEXTO do e-mail também viram cartão. */
   var DEPF = [["tipo", "Para quem é", "beneficiarios", "tipoBeneficiario"], ["nome", "Nome completo", "", "nomeBeneficiario"],
-    ["dataNascimento", "Nascimento", "", "dataNascimento"], ["ordemFilho", "Ordem do filho (ensino básico)", "", "ordemFilho"],
+    ["dataNascimento", "Nascimento", "", "dataNascimento"], ["ordemFilho", "Ordem do filho", ["1", "2", "3"], "ordemFilho"],
     ["curso", "Curso", "", "curso"], ["modalidade", "Nível do curso", "modalidades", "modalidade"], ["area", "Área (graduação)", "areas", "area"],
     ["instituicao", "Instituição de ensino", "", "instituicao"], ["emailInstituicao", "E-mail da instituição", "", "emailInstituicao"],
     ["periodo", "Semestre", "periodos", "periodo"], ["regime", "Regime", ["SEMESTRAL", "ANUAL"], "regime"]];
@@ -1563,7 +1582,8 @@ var VPE = (function () {
     if (concl) { box.innerHTML = ""; return; }
     var ds = estado.deps || [], op = (estado.atual && estado.atual.opcoes) || {};
     box.innerHTML = ds.map(function (d, i) {
-        return "<div class='vpe-campos vpe-cartao n2'><div class='vpe-cartao-tit'><span>🎓 Beneficiário " + (i + 2) + " <small style='font-weight:600;color:#64748b'>" +
+        var ord = principalEhTitular() ? i : i + 1;
+        return "<div class='vpe-campos vpe-cartao n2'><div class='vpe-cartao-tit'><span>🎓 " + (VPE_ORDINAL[ord] || (ord + 1) + "º") + " dependente <small style='font-weight:600;color:#64748b'>" +
           esc(d.origem || "incluído à mão") + "</small></span><button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 8px;'>✕ tirar</button></div>" +
           DEPF.map(function (f) {
             var nv = cursoDoNivel(d.modalidade);
@@ -1571,8 +1591,9 @@ var VPE = (function () {
             if (f[0] === "area" && !nv.area) return "";
             var rot = f[0] === "curso" ? nv.rotulo : f[1];
             var lista = Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");
+            if (lista && v && lista.indexOf(v) === -1) lista = [v].concat(lista);   // valor fora da lista (ex.: "4") continua visível
             var inp = lista ? "<select data-dep='" + i + "' data-f='" + f[0] + "'><option value=''>—</option>" + lista.map(function (o) {
-                return "<option" + (String(o) === v ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>"
+                return "<option value='" + esc(o) + "'" + (String(o) === v ? " selected" : "") + ">" + esc(rotOpc(f[3], o)) + "</option>"; }).join("") + "</select>"
               : "<input data-dep='" + i + "' data-f='" + f[0] + "' value='" + esc(v) + "'>";
             return "<div class='vpe-campo'><label>" + esc(rot) + "</label>" + inp + "</div>";
           }).join("") + "<div class='vpe-cartao-tit' id='vpeDepPct" + i + "' style='font-weight:600;font-size:12px;'></div></div>";
