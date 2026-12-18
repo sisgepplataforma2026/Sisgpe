@@ -2022,6 +2022,12 @@ function voucherPedidosResponder(id, tipo, texto, a4, a5) {
     if (reg.ESTADO === VPE_ESTADOS.EMITIDO) return { ok: false, mensagem: "O voucher deste pedido já foi emitido e está aguardando envio." };
     texto = String(texto || "").trim();
     if (texto.length < 20) return { ok: false, mensagem: "Escreva a resposta antes de enviar." };
+    /* 18/12/2026 (caso Gabriela, não associada: saiu o pedido de RG/CNH no lugar da orientação presencial — "não foi isso
+       que foi acordado e aprovado"). Para quem não é associado só sai a orientação presencial; texto de pedido de documento
+       ou de "o voucher será emitido e encaminhado por e-mail" é recusado. */
+    if (tipo === "SEDE" && (!/presencial/i.test(texto) || /responda a este e-mail com|ser[áa] emitido e encaminhado por este/i.test(texto))) {
+      return { ok: false, mensagem: "Este texto não é a orientação presencial para quem não é associado. Clique em \"Não associado\" de novo para montar o texto certo." };
+    }
 
     var quem = sessao.email || sessao.usuario || "";
     var sepA = vpeSepararAssinatura_(texto, reg.CAIXA, vpeSessaoAssinaturaPedido_(reg.CAIXA, sessao));
