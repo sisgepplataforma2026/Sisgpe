@@ -22,7 +22,8 @@
  * ============================================================================
  */
 
-function importarHistoricoParqueChina() {
+function importarHistoricoParqueChina(t) {
+  exigirAdminOuSessao_(t, "config", "importarHistoricoParqueChina", true);
   var planilha = SpreadsheetApp.openById(PLANILHA_ID);
   var abaImportacao = planilha.getSheetByName("ImportacaoHistoricoParqueChina");
 

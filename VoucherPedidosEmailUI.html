@@ -1,0 +1,2087 @@
+<style>
+/* ── Pedidos de voucher por e-mail — backend: VoucherPedidosEmail.gs (este arquivo é VoucherPedidosEmailUI.html — nome diferente do .gs de propósito: o Apps Script recusa .gs e .html com o mesmo nome) ──
+   Tokens e modal vêm de OficiosStyles.html (CSS mestre). Nada de paleta nova. */
+#vpeSecao { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0 0 18px; }
+/* Mensagem e anexo na conversa (30/10/2026, mockup aprovado). Classes sg-*
+   porque a Caixa da Secretaria usa as mesmas. */
+.sg-msg { border: 1px solid var(--g200); border-radius: 12px; background: #fff; overflow: hidden; margin-bottom: 8px; }
+.sg-msg.nossa { border-color: #bfd3f2; }
+.sg-msg-cab { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--g50); border-bottom: 1px solid var(--g200); }
+.sg-msg.nossa .sg-msg-cab { background: var(--blue-lt); }
+.sg-av { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; background: var(--navy2); color: #fff; font-weight: 800;
+  font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.sg-msg.nossa .sg-av { background: var(--gold); color: var(--navy); }
+.sg-quem { flex: 1; min-width: 0; text-align: left; }
+.sg-quem b { display: block; font-size: 13px; color: var(--g800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-quem span { display: block; font-size: 11.5px; color: var(--g500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-data { font-size: 11.5px; color: var(--g500); text-align: right; white-space: nowrap; line-height: 1.35; }
+.sg-msg-corpo { padding: 11px 14px; font-size: 13.5px; line-height: 1.55; color: var(--g800); white-space: pre-wrap;
+  word-break: break-word; max-height: 240px; overflow: auto; text-align: left; }
+.sg-anexo { display: flex; align-items: center; gap: 10px; border: 1px solid var(--g200); border-radius: 10px; padding: 8px 10px;
+  margin-bottom: 6px; background: #fff; text-align: left; }
+.sg-anexo.sel { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-lt); }
+.sg-ic { width: 34px; height: 40px; flex: 0 0 34px; border-radius: 6px; color: #fff; font-size: 10px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center; background: var(--g500); }
+.sg-ic.pdf { background: #dc2626; }
+.sg-ic.img { background: #0f8a5f; }
+.sg-anexo-info { flex: 1; min-width: 0; }
+.sg-anexo-info b { display: block; font-size: 12.5px; color: var(--g800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sg-anexo-info .sg-chip { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--blue-lt); color: var(--navy2); margin: 3px 4px 0 0; }
+.sg-anexo-info .sg-chip.ruim { background: var(--amber-lt); color: #92400e; }
+.sg-anexo-info span { font-size: 11px; color: var(--g500); }
+.sg-hist { margin-top: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; text-align: left; }
+.sg-hist-tit { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #065f46; margin-bottom: 8px; }
+.sg-hist-tl { border-left: 3px solid var(--blue); margin-left: 4px; padding-left: 12px; }
+.sg-hist-ev { margin-bottom: 7px; font-size: 12.5px; color: var(--g800); }
+.sg-hist-ev small { display: block; color: var(--g500); font-size: 11.5px; }
+.sg-hist-ev.ok b { color: #065f46; }
+.sg-hist-ev.erro b { color: #991b1b; }
+.sg-hist-vazio { font-size: 12px; color: var(--g500); }
+.sg-hist-lock { margin-top: 6px; font-size: 11px; color: var(--g500); }
+.sg-carregando { height: 12px; border-radius: 6px; background: var(--g100); margin: 8px 0; }
+#vpeSecao * { box-sizing: border-box; }
+#vpeSecao .vpe-topo {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 60%, #1058b0 100%);
+  color: #fff; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: var(--sh-sm);
+}
+#vpeSecao .vpe-titulo { font-size: 16px; font-weight: 800; }
+#vpeSecao .vpe-sub { font-size: 12px; color: rgba(255,255,255,.72); margin-top: 3px; }
+#vpeSecao .vpe-sub b { color: var(--gold2); font-weight: 700; }
+#vpeSecao .vpe-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#vpeSecao .vpe-sel { border-radius: 9px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12);
+  color: #fff; padding: 7px 10px; font: inherit; font-size: 12px; }
+#vpeSecao .vpe-sel option { color: #0f172a; }
+#vpeSecao .vpe-b { border: 0; border-radius: 9px; padding: 8px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+#vpeSecao .vpe-b-claro { background: #fff; color: var(--navy); }
+#vpeSecao .vpe-b-vidro { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.28); }
+#vpeSecao .vpe-b:disabled { opacity: .55; cursor: wait; }
+#vpeSecao .vpe-cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+#vpeSecao .vpe-card { background: var(--surface); border: var(--border); border-radius: 14px; padding: 12px 14px;
+  cursor: pointer; box-shadow: var(--sh-xs); border-top: 4px solid var(--g300); text-align: left; font: inherit; }
+#vpeSecao .vpe-card.ativo { box-shadow: 0 0 0 2px var(--blue); }
+#vpeSecao .vpe-card .n { font-size: 24px; font-weight: 800; color: var(--g900); line-height: 1.1; }
+#vpeSecao .vpe-card .l { font-size: 11.5px; font-weight: 700; color: var(--g600); margin-top: 2px; }
+#vpeSecao .c-PRONTO { border-top-color: #059669; }
+#vpeSecao .c-FALTA_DOC { border-top-color: #d97706; }
+#vpeSecao .c-NAO_ENCONTRADO { border-top-color: #dc2626; }
+#vpeSecao .c-PRECISA_VOCE { border-top-color: var(--g400); }
+#vpeSecao .c-AGUARDANDO { border-top-color: var(--blue); }
+#vpeSecao .c-CONCLUIDO_HOJE { border-top-color: var(--navy); }
+#vpeSecao .vpe-lista { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+#vpeSecao .vpe-item { background: var(--surface); border: var(--border); border-radius: 14px; padding: 12px 14px;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; box-shadow: var(--sh-xs); }
+#vpeSecao .vpe-fc { background: var(--surface); border: var(--border); border-radius: 14px; box-shadow: var(--sh-xs); overflow: hidden; }
+#vpeSecao .vpe-fh { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+#vpeSecao .vpe-av { width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex: none; }
+#vpeSecao .vpe-ets { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#vpeSecao .vpe-et { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #e0e7ff; color: #3730a3; white-space: nowrap; }
+#vpeSecao .vpe-et.ok { background: #dcfce7; color: #166534; }
+#vpeSecao .vpe-et.al { background: #fef3c7; color: #92400e; }
+#vpeSecao .vpe-et.er { background: #fee2e2; color: #991b1b; }
+#vpeSecao .vpe-falta { margin: 0 16px 8px; font-size: 12.5px; background: #fffbeb; border: 1px dashed #d97706; color: #92400e; border-radius: 8px; padding: 6px 10px; }
+#vpeSecao .vpe-fl { display: flex; align-items: center; gap: 12px; padding: 9px 16px 9px 13px; border-top: 1px solid var(--g100, #f1f5f9); border-left: 4px solid #16a34a; }
+#vpeSecao .vpe-fl.al { border-left-color: #d97706; }
+#vpeSecao .vpe-fl.er { border-left-color: #dc2626; }
+#vpeSecao .vpe-fl.ne { border-left-color: var(--g400, #94a3b8); }
+#vpeSecao .vpe-fl .btn { margin-left: auto; flex: none; }
+#vpeSecao .vpe-fl-d { font-size: 13px; font-weight: 700; color: var(--g900); }
+#vpeModal .vpe-irm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.85); }
+#vpeModal .vpe-irm button { border: 1px solid rgba(255,255,255,.55); background: transparent; color: #fff; border-radius: 99px; padding: 4px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+#vpeModal .vpe-irm button.on { background: #fff; color: var(--navy, #001f4d); border-color: #fff; cursor: default; }
+#vpeSecao .vpe-grupo { margin-top: 8px; font-size: 12px; color: #3730a3; background: #e0e7ff; border-radius: 8px; padding: 5px 10px; display: inline-block; }
+#vpeSecao .vpe-grupo button { border: 0; background: transparent; color: #1d4ed8; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0 4px; }
+#vpeSecao .vpe-jatem { margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #92400e; background: #fef3c7; border-left: 4px solid #d97706; border-radius: 8px; padding: 6px 10px; }
+#vpeSecao .vpe-jatem button { margin-left: 8px; border: 1px solid #92400e; background: #fff; color: #92400e; font: inherit; font-weight: 800; font-size: 11.5px; border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+#vpeSecao .vpe-fdata { font-size: 12.5px; font-weight: 700; color: var(--g600); display: inline-flex; align-items: center; gap: 4px; }
+#vpeSecao .vpe-item-nome { font-weight: 800; color: var(--g900); font-size: 14px; }
+#vpeSecao .vpe-item-meta { font-size: 12px; color: var(--g600); margin-top: 2px; }
+#vpeSecao .vpe-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+#vpeSecao .vpe-chip { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--g100); color: var(--g700); }
+#vpeSecao .vpe-chip.FALTA, #vpeModal .vpe-chip.FALTA { background: var(--amber-lt); color: #92400e; }
+#vpeSecao .vpe-chip.AVISO, #vpeModal .vpe-chip.AVISO { background: var(--amber-lt); color: #92400e; }
+#vpeSecao .vpe-chip.CONFLITO, #vpeModal .vpe-chip.CONFLITO { background: var(--red-lt); color: #991b1b; }
+#vpeSecao .vpe-chip.INTERNO, #vpeModal .vpe-chip.INTERNO { background: var(--blue-lt); color: var(--navy2); }
+#vpeSecao .vpe-chip.ERRO { background: var(--red-lt); color: #991b1b; }
+#vpeSecao .vpe-vazio { padding: 22px; text-align: center; color: var(--g500); font-size: 13px; background: var(--surface);
+  border: 1px dashed var(--g300); border-radius: 14px; }
+#vpeSecao .vpe-aviso { margin-top: 10px; background: var(--amber-lt); color: #92400e; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
+
+#vpeModal .of-modal { max-width: 1120px; }
+#vpeModal .vpe-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+#vpeModal h4 { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--g500); margin: 0 0 8px; }
+#vpeModal .vpe-msg { border: var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: var(--g50); }
+#vpeModal .vpe-msg.nossa { background: var(--blue-lt); }
+#vpeModal .vpe-msg-cab { font-size: 11.5px; color: var(--g500); margin-bottom: 4px; }
+#vpeModal .vpe-msg-corpo { font-size: 13px; color: var(--g800); white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+#vpeModal .vpe-anexos { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 12px; }
+#vpeModal .vpe-anexo { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: var(--border);
+  border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+#vpeModal .vpe-anexo small { color: var(--g500); }
+#vpeModal .vpe-prev { border: var(--border); border-radius: 10px; min-height: 60px; max-height: 420px; overflow: auto; text-align: center; background: var(--g50); }
+#vpeModal .vpe-prev img { max-width: 100%; }
+#vpeModal .vpe-prev iframe { width: 100%; height: 400px; border: 0; }
+#vpeModal .vpe-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+#vpeModal .vpe-campo label { display: block; font-size: 11.5px; font-weight: 700; color: var(--g600); }
+#vpeModal .vpe-campo input, #vpeModal .vpe-campo select, #vpeModal textarea {
+  width: 100%; border: 1px solid var(--g300); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; background: #fff; }
+#vpeModal .vpe-campo small { display: block; font-size: 10.5px; color: var(--g500); margin-top: 2px; min-height: 13px; }
+#vpeModal .vpe-campo small.ia { color: #7c3aed; }
+#vpeModal .vpe-campo small.edit { color: var(--amber); }
+#vpeModal .vpe-campo small.mem { color: #7c3aed; font-weight: 600; }
+#vpeModal .vpe-campo small.sug { color: #1565C0; white-space: pre-line; background: #eff6ff; border-radius: 8px; padding: 6px 8px; line-height: 1.6; }
+#vpeMMem { margin: 0 0 10px; border: 1.5px solid #a78bfa; background: #f5f3ff; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+#vpeMMem .t { color: #6d28d9; } #vpeMMem .vpe-chip { background: #ede9fe; color: #6d28d9; }
+#vpeMMem .l { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px dashed #ddd6fe; margin-top: 5px; }
+#vpeMMem .l small { color: #64748b; text-align: right; }
+#vpeModal textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
+#vpeModal .vpe-pend { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+#vpeModal .vpe-pend .vpe-chip { font-size: 12px; padding: 6px 10px; border-radius: 9px; display: block; }
+#vpeModal .vpe-ok { background: var(--green-lt); color: var(--green-dk); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; }
+#vpeModal .vpe-pct { margin: 8px 0 12px; font-size: 13px; color: var(--g700); }
+#vpeModal .vpe-pct b { color: var(--navy); font-size: 16px; }
+#vpeModal .vpe-pct .btn { height: 26px; padding: 0 10px; font-size: 11.5px; margin-left: 6px; }
+#vpeModal .vpe-pct-man { margin-top: 8px; border: 1px dashed #d97706; background: #fffbeb; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; line-height: 2; }
+#vpeModal .vpe-pct-man input { border: 1px solid var(--g200); border-radius: 6px; padding: 3px 6px; font-size: 12.5px; }
+#vpeModal .vpe-pct-man .av { color: #b45309; display: block; line-height: 1.4; }
+#vpeModal .of-modal-foot { flex-wrap: wrap; }
+#vpeModal .of-modal-body,#vpeModal .of-modal-foot{color:#1e293b}
+#vpeModal .vpe-just { display: none; margin-top: 10px; }
+#vpeModal .vpe-deps { margin-top: 12px; }
+#vpeModal .vpe-gr { margin: 12px 0 6px; }
+#vpeModal .vpe-base { font-size: 12px; border-radius: 9px; padding: 6px 9px; margin-bottom: 8px; }
+#vpeModal .vpe-base.ok { background: #ecfdf5; border: 1px solid #a7f3d0; } #vpeModal .vpe-base.no { background: #fef2f2; border: 1px solid #fecaca; }
+#vpeModal .vpe-cartao { border: 1.5px solid #c7d7fe; background: #f8faff; border-radius: 11px; padding: 10px; }
+#vpeModal .vpe-cartao.n2 { border-color: #a7f3d0; background: #f6fffa; margin-top: 10px; }
+#vpeModal .vpe-cartao-tit { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+#vpeModal .vpe-chips button { margin: 4px 6px 0 0; }
+#vpeModal .vpe-dep-add { margin-top: 6px; width: 100%; border: 1.5px dashed #94a3b8; border-radius: 10px; padding: 7px; background: #fff; color: #1565C0; font-weight: 800; cursor: pointer; }
+#vpeModal .vpe-just.no-rodape { margin: 0; padding: 10px 20px; background: #fffbeb; border-top: 1px solid #fcd34d; }
+#vpeModal .vpe-just.no-rodape h4 { color: #92400e; margin-bottom: 4px; }
+#vpeModal .vpe-just-pend { font-size: 12px; color: #92400e; margin: 0 0 6px; }
+#vpeModal .vpe-sind { border: 1px solid var(--g200,#e2e8f0); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #f8fafc; }
+#vpeModal .vpe-sind-bt { display: flex; gap: 8px; margin: 6px 0; }
+#vpeModal .vpe-sind-bt button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--g300,#cbd5e1); background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: var(--navy,#001f4d); }
+#vpeModal .vpe-sind-bt button.on-assoc { border-color: #059669; background: #ecfdf5; color: #065f46; }
+#vpeModal .vpe-sind-bt button.on-nao { border-color: #d97706; background: #fffbeb; color: #92400e; }
+#vpeModal .vpe-regras { margin: 4px 0 10px; font-size: 12.5px; line-height: 1.5; }
+#vpeModal .vpe-regras div { padding: 2px 0; }
+#vpeModal .vpe-regras .ok { color: #065f46; } #vpeModal .vpe-regras .aviso { color: #92400e; } #vpeModal .vpe-regras .erro { color: #b91c1c; font-weight: 700; }
+#vpeModal .vpe-previa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 8px; }
+#vpeModal .vpe-grade > div { min-width: 0; }
+#vpeModal #vpeMPreviaWrap { width: 100%; overflow: hidden; border: 1px solid var(--g200,#e2e8f0); border-radius: 10px; background: #fff; }
+#vpeModal #vpeMPreviaFrame { width: 794px; height: 1123px; border: 0; background: #fff; transform-origin: top left; display: block; }
+#vpeModal .vpe-sind small { display: block; color: #64748b; font-size: 11.5px; line-height: 1.45; }
+#vpeModal .vpe-falta { border: 1px solid var(--g200, #e2e8f0); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+#vpeModal .vpe-falta h5 { margin: 8px 0 4px; font-size: 11.5px; font-weight: 700; color: var(--g600); }
+#vpeModal .vpe-falta h5:first-child { margin-top: 0; }
+#vpeModal .vpe-falta label { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; margin: 3px 0; cursor: pointer; }
+#vpeModal .vpe-falta label small { color: #7c3aed; font-size: 10.5px; }
+#vpeModal .vpe-falta input[type=text] { width: 100%; font-size: 12.5px; padding: 4px 6px; margin: 2px 0 4px 22px; max-width: calc(100% - 22px); }
+#vpeModal .vpe-texto-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#vpeModal .vpe-texto-aviso { display: none; font-size: 12px; color: var(--amber, #d97706); margin: 4px 0; }
+
+/* Abas: Pedidos por e-mail | Solicitações e certificados (21/10/2026) */
+#vpeAbas { display: flex; gap: 6px; border-bottom: 2px solid var(--g200); margin: 0 0 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+#vpeAbas .vpe-aba { border: 0; background: transparent; padding: 12px 18px; font: inherit; font-weight: 800; font-size: 14px;
+  color: var(--g500); border-radius: 12px 12px 0 0; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+#vpeAbas .vpe-aba.on { background: var(--surface); color: var(--navy); border: 2px solid var(--g200);
+  border-bottom: 2px solid var(--surface); margin-bottom: -2px; }
+#vpeAbas .vpe-badge { background: var(--red); color: #fff; border-radius: 999px; font-size: 11px; padding: 2px 8px; }
+#vpeSecao { margin-top: 0; }
+/* Filtros (29/10/2026) — Entrada e Emitidos */
+.vpe-filtros { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--g50); border: 1px solid var(--g200);
+  border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-family: 'Plus Jakarta Sans', sans-serif; }
+.vpe-filtros input[type=search], .vpe-filtros input[type=date], .vpe-filtros select { border: 1px solid var(--g200); border-radius: 8px; padding: 6px 9px;
+  font: inherit; font-size: 12.5px; background: #fff; }
+.vpe-filtros input[type=search] { flex: 1; min-width: 220px; }
+.vpe-filtros label { font-size: 12.5px; color: var(--g600); display: inline-flex; gap: 4px; align-items: center; }
+.vpe-filtros .vpe-limpar { border: 0; background: none; color: var(--blue); font: inherit; font-weight: 700; font-size: 12px; cursor: pointer; margin-left: auto; }
+#vpeEmitidos { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0 0 18px; }
+#vpeEmitidos .vpe-emi-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+#vpeEmitidos .vpe-emi-linha { background: var(--surface); border: var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 6px;
+  display: grid; grid-template-columns: 26px 1.6fr 1.2fr 1.6fr 0.9fr 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+#vpeEmitidos .vpe-emi-linha small { color: var(--g500); display: block; }
+#vpeEmitidos .vpe-emi-aviso { grid-column: 2 / -1; background: var(--amber-lt); color: #92400e; border-radius: 8px; padding: 4px 8px; font-size: 11.5px; }
+#vpeEnvOverlay .vpe-env-lista { max-height: 320px; overflow: auto; font-size: 13px; margin: 8px 0; }
+#vpeEnvOverlay .vpe-env-lista div { padding: 6px 0; border-bottom: 1px solid var(--g100); }
+#vpeSecao .vpe-mini { margin: 10px 2px 4px; font-size: 12.5px; color: var(--g500); font-weight: 600; }
+#vpeSecao .vpe-mini button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+#vpeSecao .vpe-mini button.ativo { color: var(--blue); text-decoration: underline; }
+#vpeSecao .vpe-resumo-ok { margin-top: 6px; display: inline-block; background: var(--green-lt); color: var(--green-dk);
+  border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; }
+#vpeSecao .vpe-resumo-aviso { margin-top: 6px; display: inline-block; background: var(--amber-lt); color: #92400e;
+  border-radius: 9px; padding: 6px 10px; font-size: 12.5px; font-weight: 600; }
+#vpeSecao .vpe-espera { font-weight: 700; color: var(--g700); }
+#vpeSecao .vpe-espera.longa { color: var(--red); }
+
+@media (max-width: 900px) {
+  #vpeSecao .vpe-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #vpeModal .vpe-grade { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  #vpeSecao .vpe-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #vpeSecao .vpe-item { flex-direction: column; align-items: stretch; }
+  #vpeModal .vpe-campos { grid-template-columns: 1fr; }
+}
+</style>
+
+<div id="vpeAbas" role="tablist">
+  <button type="button" class="vpe-aba" id="vpeAbaPedidos" role="tab" data-vpe="aba" data-arg="pedidos">
+    📨 1 · Entrada <span class="vpe-badge" id="vpeAbaBadge" style="display:none;"></span></button>
+  <button type="button" class="vpe-aba" id="vpeAbaEmitidos" role="tab" data-vpe="aba" data-arg="emitidos">
+    📄 2 · Emitidos — aguardando envio <span class="vpe-badge" id="vpeAbaBadgeEmi" style="display:none;background:var(--navy);"></span></button>
+  <button type="button" class="vpe-aba on" id="vpeAbaSolicitacoes" role="tab" data-vpe="aba" data-arg="solicitacoes">
+    🎓 3 · Solicitações, enviados e presenciais</button>
+</div>
+
+<div id="vpeSecao" style="display:none;">
+  <div class="vpe-topo">
+    <div>
+      <div class="vpe-titulo">📨 Pedidos de voucher por e-mail</div>
+      <div class="vpe-sub" id="vpeSub">Carregando…</div>
+    </div>
+    <div class="vpe-acoes">
+      <select class="vpe-sel" id="vpeCaixa" style="display:none;"></select>
+      <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnIncluirRel" data-vre="incluir">＋ Incluir relação da escola</button>
+      <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnArquivar" data-vpe="arqAbrir">🗄 Arquivar antigos</button>
+      <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnLer" data-vpe="lerAgora">↻ Ler agora</button>
+    </div>
+  </div>
+  <div id="vpeCorpo">
+    <div class="vpe-cards" id="vpeCards"></div>
+    <div class="vpe-mini" id="vpeMini"></div>
+    <div id="vpeAvisoGatilho" class="vpe-aviso" style="display:none;">
+      <span id="vpeAvisoTexto">A leitura automática ainda não está ligada. Até lá, use o botão "Ler agora".</span>
+      <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnGatilho" data-vpe="ligarGatilho"
+              style="display:none;margin-left:8px;">Ligar leitura automática</button>
+    </div>
+    <div class="vpe-filtros" id="vpeFiltros">
+      <input type="search" id="vpeFBusca" placeholder="🔎 Buscar nome, CPF, e-mail ou protocolo…">
+      <select id="vpeFSemestre"><option value="">Semestre: todos</option></select>
+      <select id="vpeFEscola"><option value="">Escola: todas</option></select>
+      <select id="vpeFPara"><option value="">Para: titular e dependente</option><option value="TITULAR">Só titular</option><option value="DEPENDENTE">Só dependente</option></select>
+      <select id="vpeFVer" title="Como agrupar a lista"><option value="pessoa">Uma ficha por pessoa</option><option value="email">Um cartão por e-mail (como antes)</option></select>
+      <select id="vpeFOrdem" title="Ordem da lista"><option value="recentes">Mais recentes primeiro</option><option value="antigos">Mais antigos primeiro</option><option value="situacao">Por situação (prontos primeiro)</option></select>
+      <label class="vpe-fdata">Recebido de <input type="date" id="vpeFDe"></label>
+      <label class="vpe-fdata">até <input type="date" id="vpeFAte"></label>
+      <label><input type="checkbox" id="vpeFAntigos"> Só os esperando há 3 dias ou mais</label>
+      <button type="button" class="vpe-limpar" data-vpe="limparFiltros">Limpar filtros</button>
+    </div>
+    <div class="vpe-lista" id="vpeLista"></div>
+  </div>
+</div>
+
+<div id="vpeEmitidos" style="display:none;">
+  <div class="vpe-filtros">
+    <input type="search" id="vpeEBusca" placeholder="🔎 Buscar nome, CPF, e-mail ou protocolo…">
+    <select id="vpeESemestre"><option value="">Semestre: todos</option></select>
+    <select id="vpeEEscola"><option value="">Escola: todas</option></select>
+    <select id="vpeEConferido"><option value="">Conferido por: todos</option></select>
+    <button type="button" class="vpe-limpar" data-vpe="limparFiltrosEmi">Limpar filtros</button>
+  </div>
+  <div class="vpe-emi-barra">
+    <label style="font-size:12.5px;font-weight:700;color:var(--g600);"><input type="checkbox" id="vpeEmiTodos"> Marcar todos da lista</label>
+    <button type="button" class="btn btn-navy" id="vpeEmiEnviar" data-vpe="conferirEnvio">Enviar selecionados (0)</button>
+  </div>
+  <div id="vpeEmiLista"></div>
+  <div style="font-size:11.5px;color:var(--g500);margin-top:8px;">Ao enviar, o voucher é refeito com a <b>data do envio</b> (mesmo código, mesmo percentual)
+    e sai como <b>resposta no e-mail do pedido</b>, pela caixa da Secretaria. <b>📧 Enviar</b> na linha abre o envio da Nova solicitação (e-mail, cópia à escola, WhatsApp). Presenciais: aba 3.</div>
+</div>
+
+<div class="of-modal-overlay" id="vpeEnvOverlay">
+  <div class="of-modal" style="max-width:640px;">
+    <div class="of-modal-head"><div class="of-modal-head-title">Conferir antes de enviar</div>
+      <button type="button" class="of-modal-close" data-vpe="fecharEnvio">✕</button></div>
+    <div class="of-modal-body">
+      <div id="vpeEnvResumo" style="font-size:13px;"></div>
+      <div class="vpe-env-lista" id="vpeEnvLista"></div>
+    </div>
+    <div class="of-modal-foot">
+      <button type="button" class="btn btn-outline" data-vpe="fecharEnvio">Cancelar</button>
+      <button type="button" class="btn btn-navy" id="vpeEnvConfirmar" data-vpe="enviarEmitidos">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<div class="of-modal-overlay" id="vpeModal">
+  <div class="of-modal">
+    <div class="of-modal-head">
+      <div>
+        <div class="of-modal-head-title" id="vpeMTitulo">Pedido</div>
+        <div class="of-modal-head-sub" id="vpeMSub"></div>
+        <div class="vpe-irm" id="vpeMIrmaos" style="display:none"></div>
+      </div>
+      <button type="button" class="of-modal-close" data-vpe="fechar">✕</button>
+    </div>
+    <div class="of-modal-body">
+      <div class="vpe-grade">
+        <div>
+          <h4>O que a pessoa mandou</h4>
+          <div id="vpeMResumo" style="font-size:12.5px;color:#7c3aed;margin-bottom:8px;"></div>
+          <div style="margin-bottom:8px;"><button type="button" class="btn btn-outline" data-vre="abrir" style="padding:4px 12px;font-size:12px;">📋 É uma relação da escola</button></div>
+          <div id="vpeMMensagens"></div>
+          <h4 style="margin-top:12px;" id="vpeMAnexosTit">Anexos</h4>
+          <div class="vpe-anexos" id="vpeMAnexos"></div>
+          <div class="vpe-prev" id="vpeMPrev"><div style="padding:18px;font-size:12px;color:#64748b;">Clique em "Ver" para abrir um anexo aqui.</div></div>
+        </div>
+        <div>
+          <div class="vpe-sind" id="vpeMSind"></div>
+          <div id="vpeMDados">
+          <div id="vpeMMem" style="display:none;"></div>
+          <h4>Conferência</h4>
+          <div class="vpe-pend" id="vpeMPend"></div>
+          <div id="vpeMEscola" style="display:none;margin:8px 0;border:1px solid var(--amber,#d97706);background:var(--amber-lt,#fef3c7);border-radius:10px;padding:10px 12px;font-size:12.5px;"></div>
+          <div id="vpeMCampos"></div>
+          <div class="vpe-pct" id="vpeMPct"><span id="vpeMPctLinha"></span><div id="vpeMPctMan"></div></div>
+          <div class="vpe-regras" id="vpeMRegras"></div>
+          <div class="vpe-deps" id="vpeMDeps"></div>
+          <div id="vpeMHist" style="display:none;"></div>
+          </div>
+          <div id="vpeMPreviaBox" style="display:none;">
+            <div class="vpe-previa-cab"><h4 style="margin:0;">Prévia do certificado <span style="text-transform:none;letter-spacing:0;font-weight:600;">— nada foi emitido nem enviado</span></h4></div>
+            <div id="vpeMPreviaWrap"><iframe id="vpeMPreviaFrame" title="Prévia do certificado"></iframe></div>
+          </div>
+          <div id="vpeMRespostaBox">
+            <div id="vpeMFaltaBox">
+              <h4>O que está faltando? <span style="text-transform:none;letter-spacing:0;font-weight:600;">— o sistema já marcou o que viu; confira</span></h4>
+              <div class="vpe-falta" id="vpeMFalta"></div>
+            </div>
+            <div class="vpe-texto-cab">
+              <h4>E-mail que vai sair <span style="text-transform:none;letter-spacing:0;font-weight:600;">— pode editar</span></h4>
+              <button type="button" class="btn btn-outline" id="vpeMVoltarModelo" data-vpe="voltarModelo" style="padding:3px 10px;font-size:11.5px;">↺ Voltar ao modelo</button>
+            </div>
+            <div class="vpe-texto-aviso" id="vpeMTextoAviso">
+              Você alterou o texto à mão. <button type="button" class="btn btn-outline" data-vpe="voltarModelo" style="padding:2px 8px;font-size:11.5px;">Refazer a partir dos itens marcados</button>
+            </div>
+            <textarea id="vpeMResposta"></textarea>
+            <small id="vpeMTextoEditado" style="display:none;color:var(--amber,#d97706);font-size:11px;">✎ Texto alterado à mão</small>
+            <div id="vpeMSemFalta" style="display:none;font-size:12px;color:#64748b;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">Nada marcado como faltando — não há e-mail de pedido de documento. Marque o que falta para montar o e-mail.</div>
+          </div>
+          <div class="vpe-just" id="vpeMJustBox">
+            <h4 id="vpeMJustTitulo">Por que validar com pendência?</h4>
+            <textarea id="vpeMJust" style="min-height:70px;" placeholder="Ex.: a escola atrasou o contracheque de setembro"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="of-modal-foot" id="vpeMAcoes"></div>
+  </div>
+</div>
+
+<script>
+/* PRÉVIA DE ANEXO (30/10/2026). O SISGEP roda dentro do iframe protegido do
+   Google, e ali o leitor de PDF do navegador não abre (o usuário viu o
+   ícone de arquivo quebrado). PDF é desenhado na página pelo pdf.js; se
+   falhar, ficam "Abrir em nova aba" e "Abrir no Google Drive". Imagem vai
+   direto. Global de propósito: a Caixa da Secretaria usa a mesma. */
+var SISGEP_PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+/* Nome em minúsculo ("wanderson nascimento castelo") vira "Wanderson
+   Nascimento Castelo"; de/da/do/dos/das/e ficam minúsculos. */
+function sisgepNomeBonito(s) {
+  var t = String(s || "").replace(/["']/g, "").trim();
+  if (!t || t !== t.toLowerCase() && t !== t.toUpperCase()) return t;
+  return t.toLowerCase().split(/\s+/).map(function (p, i) {
+    return i && /^(de|da|do|das|dos|e)$/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1);
+  }).join(" ");
+}
+function sisgepEsc_(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+/* Uma mensagem da conversa: inicial, nome, e-mail e data no cabeçalho. */
+function sisgepMsgHtml(m) {
+  var de = String(m.de || "");
+  var em = (de.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/) || [""])[0];
+  var nome = sisgepNomeBonito(de.replace(/<[^>]*>/, "").replace(em, "")) || em || "—";
+  var dt = String(m.data || "").split(" ");
+  return "<div class='sg-msg" + (m.nossa ? " nossa" : "") + "'><div class='sg-msg-cab'>" +
+    "<div class='sg-av'>" + sisgepEsc_(nome.charAt(0).toUpperCase()) + "</div>" +
+    "<div class='sg-quem'><b>" + sisgepEsc_(nome) + "</b>" + (em && em !== nome ? "<span>" + sisgepEsc_(em) + "</span>" : "") + "</div>" +
+    "<div class='sg-data'>" + sisgepEsc_(dt[0] || "") + (dt[1] ? "<br>" + sisgepEsc_(dt[1]) : "") + "</div></div>" +
+    "<div class='sg-msg-corpo'>" + sisgepEsc_(String(m.corpo || "(sem texto)").trim()) + "</div></div>";
+}
+/* Um anexo: ícone pelo tipo, nome legível, etiqueta do que a IA viu.
+   o = { attr: "data-vpe", etiqueta, pessoa, ruim, ver (false = sem botão), nota } */
+function sisgepAnexoHtml(a, o) {
+  var nome = String(a.nome || "anexo");
+  var ext = (nome.match(/\.([a-z0-9]+)$/i) || ["", ""])[1].toLowerCase();
+  var ic = ext === "pdf" || /pdf/.test(a.tipo || "") ? ["pdf", "PDF"]
+    : /^(jpe?g|png|gif|webp|heic|bmp)$/.test(ext) || /^image\//.test(a.tipo || "") ? ["img", "IMG"]
+    : ["", (ext || "ARQ").toUpperCase().slice(0, 4)];
+  var et = String(o.etiqueta || "").replace(/_/g, " ").trim();
+  if (et) et = et.length <= 4 ? et.toUpperCase() : et.charAt(0).toUpperCase() + et.slice(1).toLowerCase();
+  return "<div class='sg-anexo' data-anexo='" + Number(a.indice) + "'><div class='sg-ic " + ic[0] + "'>" + ic[1] + "</div>" +
+    "<div class='sg-anexo-info'><b title='" + sisgepEsc_(nome) + "'>" + sisgepEsc_(nome) + "</b>" +
+    (et ? "<span class='sg-chip" + (o.ruim ? " ruim" : "") + "'>" + sisgepEsc_(et) + "</span>" : "") +
+    (o.pessoa ? "<span>" + sisgepEsc_(sisgepNomeBonito(o.pessoa)) + "</span>" : "") +
+    (o.nota ? "<span> · " + sisgepEsc_(o.nota) + "</span>" : "") + "</div>" +
+    (o.ver === false ? "" : "<button type='button' class='btn btn-outline' " + o.attr + "='verAnexo' data-arg='" + Number(a.indice) + "'>Ver</button>") +
+    "</div>";
+}
+/* Destaca o anexo que está na prévia. */
+function sisgepMarcarAnexo(lista, indice) {
+  if (!lista) return;
+  Array.prototype.forEach.call(lista.querySelectorAll(".sg-anexo"), function (x) {
+    x.classList.toggle("sel", x.getAttribute("data-anexo") === String(indice));
+  });
+}
+/* O que a prévia abre sozinha: a prova de vínculo, se a IA achou; senão, o primeiro. */
+function sisgepAnexoPrincipal(lista, campo) {
+  var bons = (lista || []).filter(function (a) { return a.disponivel !== false; });
+  return bons.filter(function (a) { return /CONTRACHEQUE|DECLARA|CTPS/i.test(String(a[campo || "classificacao"] || "")); })[0] || bons[0] || null;
+}
+
+/* HISTÓRICO DO VOUCHER (31/10/2026): a linha do tempo — pedido, conferência,
+   emissão, fila, saída — com quem e quando. Registro permanente
+   (VoucherHistoricoEnvio.gs). Usado na ficha da Caixa/Voucher e na das
+   Solicitações. */
+function sisgepHistoricoVoucher(caixa, protocolo) {
+  if (!caixa) return;
+  if (!protocolo) { caixa.style.display = "none"; caixa.innerHTML = ""; return; }
+  caixa.style.display = "";
+  caixa.innerHTML = "<div class='sg-hist'><div class='sg-hist-tit'>🕑 Histórico</div><div class='sg-hist-vazio'>Carregando…</div></div>";
+  var tk = (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : "";
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r || !r.ok) { caixa.innerHTML = "<div class='sg-hist'><div class='sg-hist-tit'>🕑 Histórico</div><div class='sg-hist-vazio'>" +
+      sisgepEsc_((r && r.mensagem) || "Não foi possível ler o histórico.") + "</div></div>"; return; }
+    var ev = r.eventos || [];
+    caixa.innerHTML = "<div class='sg-hist'><div class='sg-hist-tit'>🕑 Histórico</div>" + (ev.length ? "<div class='sg-hist-tl'>" +
+      ev.map(function (e) {
+        var cls = e.acao === "EMAIL_SAIU" || e.acao === "ENVIO_EMAIL" ? " ok" : e.acao === "EMAIL_ERRO" ? " erro" : "";
+        return "<div class='sg-hist-ev" + cls + "'><b>" + sisgepEsc_(e.quando) + " · " + sisgepEsc_(e.rotulo) + "</b>" +
+          "<small>" + sisgepEsc_([e.quem ? "por " + e.quem : "", e.detalhe].filter(String).join(" — ")) + "</small></div>";
+      }).join("") + "</div>" : "<div class='sg-hist-vazio'>Nada registrado ainda.</div>") +
+      "<div class='sg-hist-lock'>🔒 Registro permanente — ninguém edita nem apaga.</div></div>";
+  }).withFailureHandler(function (e) {
+    caixa.innerHTML = "<div class='sg-hist'><div class='sg-hist-tit'>🕑 Histórico</div><div class='sg-hist-vazio'>" + sisgepEsc_(e && e.message) + "</div></div>";
+  }).voucherHistoricoProtocolo(protocolo, tk);
+}
+
+/* Baixa o pdf.js uma vez só; quem pedir enquanto baixa entra na fila. É
+   chamado já ao abrir o pedido, para estar pronto quando clicarem "Ver". */
+var SISGEP_PDFJS_FILA = null;
+function sisgepCarregarPdfJs_(ok, erro) {
+  ok = ok || function () {}; erro = erro || function () {};
+  if (window.pdfjsLib) return ok(window.pdfjsLib);
+  if (SISGEP_PDFJS_FILA) { SISGEP_PDFJS_FILA.push([ok, erro]); return; }
+  SISGEP_PDFJS_FILA = [[ok, erro]];
+  function fim(lib) {
+    var fila = SISGEP_PDFJS_FILA; SISGEP_PDFJS_FILA = null;
+    fila.forEach(function (f) { lib ? f[0](lib) : f[1]("pdf.js não carregou"); });
+  }
+  var sc = document.createElement("script");
+  sc.src = SISGEP_PDFJS + "pdf.min.js";
+  sc.onload = function () {
+    try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = SISGEP_PDFJS + "pdf.worker.min.js"; } catch (e) {}
+    fim(window.pdfjsLib || null);
+  };
+  sc.onerror = function () { fim(null); };
+  document.head.appendChild(sc);
+}
+/* NOVA GUIA SEM "blob:" (14/12/2026). O usuário: "Ele abre no Google Drive, mas em nova guia não". Abre uma guia
+   vazia (no clique, para o navegador não bloquear) e desenha o documento dentro: imagem como imagem; PDF página a
+   página pelo pdf.js (até 60). Se o navegador não deixar escrever na guia, abre em tela cheia no próprio SISGEP. */
+var SISGEP_NOVA_GUIA_MAX_PAG = 60;
+function sisgepAbrirNovaGuia_(r, bytes) {
+  var w = null, d = null, nome = sisgepEsc_(r.nome || "Documento");
+  try { w = window.open("", "_blank"); } catch (x) {}
+  try {
+    d = w.document;
+    d.title = String(r.nome || "Documento");
+    d.body.style.cssText = "margin:0;background:#525659;font-family:Arial,sans-serif;";
+    d.body.innerHTML = "<div style='position:sticky;top:0;background:#323639;color:#fff;padding:10px 16px;font-size:14px;'><b>" + nome +
+      "</b> <span id='sisgepSt' style='opacity:.75;margin-left:10px;'>Carregando…</span></div>" +
+      "<div id='sisgepPg' style='display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;'></div>";
+  } catch (x) { d = null; }
+  if (!d || !d.getElementById("sisgepPg")) { try { if (w) w.close(); } catch (x) {} return sisgepVisorTelaCheia_(r, bytes); }
+  sisgepDesenharDocumento_(d, d.getElementById("sisgepPg"), d.getElementById("sisgepSt"), r, bytes, 980);
+}
+function sisgepVisorTelaCheia_(r, bytes) {
+  var velho = document.getElementById("sisgepVisorTC");
+  if (velho) velho.parentNode.removeChild(velho);
+  var ov = document.createElement("div");
+  ov.id = "sisgepVisorTC";
+  ov.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(15,23,42,.94);overflow:auto;";
+  ov.innerHTML = "<div style='position:sticky;top:0;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;padding:10px 16px;font-size:14px;'>" +
+    "<b style='flex:1;'>" + sisgepEsc_(r.nome || "Documento") + " <span class='sisgep-st' style='opacity:.75;font-weight:400;margin-left:8px;'>Carregando…</span></b>" +
+    "<button type='button' class='btn btn-outline' data-sisgep-fechar-visor='1' style='height:32px;'>✕ Fechar</button></div>" +
+    "<div class='sisgep-pg' style='display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;'></div>";
+  document.body.appendChild(ov);
+  ov.querySelector("[data-sisgep-fechar-visor]").addEventListener("click", function () { if (ov.parentNode) ov.parentNode.removeChild(ov); });
+  sisgepDesenharDocumento_(document, ov.querySelector(".sisgep-pg"), ov.querySelector(".sisgep-st"), r, bytes,
+    Math.max(320, Math.min(1100, (window.innerWidth || 1100) - 40)));
+}
+function sisgepDesenharDocumento_(doc, alvo, st, r, bytes, largura) {
+  function msg(t) { if (st) st.textContent = t; }
+  if (/^image\//.test(r.tipo)) {
+    var im = doc.createElement("img");
+    im.src = r.dataUrl; im.alt = String(r.nome || "");
+    im.style.cssText = "width:100%;max-width:" + largura + "px;background:#fff;";
+    alvo.appendChild(im); msg(""); return;
+  }
+  if (!/pdf/i.test(r.tipo) || !bytes) { msg("Formato sem prévia: " + (r.tipo || "")); return; }
+  sisgepCarregarPdfJs_(function (pdfjs) {
+    pdfjs.getDocument({ data: bytes.slice(0) }).promise.then(function (pdf) {
+      var n = Math.min(pdf.numPages, SISGEP_NOVA_GUIA_MAX_PAG), cadeia = Promise.resolve();
+      for (var p = 1; p <= n; p++) (function (num) {
+        cadeia = cadeia.then(function () {
+          msg("Desenhando a página " + num + " de " + pdf.numPages + "…");
+          return pdf.getPage(num).then(function (pg) {
+            var vp0 = pg.getViewport({ scale: 1 });
+            var vp = pg.getViewport({ scale: Math.max(1.5, (largura * 1.5) / (vp0.width || 600)) });
+            var cv = document.createElement("canvas");
+            cv.width = vp.width; cv.height = vp.height;
+            return pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise.then(function () {
+              var im = doc.createElement("img");
+              im.src = cv.toDataURL("image/jpeg", 0.92); im.alt = "Página " + num;
+              im.style.cssText = "width:100%;max-width:" + largura + "px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);";
+              alvo.appendChild(im);
+            });
+          });
+        });
+      })(p);
+      cadeia.then(function () {
+        msg(pdf.numPages > n ? "Mostrando " + n + " de " + pdf.numPages + " páginas — para ver todas, use Abrir no Google Drive."
+          : pdf.numPages + (pdf.numPages > 1 ? " páginas" : " página"));
+      });
+    }).catch(function () { msg("Não deu para desenhar este PDF. Use Abrir no Google Drive."); });
+  }, function () { msg("O leitor de PDF não carregou. Use Abrir no Google Drive."); });
+}
+/* 15/12/2026 (usuário: "botão para girar a imagem"): ↻ Girar gira 90° só na tela, sempre a partir do original. */
+function sisgepGirar_(caixa, orig) {
+  var bt = caixa.querySelector("[data-sisgep-girar]"), im = caixa.querySelector("img"), g = 0;
+  if (bt && im) bt.addEventListener("click", function (ev) {
+    ev.preventDefault(); g = (g + 90) % 360;
+    var o = new Image();
+    o.onload = function () {
+      var c = document.createElement("canvas"), v = g % 180, x = c.getContext("2d");
+      c.width = v ? o.height : o.width; c.height = v ? o.width : o.height;
+      x.translate(c.width / 2, c.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(o, -o.width / 2, -o.height / 2);
+      im.src = c.toDataURL("image/jpeg", 0.92);
+    };
+    o.src = orig;
+  });
+}
+function sisgepPreviaAnexo(caixa, r) {
+  function e(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  var bytes = null, blobUrl = "";
+  try {
+    var b64 = String(r.dataUrl || "").split(",")[1] || "";
+    var bin = atob(b64); bytes = new Uint8Array(bin.length);
+    for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    blobUrl = URL.createObjectURL(new Blob([bytes], { type: r.tipo || "application/octet-stream" }));
+  } catch (x) {}
+  /* 14/12/2026 (usuário: "todos os documentos tem que ter uma opção de nova guia"): a barra fica presa no
+     topo da prévia (não some ao rolar), "Abrir em nova guia" é o botão principal e clicar na página abre também. */
+  var temPagina = blobUrl && (/^image\//.test(r.tipo) || (/pdf/i.test(r.tipo) && bytes));
+  var links = "<div class='sisgep-prev-barra' style='position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;'>" +
+    (temPagina ? "<a href='#' data-sisgep-nova-guia='1' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↗ Abrir em nova guia</a>" : "") +
+    (!temPagina && blobUrl ? "<a href='" + blobUrl + "' download='" + e(r.nome) + "' class='btn btn-navy' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>⬇ Baixar arquivo</a>" : "") +
+    (r.driveUrl ? "<a href='" + e(r.driveUrl) + "' target='_blank' rel='noopener' class='btn btn-outline' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>Abrir no Google Drive</a>" : "") +
+    (blobUrl && /^image\//.test(r.tipo) ? "<a href='#' data-sisgep-girar='1' class='btn btn-outline' title='Gira só na tela; o arquivo não muda' style='height:30px;padding:0 12px;font-size:12px;text-decoration:none;'>↻ Girar</a>" : "") +
+    (temPagina ? "<span class='sisgep-prev-dica' style='margin-left:auto;color:#1565C0;font-size:11px;font-weight:600;'>🔍 Clique na página para abrir em nova guia</span>" : "") +
+    "<span style='color:#64748b;" + (temPagina ? "" : "margin-left:auto;") + "'>" + e(r.nome) + "</span>" +
+    "</div>";
+  /* NO AR (14/12/2026) a guia nova com o endereço "blob:" não abria (o Google Drive abria): o navegador recusa.
+     Agora a guia é aberta vazia e o documento é desenhado DENTRO dela (sisgepAbrirNovaGuia_). */
+  var copia = bytes ? bytes.slice(0) : null;   // o pdf.js pode consumir o original
+  function abrirAoClicar(no) {
+    if (!no || !temPagina) return;
+    no.style.cursor = "zoom-in"; no.title = "Clique para abrir em nova guia";
+    no.addEventListener("click", function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); sisgepAbrirNovaGuia_(r, copia); });
+  }
+  if (/^image\//.test(r.tipo)) { caixa.innerHTML = links + "<img alt='" + e(r.nome) + "' src='" + r.dataUrl + "' style='max-width:100%;display:block;'>"; abrirAoClicar(caixa.querySelector("img")); abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]")); sisgepGirar_(caixa, r.dataUrl); return; }
+  if (!/pdf/i.test(r.tipo) || !bytes) { caixa.innerHTML = links + "<div style='padding:14px;font-size:12px;'>Formato sem prévia: " + e(r.tipo) + "</div>"; return; }
+  caixa.innerHTML = links + "<div class='sisgep-pdf-paginas' style='padding:6px;'><div style='font-size:12px;color:#64748b;padding:10px;'>Desenhando o PDF…</div></div>";
+  var alvo = caixa.querySelector(".sisgep-pdf-paginas");
+  abrirAoClicar(alvo);
+  abrirAoClicar(caixa.querySelector("[data-sisgep-nova-guia]"));
+  sisgepCarregarPdfJs_(function (pdfjs) {
+    pdfjs.getDocument({ data: bytes.slice(0) }).promise.then(function (pdf) {
+      alvo.innerHTML = "";
+      var n = Math.min(pdf.numPages, 5);
+      var cadeia = Promise.resolve();
+      for (var p = 1; p <= n; p++) (function (num) {
+        cadeia = cadeia.then(function () {
+          return pdf.getPage(num).then(function (pg) {
+            var vp = pg.getViewport({ scale: 1.3 });
+            var cv = document.createElement("canvas");
+            cv.width = vp.width; cv.height = vp.height;
+            cv.style.cssText = "width:100%;display:block;margin-bottom:6px;border:1px solid #e2e8f0;";
+            alvo.appendChild(cv);
+            return pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+          });
+        });
+      })(p);
+      cadeia.then(function () {
+        if (pdf.numPages > n) alvo.insertAdjacentHTML("beforeend", "<div style='font-size:12px;color:#64748b;padding:6px;'>Mostrando " + n + " de " + pdf.numPages + " páginas — abra em nova guia para ver todas.</div>");
+      });
+    }).catch(function () {
+      alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>Não deu para desenhar este PDF aqui. Use \"Abrir em nova guia\" ou \"Abrir no Google Drive\".</div>";
+    });
+  }, function () {
+    alvo.innerHTML = "<div style='font-size:12px;color:#dc2626;padding:10px;'>A prévia de PDF não carregou. Use \"Abrir em nova guia\" ou \"Abrir no Google Drive\".</div>";
+  });
+}
+</script>
+<script>
+/* Pedidos de voucher por e-mail. Tudo dentro de VPE: os <script> do SISGEP
+   dividem um escopo global só, e nome solto aqui colidiria com outra tela. */
+var VPE = (function () {
+  var estado = { filtro: "", dados: null, atual: null, aba: "", abaEscolhida: false, sind: "", sindPorId: {}, temResposta: false, faltaBase: false, previaId: "", conferi: false, regrasSeq: 0, regrasTimer: null };
+  /* Os quatro que pedem ação viram card; os dois informativos, linha fina. */
+  var CARDS = ["PRONTO", "PRECISA_VOCE", "FALTA_DOC", "NAO_ENCONTRADO"];
+  var INFORMATIVOS = ["AGUARDANDO", "CONCLUIDO_HOJE"];
+  /* Ordem da lista: o que só falta um clique primeiro; o que espera o
+     associado por último. Dentro do grupo, o mais antigo primeiro. */
+  var PRIORIDADE = { PRONTO: 1, PRECISA_VOCE: 2, FALTA_DOC: 3, NAO_ENCONTRADO: 4, AGUARDANDO: 5, CONCLUIDO: 6 };
+  var ROTULOS = {
+    PRONTO: ["🟢", "Prontos para validar"],
+    FALTA_DOC: ["🟡", "Falta documento"],
+    NAO_ENCONTRADO: ["🔴", "Não encontrado na relação"],
+    PRECISA_VOCE: ["⚪", "Precisa de você"],
+    AGUARDANDO: ["⏳", "Aguardando associado"],
+    CONCLUIDO_HOJE: ["✔", "Concluídos hoje"]
+  };
+  var CAMPOS = [
+    ["nome", "Nome do associado"], ["cpf", "CPF"], ["telefone", "Telefone"], ["rg", "RG (vai no certificado)"],
+    ["escola", "Escola onde trabalha"],
+    ["comprovanteVinculo", "Vínculo comprovado por", ["CONTRACHEQUE", "DECLARACAO_ESCOLA", "CTPS"]],
+    ["curso", "Curso"], ["modalidade", "Nível do curso", ["EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "GRADUACAO", "POS_GRADUACAO"]],
+    ["area", "Área (graduação)", "areas"], ["instituicao", "Instituição de ensino"], ["emailInstituicao", "E-mail da instituição (cópia do certificado)"], ["periodo", "Semestre", "periodos"],
+    ["regime", "Regime", ["SEMESTRAL", "ANUAL"]], ["tipoBeneficiario", "Para quem é", "beneficiarios"],
+    ["nomeBeneficiario", "Nome do dependente"], ["dataNascimento", "Nascimento do dependente"],
+    ["ordemFilho", "Ordem do filho", ["1", "2", "3"]]
+  ];
+  /* 18/12/2026 (usuário): a ordem do filho é escolhida numa lista — "Primeiro, Segundo e Terceiro filho" —, não digitada;
+     "tira esse ensino básico". O valor gravado continua 1, 2 ou 3 (a regra e o certificado não mudam). */
+  /* 18/12/2026: níveis/séries pelo padrão único (VoucherNivelPadrao). */
+  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" } };
+  var VPE_SERIES = typeof SISGEP_SERIES !== "undefined" ? SISGEP_SERIES : {};
+  function serieNorm(mod, v) { return typeof sisgepSerieNorm === "function" ? sisgepSerieNorm(mod, v) : String(v || "").trim(); }
+  function rotOpc(campo, v) {
+    if (campo === "modalidade" && typeof sisgepNivelRotulo === "function") return sisgepNivelRotulo(v);
+    var m = VPE_ROTULO_OPC[campo]; return (m && m[String(v)]) || String(v);
+  }
+
+  function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function aviso(msg, tipo) {
+    if (typeof toast === "function") toast(msg, tipo || "info", 5000);
+    else if (window.console) console.log(msg);
+    if ((tipo === "warn" || tipo === "err") && el("vpeModal") && el("vpeModal").classList.contains("aberto")) avisoNaJanela(msg, tipo);
+  }
+  /* 18/12/2026 (usuário, item 1): o toast ficava atrás da janela do pedido e "não acontecia nada". Com a janela aberta, o
+     aviso aparece em vermelho junto dos botões, a tela rola até o campo que falta e ele fica destacado. */
+  function avisoNaJanela(msg, tipo) {
+    var rod = el("vpeMAcoes"); if (!rod) return;
+    var box = el("vpeMErro");
+    if (!box) { box = document.createElement("div"); box.id = "vpeMErro"; rod.parentNode.insertBefore(box, rod); }
+    box.style.cssText = "margin:0 18px 8px;padding:9px 12px;border-radius:10px;font-weight:700;font-size:13px;" +
+      (tipo === "err" ? "background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;" : "background:#fff7ed;color:#9a3412;border:1px solid #fdba74;");
+    box.textContent = "⚠ " + msg;
+    var alvos = [];
+    if (/conferiu/i.test(msg) && el("vpeMConferi")) alvos.push(el("vpeMConferi").parentNode);
+    if (/motivo/i.test(msg) && el("vpeMPctMotivo")) alvos.push(el("vpeMPctMotivo"));
+    if (/justificativa|autoriza/i.test(msg) && el("vpeMJust")) alvos.push(el("vpeMJust"));
+    if (/faltam dados|semestre|curso|escola|cpf|nome/i.test(msg)) {
+      ["cpf", "nome", "escola", "curso", "modalidade", "periodo"].forEach(function (k) {
+        var x = document.querySelector("#vpeMCampos [data-k='" + k + "']");
+        var oculto = false; for (var y = x; y && y !== document.body; y = y.parentNode) if (y.style && y.style.display === "none") { oculto = true; break; }
+        if (x && !String(x.value || "").trim() && !oculto) alvos.push(x);
+      });
+    }
+    alvos.forEach(function (x) {
+      x.style.outline = "3px solid #dc2626"; x.style.outlineOffset = "2px";
+      setTimeout(function () { x.style.outline = ""; x.style.outlineOffset = ""; }, 6000);
+    });
+    if (alvos[0] && alvos[0].scrollIntoView) { try { alvos[0].scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { alvos[0].scrollIntoView(); } }
+  }
+  function avisoLimpar() { var b = el("vpeMErro"); if (b && b.parentNode) b.parentNode.removeChild(b); }
+  function rodar(fn, args, ok) {
+    var r = google.script.run
+      .withSuccessHandler(function (res) { ok(res || { ok: false, mensagem: "Sem resposta do servidor." }); })
+      .withFailureHandler(function (e) { ok({ ok: false, mensagem: (e && e.message) || String(e) }); });
+    r[fn].apply(r, args.concat([tk()]));
+  }
+
+  function carregar() {
+    var cx = el("vpeCaixa").value || "";
+    rodar("voucherPedidosPainel", [cx], function (r) {
+      if (!r.ok) { el("vpeSub").textContent = r.mensagem || "Não foi possível carregar."; return; }
+      estado.dados = r;
+      var sel = el("vpeCaixa");
+      if (r.caixas && r.caixas.length > 1) {
+        sel.style.display = "";
+        sel.innerHTML = r.caixas.map(function (c) {
+          return "<option value='" + esc(c) + "'" + (c === r.caixa ? " selected" : "") + ">Caixa: " +
+            esc(c === "SECRETARIA" ? "secretaria@" : c === "FINANCEIRO" ? "financeiro@" : "outras") + "</option>";
+        }).join("");
+      }
+      el("vpeSub").innerHTML = "Semestres abertos: <b>" + esc((r.periodosAbertos || []).join(" e ")) + "</b>" +
+        " · Última leitura: " + esc(r.ultimaLeitura || "nenhuma ainda") +
+        (r.gatilhoInstalado ? " · leitura automática a cada 15 min" : "");
+      var caixaAviso = el("vpeAvisoGatilho");
+      el("vpeBtnGatilho").style.display = "none";
+      if (!r.ponteConfigurada) {
+        caixaAviso.style.display = "";
+        el("vpeAvisoTexto").textContent = "O leitor da Secretaria ainda não foi ligado. Os pedidos só aparecem aqui " +
+          "depois de instalar o leitor na conta " + (r.contaLeitor || "da Secretaria") + ".";
+      } else if (!r.gatilhoInstalado) {
+        caixaAviso.style.display = "";
+        el("vpeAvisoTexto").textContent = "A leitura automática ainda não está ligada. Até lá, use o botão \"Ler agora\".";
+        if (r.podeLigarGatilho) el("vpeBtnGatilho").style.display = "";
+      } else {
+        caixaAviso.style.display = "none";
+      }
+      desenharCards(); desenharLista();
+      carregarAvisos(cx);
+      /* A aba abre em Pedidos quando há pedido esperando — só na primeira
+         carga; depois, a escolha de quem está usando manda. */
+      var c = r.contagens || {};
+      var esperando = (c.PRONTO || 0) + (c.PRECISA_VOCE || 0) + (c.FALTA_DOC || 0) + (c.NAO_ENCONTRADO || 0);
+      var badge = el("vpeAbaBadge");
+      badge.textContent = esperando; badge.style.display = esperando ? "" : "none";
+      var bEmi = el("vpeAbaBadgeEmi");
+      bEmi.textContent = c.EMITIDO || 0; bEmi.style.display = c.EMITIDO ? "" : "none";
+      preencherFiltros();
+      if (!estado.abaEscolhida) mostrarAba(esperando ? "pedidos" : "solicitacoes");
+    });
+  }
+
+  /* Avisos do painel (VoucherPedidosAgrupar.gs): quem é o mesmo aluno e quem já
+     tem voucher no semestre. Chega depois da lista e a redesenha; se falhar, a
+     lista segue como antes, um cartão por e-mail. */
+  function carregarAvisos(cx) {
+    rodar("voucherPedidosAvisos", [cx], function (a) {
+      estado.avisos = (a && a.ok && a.avisos) ? a.avisos : {};
+      if (estado.dados) desenharLista();
+    });
+  }
+  function verVoucher(protocolo) {
+    aba("solicitacoes");
+    var b = document.getElementById("certBusca");
+    if (b) { b.value = protocolo; b.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+
+  function mostrarAba(qual) {
+    estado.aba = qual;
+    el("vpeSecao").style.display = qual === "pedidos" ? "" : "none";
+    el("vpeEmitidos").style.display = qual === "emitidos" ? "" : "none";
+    var sol = document.getElementById("secCertificadoAdmin");
+    if (sol) sol.style.display = qual === "solicitacoes" ? "" : "none";
+    [["vpeAbaPedidos", "pedidos"], ["vpeAbaEmitidos", "emitidos"], ["vpeAbaSolicitacoes", "solicitacoes"]].forEach(function (a) {
+      el(a[0]).className = "vpe-aba" + (qual === a[1] ? " on" : "");
+      el(a[0]).setAttribute("aria-selected", qual === a[1] ? "true" : "false");
+    });
+    if (qual === "emitidos") carregarEmitidos();
+  }
+
+  function aba(qual) { estado.abaEscolhida = true; mostrarAba(qual); }
+
+  /* "há 3 dias" — prazo sem fazer conta. Vermelho a partir de 3 dias. */
+  function espera(ts) {
+    if (!ts) return "";
+    var min = Math.floor((Date.now() - ts) / 60000);
+    var txt = min < 60 ? "há " + Math.max(min, 1) + " min"
+      : min < 1440 ? "há " + Math.floor(min / 60) + " h"
+      : "há " + Math.floor(min / 1440) + (Math.floor(min / 1440) === 1 ? " dia" : " dias");
+    return "<span class='vpe-espera" + (min >= 3 * 1440 ? " longa" : "") + "'>" + txt + "</span>";
+  }
+
+  /* UMA frase por pedido. O erro da IA vinha duas vezes (como pendência e
+     como erro); agora sai uma vez, dizendo o que o sistema vai fazer. */
+  function resumoDoItem(i) {
+    var pend = (i.pendencias || []).map(function (p) { var t = p.split("|"); return { tipo: t[0], texto: t.slice(1).join("|") }; });
+    var falhaIA = i.erro && /^IA:|leitura pela IA falhou/i.test(i.erro + " " + pend.map(function (p) { return p.texto; }).join(" "));
+    if (falhaIA && i.estado === "PRECISA_VOCE" && !i.protocolo) {
+      var motivo = /credit balance/i.test(i.erro) ? "sem crédito na API" : String(i.erro).replace(/^IA:\s*/, "");
+      return "<div class='vpe-resumo-aviso'>⚠ A IA não conseguiu ler este pedido (" + esc(motivo) +
+        "). Ele será lido de novo sozinho na próxima leitura.</div>";
+    }
+    var html = "";
+    if (i.estado === "PRONTO" && !pend.length) {
+      html += "<div class='vpe-resumo-ok'>✔ Tudo conferido: associado na relação, documentos e dados completos</div>";
+    }
+    var chips = pend.slice(0, 4).map(function (p) {
+      return "<span class='vpe-chip " + esc(p.tipo) + "'>" + esc(p.texto) + "</span>";
+    }).join("");
+    if (i.erro && !falhaIA) chips += "<span class='vpe-chip ERRO'>" + esc(i.erro) + "</span>";
+    if (i.protocolo) chips += "<span class='vpe-chip'>Protocolo " + esc(i.protocolo) + "</span>";
+    if (i.envio) chips += "<span class='vpe-chip " + (i.envio.status === "ENVIADO" ? "" : i.envio.status === "PENDENTE" ? "INTERNO" : "ERRO") +
+      "'>Resposta: " + esc(i.envio.rotulo) + (i.envio.detalhe ? " — " + esc(i.envio.detalhe) : "") + "</span>";
+    return html + (chips ? "<div class='vpe-chips'>" + chips + "</div>" : "");
+  }
+
+  function desenharCards() {
+    var c = estado.dados.contagens || {};
+    el("vpeCards").innerHTML = CARDS.map(function (k) {
+      return "<button type='button' class='vpe-card c-" + k + (estado.filtro === k ? " ativo" : "") +
+        "' data-vpe='filtrar' data-arg='" + k + "'><div class='n'>" + (c[k] || 0) + "</div><div class='l'>" +
+        ROTULOS[k][0] + " " + esc(ROTULOS[k][1]) + "</div></button>";
+    }).join("");
+    el("vpeMini").innerHTML = INFORMATIVOS.map(function (k) {
+      return "<button type='button' class='" + (estado.filtro === k ? "ativo" : "") + "' data-vpe='filtrar' data-arg='" + k + "'>" +
+        ROTULOS[k][0] + " " + esc(ROTULOS[k][1]) + ": " + (c[k] || 0) + "</button>";
+    }).join(" &nbsp;·&nbsp; ");
+  }
+
+  function passaFiltros(i) {
+    var q = (el("vpeFBusca").value || "").trim().toLowerCase();
+    if (q && [i.nome, i.remetente, i.cpfMascarado, i.protocolo, i.curso, i.escola].join(" ").toLowerCase().indexOf(q) === -1) return false;
+    if (el("vpeFSemestre").value && i.periodo !== el("vpeFSemestre").value) return false;
+    if (el("vpeFEscola").value && (i.escola || "") !== el("vpeFEscola").value) return false;
+    var para = el("vpeFPara").value;
+    if (para === "TITULAR" && i.beneficiario) return false;
+    if (para === "DEPENDENTE" && !i.beneficiario) return false;
+    /* FILTRO POR DATA (pedido do usuário, 09/12/2026): dia do recebimento, inclusive nas duas pontas. */
+    var de = el("vpeFDe").value, ate = el("vpeFAte").value;
+    if (de && !(i.recebidoTs && i.recebidoTs >= new Date(de + "T00:00:00").getTime())) return false;
+    if (ate && !(i.recebidoTs && i.recebidoTs <= new Date(ate + "T23:59:59").getTime())) return false;
+    if (el("vpeFAntigos").checked && !(i.recebidoTs && Date.now() - i.recebidoTs >= 3 * 86400000)) return false;
+    return true;
+  }
+  function opcoesDe(sel, valores, rotulo) {
+    var atual = sel.value;
+    var uniq = valores.filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort();
+    sel.innerHTML = "<option value=''>" + esc(rotulo) + "</option>" + uniq.map(function (v) {
+      return "<option" + (v === atual ? " selected" : "") + ">" + esc(v) + "</option>";
+    }).join("");
+  }
+  function preencherFiltros() {
+    var it = (estado.dados && estado.dados.itens) || [];
+    opcoesDe(el("vpeFSemestre"), it.map(function (i) { return i.periodo; }), "Semestre: todos");
+    opcoesDe(el("vpeFEscola"), it.map(function (i) { return i.escola; }), "Escola: todas");
+  }
+  function limparFiltros() {
+    ["vpeFBusca", "vpeFSemestre", "vpeFEscola", "vpeFPara"].forEach(function (id) { el(id).value = ""; });
+    el("vpeFAntigos").checked = false;
+    el("vpeFDe").value = ""; el("vpeFAte").value = ""; el("vpeFOrdem").value = "recentes";
+    desenharLista();
+  }
+
+  /* ── 2 · EMITIDOS, AGUARDANDO ENVIO (29/10/2026) ── */
+  function carregarEmitidos() {
+    rodar("voucherPedidosEmitidos", [], function (r) {
+      if (!r.ok) { el("vpeEmiLista").innerHTML = "<div class='vpe-vazio'>" + esc(r.mensagem || "Não foi possível carregar.") + "</div>"; return; }
+      estado.emitidos = r.itens || [];
+      opcoesDe(el("vpeESemestre"), estado.emitidos.map(function (i) { return i.periodo; }), "Semestre: todos");
+      opcoesDe(el("vpeEEscola"), estado.emitidos.map(function (i) { return i.escola; }), "Escola: todas");
+      opcoesDe(el("vpeEConferido"), estado.emitidos.map(function (i) { return i.conferidoPor; }), "Conferido por: todos");
+      desenharEmitidos();
+    });
+  }
+  function emitidosVisiveis() {
+    var q = (el("vpeEBusca").value || "").trim().toLowerCase();
+    return (estado.emitidos || []).filter(function (i) {
+      if (q && [i.nome, i.para, i.protocolo, i.curso, i.escola].join(" ").toLowerCase().indexOf(q) === -1) return false;
+      if (el("vpeESemestre").value && i.periodo !== el("vpeESemestre").value) return false;
+      if (el("vpeEEscola").value && i.escola !== el("vpeEEscola").value) return false;
+      if (el("vpeEConferido").value && i.conferidoPor !== el("vpeEConferido").value) return false;
+      return true;
+    });
+  }
+  function desenharEmitidos() {
+    estado.marcadosEmi = estado.marcadosEmi || {};
+    var vis = emitidosVisiveis();
+    if (!vis.length) {
+      el("vpeEmiLista").innerHTML = "<div class='vpe-vazio' style='margin-top:8px;'>" +
+        ((estado.emitidos || []).length ? "Nada com esses filtros." : "Nenhum voucher emitido aguardando envio.") + "</div>";
+    } else {
+      el("vpeEmiLista").innerHTML = vis.map(function (i) {
+        return "<div class='vpe-emi-linha'><input type='checkbox' class='vpe-emi-chk' data-id='" + esc(i.id) + "'" +
+          (estado.marcadosEmi[i.id] ? " checked" : "") + ">" +
+          "<div><b>" + esc(i.nome) + "</b>" + (i.beneficiario ? "<small>para " + esc(i.beneficiario) + "</small>" : "") + "<small>" + esc(i.protocolo) + "</small></div>" +
+          "<div>" + esc(i.periodo) + " · " + esc(i.curso) + (i.percentual !== "" ? " · " + esc(i.percentual) + "%" : "") + "</div>" +
+          "<div>↩ resposta no e-mail do pedido<small>" + esc(i.para) + " · caixa da Secretaria</small></div>" +
+          "<div>" + esc(i.emitidoEm) + "<small>sai com a data do envio</small></div>" +
+          "<div><small>conferido por</small>" + esc(i.conferidoPor) + "</div>" +
+          (i.protocolo ? "<div><button type='button' class='btn btn-teal' data-vpe='enviarUm' data-arg='" + esc(i.protocolo) + "'>📧 Enviar</button></div>" : "") +
+          (i.aviso ? "<div class='vpe-emi-aviso'>⚠ " + esc(i.aviso) + "</div>" : "") + "</div>";
+      }).join("");
+    }
+    contarEmi();
+  }
+  function contarEmi() {
+    var n = Object.keys(estado.marcadosEmi || {}).filter(function (k) { return estado.marcadosEmi[k]; }).length;
+    el("vpeEmiEnviar").textContent = "Enviar selecionados (" + n + ")";
+    el("vpeEmiEnviar").disabled = !n;
+  }
+  function selecionadosEmi() {
+    return (estado.emitidos || []).filter(function (i) { return estado.marcadosEmi && estado.marcadosEmi[i.id]; });
+  }
+  function conferirEnvio() {
+    var sel = selecionadosEmi();
+    if (!sel.length) { aviso("Marque quem vai receber.", "warn"); return; }
+    el("vpeEnvResumo").innerHTML = "Vão sair <b>" + sel.length + "</b> voucher(s), datados de <b>hoje</b>, como resposta no e-mail de cada pedido:";
+    el("vpeEnvLista").innerHTML = sel.map(function (i) {
+      return "<div><b>" + esc(i.nome) + "</b> → " + esc(i.para) + " <small style='color:#64748b'>(" + esc(i.periodo) + " · " + esc(i.curso) + ")</small></div>";
+    }).join("");
+    el("vpeEnvConfirmar").textContent = "Enviar " + sel.length + " voucher(s)";
+    el("vpeEnvConfirmar").disabled = false;
+    el("vpeEnvOverlay").classList.add("aberto");
+  }
+  function fecharEnvio() { el("vpeEnvOverlay").classList.remove("aberto"); }
+  function enviarEmitidos() {
+    var ids = selecionadosEmi().map(function (i) { return i.id; });
+    el("vpeEnvConfirmar").disabled = true;
+    rodar("voucherPedidosEnviarEmitidos", [ids], function (r) {
+      aviso(r.mensagem || (r.ok ? "Enviado." : "Não foi possível."), r.ok ? "ok" : "err");
+      el("vpeEnvResumo").textContent = r.mensagem || "";
+      el("vpeEnvLista").innerHTML = (r.recusados || []).map(function (x) { return "<div>⚠ " + esc(x.mensagem) + "</div>"; }).join("");
+      (r.enviados || []).forEach(function (x) { delete estado.marcadosEmi[x.id]; });
+      carregarEmitidos(); carregar();
+    });
+  }
+
+  function desenharLista() {
+    var itens = (estado.dados.itens || []).filter(function (i) {
+      if (!estado.filtro) return i.estado !== "CONCLUIDO" && i.estado !== "EMITIDO";
+      if (estado.filtro === "CONCLUIDO_HOJE") return i.estado === "CONCLUIDO";
+      return i.estado === estado.filtro;
+    }).filter(passaFiltros);
+    /* ORDEM — pedido do usuário, 09/12/2026: abre como uma caixa de entrada, do
+       mais recente para o mais antigo ("os atuais primeiro e os antigos
+       depois"). As outras duas ordens são escolha de quem está usando. */
+    var ordem = el("vpeFOrdem").value || "recentes";
+    itens = itens.slice().sort(function (a, b) {
+      if (ordem === "recentes") return (b.recebidoTs || 0) - (a.recebidoTs || 0);
+      if (ordem === "antigos") return (a.recebidoTs || 0) - (b.recebidoTs || 0);
+      var pa = PRIORIDADE[a.estado] || 9, pb = PRIORIDADE[b.estado] || 9;
+      return pa !== pb ? pa - pb : (a.recebidoTs || 0) - (b.recebidoTs || 0);
+    });
+    if (!itens.length) {
+      el("vpeLista").innerHTML = "<div class='vpe-vazio'>" + (estado.filtro
+        ? "Nada neste estado." : "Nenhum pedido aguardando. Os novos aparecem aqui depois da leitura da caixa.") + "</div>";
+      return;
+    }
+    if (el("vpeFVer") && el("vpeFVer").value === "pessoa") { desenharPorPessoa(itens); return; }
+    /* UM CARTÃO POR PESSOA E SEMESTRE (desenho aprovado em 09/12/2026): e-mails
+       com a mesma chave (CPF + beneficiário + semestre, lida pela IA) se juntam
+       no do mais urgente/antigo. Sem chave (CPF ou semestre não lidos) não se
+       junta — nunca por palpite. */
+    var av = estado.avisos || {};
+    var grupos = {}, ordem = [];
+    itens.forEach(function (i) {
+      var ch = (av[i.id] && av[i.id].chave) || "";
+      if (ch && grupos[ch]) { grupos[ch].outros.push(i); return; }
+      var g = { principal: i, outros: [] };
+      if (ch) grupos[ch] = g;
+      ordem.push(g);
+    });
+    el("vpeLista").innerHTML = ordem.map(function (g) {
+      var i = g.principal;
+      var todos = [i].concat(g.outros);
+      var r = ROTULOS[i.estado] || ROTULOS[i.estado === "CONCLUIDO" ? "CONCLUIDO_HOJE" : "PRECISA_VOCE"];
+      /* Só o que existe: dado vazio não pode virar " · · " solto na linha. */
+      var meta = [i.cpfMascarado, i.periodo, i.curso, i.beneficiario, i.percentual ? i.percentual + "%" : ""]
+        .filter(function (x) { return x !== undefined && x !== null && String(x).trim() !== ""; })
+        .map(esc).join(" · ");
+      var quando = (i.estado === "CONCLUIDO" ? "recebido " + esc(i.recebidoEm) : espera(i.recebidoTs) + " · " + esc(i.recebidoEm));
+      var extra = "";
+      if (g.outros.length) {
+        extra += "<div class='vpe-grupo'>📧 " + todos.length + " e-mails deste aluno neste semestre: " +
+          todos.map(function (x) {
+            return "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + esc(x.recebidoEm) + "</button>";
+          }).join("·") + "</div>";
+      }
+      var jt = null;
+      todos.forEach(function (x) { if (!jt && av[x.id] && av[x.id].jaTem) jt = av[x.id].jaTem; });
+      if (jt) {
+        extra += "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") +
+          (jt.status ? " (" + esc(String(jt.status).toLowerCase()) + ")" : "") +
+          ". A emissão será barrada pela trava de duplicidade." +
+          (jt.protocolo ? "<button type='button' data-vpe='verVoucher' data-arg='" + esc(jt.protocolo) + "'>Ver voucher</button>" : "") +
+          "</div>";
+      }
+      return "<div class='vpe-item'><div><div class='vpe-item-nome'>" + r[0] + " " + esc(i.nome || i.remetente) +
+        "</div><div class='vpe-item-meta'>" + (meta ? meta + " · " : "") + quando + " · " + esc(i.remetente) + "</div>" +
+        resumoDoItem(i) + extra +
+        "</div><button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(i.id) + "'>Abrir</button></div>";
+    }).join("");
+  }
+
+  /* UMA FICHA POR PESSOA (11/12/2026, pedido do usuário): os e-mails da mesma pessoa — mesmo CPF, ou sem CPF o mesmo endereço — viram uma ficha só, com uma linha por beneficiário/semestre. Só junta por chave segura; nome parecido nunca junta. Nada sai daqui: abrir, validar e pedir documento seguem pelo pedido aberto. */
+  function desenharPorPessoa(itens) {
+    var av = estado.avisos || {}, mapa = {}, fichas = [];
+    itens.forEach(function (i) {
+      var k = i.pessoa || ("ID:" + i.id);
+      if (!mapa[k]) { mapa[k] = { itens: [] }; fichas.push(mapa[k]); }
+      mapa[k].itens.push(i);
+    });
+    el("vpeLista").innerHTML = fichas.map(function (f) {
+      var nome = "", cpf = "", ends = {};
+      f.itens.forEach(function (x) { if (!nome && x.nome) nome = x.nome; if (!cpf && x.cpfMascarado) cpf = x.cpfMascarado; if (x.remetente) ends[x.remetente.toLowerCase()] = 1; });
+      var nEnd = Object.keys(ends).length, sub = {}, linhas = [];
+      /* 15/12/2026 (usuário, "pode fazer os dois"): o MESMO beneficiário com nome lido vira uma linha só, mesmo se um
+         e-mail trouxe o semestre e o outro não. Semestres diferentes, os dois lidos, continuam separados. Sem nome do
+         beneficiário, só junta pela chave de sempre (CPF + beneficiário + semestre). */
+      f.itens.forEach(function (i) {
+        var ch = (av[i.id] && av[i.id].chave) || "", b = vpeBenefChave(i), per = String(i.periodo || "").trim();
+        if (ch && sub[ch]) { sub[ch].outros.push(i); return; }
+        if (b) { var lb = linhas.filter(function (x) { return x.b === b && (!per || !x.per || x.per === per); })[0];
+          if (lb) { lb.outros.push(i); if (!lb.per) lb.per = per; return; } }
+        var l = { p: i, outros: [], b: b, per: per }; if (ch) sub[ch] = l; linhas.push(l);
+      });
+      var quem = nome || f.itens[0].remetente || "";
+      var ini = quem.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).slice(0, 2).join("").toUpperCase() || "?";
+      var cont = { PRONTO: 0, FALTA: 0, outros: 0 }, jaTem = false, falta = [];
+      linhas.forEach(function (l) {
+        var i = l.p;
+        if (i.estado === "PRONTO") cont.PRONTO++; else if (i.estado === "FALTA_DOC") cont.FALTA++; else cont.outros++;
+        var tl = [i].concat(l.outros), temP = tl.some(function (x) { return x.periodo; }), temC = tl.some(function (x) { return x.curso; });
+        tl.forEach(function (x) {
+          if (av[x.id] && av[x.id].jaTem) jaTem = true;
+          (x.pendencias || []).forEach(function (p) { var t = p.split("|"); if (t[0] === "FALTA") { var tx = t.slice(1).join("|");
+            if (l.outros.length && ((temP && /semestre/i.test(tx)) || (temC && /nome do curso/i.test(tx)))) return;
+            if (falta.indexOf(tx) === -1) falta.push(tx); } });
+        });
+      });
+      var ets = "";
+      if (cont.PRONTO) ets += "<span class='vpe-et ok'>" + cont.PRONTO + (cont.PRONTO === 1 ? " pronto" : " prontos") + "</span>";
+      if (cont.FALTA) ets += "<span class='vpe-et al'>" + cont.FALTA + " falta documento</span>";
+      if (cont.outros) ets += "<span class='vpe-et er'>" + cont.outros + " precisa de você</span>";
+      if (jaTem) ets += "<span class='vpe-et al'>⚠ já tem voucher</span>";
+      if (f.itens.length > 1) ets += "<span class='vpe-et'>📧 " + f.itens.length + " e-mails</span>";
+      var ult = f.itens[0], rec = f.itens.slice().sort(function (a, b) { return (b.recebidoTs || 0) - (a.recebidoTs || 0); })[0];
+      ets += "<button type='button' class='btn btn-navy' data-vpe='abrir' data-arg='" + esc(rec.id) + "'>Abrir</button>";
+      var topo = "<div class='vpe-fh'><div class='vpe-av'>" + esc(ini) + "</div><div><div class='vpe-item-nome'>" + esc(quem) + "</div><div class='vpe-item-meta'>" +
+        (cpf ? esc(cpf) + " · " : "CPF não lido · ") + f.itens.length + (f.itens.length === 1 ? " e-mail" : " e-mails juntados") +
+        (nEnd > 1 ? " · de " + nEnd + " endereços" : "") + (ult.recebidoTs ? " · " + espera(ult.recebidoTs) : "") + "</div></div><div class='vpe-ets'>" + ets + "</div></div>" +
+        (falta.length ? "<div class='vpe-falta'><b>O que falta nesta pessoa:</b> " + falta.map(esc).join(" · ") + "</div>" : "");
+      var corpo = linhas.map(function (l) {
+        var i = l.p, r = ROTULOS[i.estado] || ROTULOS[i.estado === "CONCLUIDO" ? "CONCLUIDO_HOJE" : "PRECISA_VOCE"];
+        var cor = i.estado === "PRONTO" || i.estado === "CONCLUIDO" ? "" : i.estado === "FALTA_DOC" ? " al" : i.estado === "NAO_ENCONTRADO" ? " er" : " ne";
+        var tod = [i].concat(l.outros), um = function (k) { var v = ""; tod.forEach(function (x) { if (!v && x[k]) v = x[k]; }); return v; };
+        var desc = [i.beneficiario || "Titular", um("periodo"), um("curso"), i.percentual ? i.percentual + "%" : ""]
+          .filter(function (x) { return x !== undefined && x !== null && String(x).trim() !== ""; }).map(esc).join(" · ");
+        var mais = l.outros.length ? "<div class='vpe-grupo'>📧 " + (l.outros.length + 1) + " e-mails deste aluno: " +
+          tod.map(function (x) { return esc(x.recebidoEm); }).join(" · ") + "</div>" : "";
+        var jt = null; [i].concat(l.outros).forEach(function (x) { if (!jt && av[x.id] && av[x.id].jaTem) jt = av[x.id].jaTem; });
+        var ja = jt ? "<div class='vpe-jatem'>⚠ JÁ TEM VOUCHER NESTE SEMESTRE — " + esc(jt.protocolo || "") + ". A emissão será barrada pela trava de duplicidade." +
+          (jt.protocolo ? "<button type='button' data-vpe='verVoucher' data-arg='" + esc(jt.protocolo) + "'>Ver voucher</button>" : "") + "</div>" : "";
+        return "<div class='vpe-fl" + cor + "'><div><div class='vpe-fl-d'>" + r[0] + " " + desc + " <span class='vpe-item-meta'>· " + esc(i.recebidoEm) + "</span></div>" +
+          resumoDoItem(l.outros.length ? Object.assign({}, i, { pendencias: tod.reduce(function (a, x) { (x.pendencias || []).forEach(function (p) {
+            if (a.indexOf(p) < 0 && !(um("periodo") && /semestre/i.test(p)) && !(um("curso") && /nome do curso/i.test(p))) a.push(p); }); return a; }, []) }) : i) + mais + ja + "</div></div>";
+      }).join("");
+      return "<div class='vpe-fc'>" + topo + corpo + "</div>";
+    }).join("");
+  }
+
+  function filtrar(k) { estado.filtro = estado.filtro === k ? "" : k; desenharCards(); desenharLista(); }
+
+
+  /* 18/12/2026 (usuário, item 5): "arquivar pedidos de semestres passados … colocar um check para arquivar". A lista mostra
+     os pedidos abertos de semestre que já passou (ou sem semestre, há mais de 120 dias); só o marcado é arquivado. Nada é
+     enviado e nada é apagado (servidor: VoucherPedidosArquivar.gs). */
+  function arqFechar() { var m = el("vpeArqModal"); if (m && m.parentNode) m.parentNode.removeChild(m); }
+  function arqAbrir() {
+    arqFechar();
+    var ov = document.createElement("div"); ov.id = "vpeArqModal"; ov.className = "of-modal-overlay aberto";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100040;display:flex;align-items:center;justify-content:center;";
+    ov.innerHTML = "<div style='background:#fff;color:#0f172a;border-radius:16px;width:min(860px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);'>" +
+      "<div style='padding:16px 20px;background:var(--navy,#001f4d);color:#fff;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center;'>" +
+      "<b>🗄 Arquivar pedidos de semestres passados</b><button type='button' data-arq='fechar' style='background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;'>✕</button></div>" +
+      "<div id='vpeArqCorpo' style='padding:14px 20px;overflow:auto;flex:1;'>Carregando…</div>" +
+      "<div style='padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;'>" +
+      "<span id='vpeArqConta' style='font-size:13px;color:#475569;'></span><span><button type='button' class='btn-outline' data-arq='fechar'>Voltar</button> " +
+      "<button type='button' class='btn-navy' data-arq='arquivar' id='vpeArqBt' disabled>🗄 Arquivar marcados</button></span></div></div>";
+    document.body.appendChild(ov);
+    ov.addEventListener("click", function (ev) {
+      var a = ev.target.closest ? ev.target.closest("[data-arq]") : null; if (!a) return;
+      var k = a.getAttribute("data-arq");
+      if (k === "fechar") arqFechar();
+      else if (k === "todos") { var on = a.getAttribute("data-on") !== "1"; ov.querySelectorAll("input[data-arq-id]").forEach(function (c) { c.checked = on; }); a.setAttribute("data-on", on ? "1" : ""); a.textContent = on ? "Desmarcar todos" : "Marcar todos"; arqContar(); }
+      else if (k === "arquivar") arqConfirmar();
+    });
+    ov.addEventListener("change", arqContar);
+    rodar("voucherPedidosArquivaveis", [], function (r) {
+      if (!r || !r.ok) { el("vpeArqCorpo").textContent = (r && r.mensagem) || "Não consegui listar."; return; }
+      estado.arq = r.itens || [];
+      el("vpeArqCorpo").innerHTML = !estado.arq.length
+        ? "<p style='color:#475569;'>Nenhum pedido de semestre passado na Entrada. Semestres abertos: <b>" + esc((r.abertos || []).join(" e ")) + "</b>.</p>"
+        : "<p style='margin:0 0 10px;color:#475569;font-size:13px;'>Semestres abertos: <b>" + esc((r.abertos || []).join(" e ")) + "</b>. Marque os pedidos que podem sair da Entrada. " +
+          "Nenhum e-mail é enviado e nada é apagado; se a pessoa escrever de novo, o pedido volta como mensagem nova.</p>" +
+          "<button type='button' class='btn-outline' data-arq='todos' style='margin-bottom:8px;'>Marcar todos</button>" +
+          "<table style='width:100%;border-collapse:collapse;font-size:13px;'><thead><tr style='text-align:left;color:#475569;'><th></th><th>Pessoa</th><th>Semestre</th><th>Recebido</th><th>Por quê</th></tr></thead><tbody>" +
+          estado.arq.map(function (x) {
+            return "<tr style='border-top:1px solid #f1f5f9;'><td style='padding:6px 4px;'><input type='checkbox' data-arq-id='" + esc(x.id) + "'></td>" +
+              "<td style='padding:6px 4px;'><b>" + esc(x.nome) + "</b>" + (x.beneficiario ? " <small style='color:#64748b;'>(" + esc(x.beneficiario) + ")</small>" : "") +
+              "<div style='color:#64748b;font-size:11.5px;'>" + esc(x.email) + "</div></td><td>" + esc(x.periodo || "—") + "</td><td>" + esc(x.recebido) + "</td>" +
+              "<td style='color:#92400e;'>" + esc(x.motivo) + "</td></tr>";
+          }).join("") + "</tbody></table>";
+      arqContar();
+    });
+  }
+  function arqMarcados() { return Array.prototype.map.call(document.querySelectorAll("#vpeArqModal input[data-arq-id]:checked"), function (c) { return c.getAttribute("data-arq-id"); }); }
+  function arqContar() {
+    var n = arqMarcados().length, bt = el("vpeArqBt");
+    if (el("vpeArqConta")) el("vpeArqConta").textContent = n ? n + " marcado(s)" : "Nenhum marcado";
+    if (bt) { bt.disabled = !n; bt.textContent = "🗄 Arquivar marcados" + (n ? " (" + n + ")" : ""); }
+  }
+  function arqConfirmar() {
+    var ids = arqMarcados(); if (!ids.length) return;
+    var bt = el("vpeArqBt");
+    if (bt.getAttribute("data-confirmar") !== "1") {
+      bt.setAttribute("data-confirmar", "1"); bt.textContent = "Confirmar: arquivar " + ids.length + " pedido(s)"; bt.style.background = "#b45309"; return;
+    }
+    bt.disabled = true; bt.textContent = "Arquivando…";
+    rodar("voucherPedidosArquivar", [ids], function (r) {
+      if (!r || !r.ok) { aviso((r && r.mensagem) || "Não consegui arquivar.", "err"); bt.disabled = false; bt.removeAttribute("data-confirmar"); arqContar(); return; }
+      aviso(r.mensagem, "ok"); arqFechar(); carregar();
+    });
+  }
+  function lerAgora() {
+    var b = el("vpeBtnLer"); b.disabled = true; b.textContent = "Lendo… (até 2 min)";
+    rodar("voucherPedidosLerAgora", [], function (r) {
+      b.disabled = false; b.textContent = "↻ Ler agora";
+      aviso(r.mensagem || (r.ok ? "Leitura concluída." : "Falha na leitura."), r.ok ? "ok" : "err");
+      carregar();
+    });
+  }
+
+  /* ── o pedido aberto ── */
+  /* "Filho · Eduardo Silveira Rocha" → "FILHO|EDUARDO SILVEIRA ROCHA"; sem nome do beneficiário (ou titular), "". */
+  function vpeBenefChave(i) {
+    var t = String(i.beneficiario || "").split(" · ");
+    if (t.length < 2 || !t[1].trim()) return "";
+    return (t[0] + "|" + t[1]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  }
+  /* PEDIDOS DESTA PESSOA (15/12/2026): na conferência, um botão para cada pedido da mesma pessoa (mesma chave de
+     pessoa da ficha: CPF, ou o e-mail). Clicar troca a conferência sem fechar a janela. */
+  function desenharIrmaos(id) {
+    var box = el("vpeMIrmaos"); if (!box) return;
+    var todos = (estado.dados && estado.dados.itens) || [], eu = todos.filter(function (x) { return x.id === id; })[0];
+    var irm = eu && eu.pessoa ? todos.filter(function (x) {
+      return x.pessoa === eu.pessoa && (x.id === id || (x.estado !== "CONCLUIDO" && x.estado !== "EMITIDO")); }) : [];
+    if (irm.length < 2) { box.style.display = "none"; box.innerHTML = ""; return; }
+    irm.sort(function (a, b) { return (b.recebidoTs || 0) - (a.recebidoTs || 0); });
+    box.innerHTML = "<span>Pedidos desta pessoa:</span>" + irm.map(function (x) {
+      var t = String(x.beneficiario || "").split(" · "), q = t.length > 1 ? t[0].charAt(0).toUpperCase() + t[0].slice(1).toLowerCase() + " · " + String(t[1]).trim().split(/\s+/)[0] : (x.beneficiario || "Titular");
+      var rot = [q, x.periodo, x.recebidoEm].filter(function (v) { return v && String(v).trim(); }).map(esc).join(" · ");
+      return x.id === id ? "<button type='button' class='on' disabled>" + rot + "</button>"
+        : "<button type='button' data-vpe='abrir' data-arg='" + esc(x.id) + "'>" + rot + "</button>";
+    }).join("");
+    box.style.display = "";
+  }
+  function abrir(id) {
+    /* Enquanto carrega, nada do pedido anterior fica na tela (o usuário viu
+       o título "Carregando…" em cima dos dados de outra pessoa). */
+    estado.atual = null;
+    el("vpeMTitulo").textContent = "Carregando o pedido…"; el("vpeMSub").textContent = "";
+    el("vpeMResumo").textContent = "";
+    var sk = "<div class='sg-carregando' style='width:45%'></div><div class='sg-carregando'></div><div class='sg-carregando' style='width:75%'></div>";
+    el("vpeMMensagens").innerHTML = sk;
+    ["vpeMAnexos", "vpeMPrev", "vpeMPend", "vpeMCampos", "vpeMAcoes", "vpeMHist"].forEach(function (k) { el(k).innerHTML = ""; });
+    avisoLimpar();
+    if (el("vpeMEscola")) el("vpeMEscola").style.display = "none";
+    if (el("vpeMMem")) el("vpeMMem").style.display = "none";
+    desenharIrmaos(id);
+    el("vpeModal").classList.add("aberto");
+    sisgepCarregarPdfJs_();
+    rodar("voucherPedidosDetalhe", [id], mostrar);
+  }
+
+  /* MEMÓRIA DESTA PESSOA (14/12/2026): os vouchers dela e o que a equipe já corrigiu (VoucherMemoriaPessoa.gs). */
+  function desenharMemoria(m) {
+    var box = el("vpeMMem");
+    if (!box) return;
+    box.style.display = m ? "" : "none";
+    if (!m) { box.innerHTML = ""; return; }
+    function rot(k) { var c = CAMPOS.filter(function (x) { return x[0] === k; })[0]; return c ? c[1] : k; }
+    function linha(esq, dir) { return "<div class='l'><span>" + esq + "</span><small>" + esc(dir || "") + "</small></div>"; }
+    var cpf = String(m.cpf || "").replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+    var h = "<b class='t'>🧠 Memória desta pessoa</b> <span class='vpe-chip'>" + esc(m.chave === "CPF" && cpf ? "CPF " + cpf : "pelo e-mail") + "</span>";
+    (m.vouchers || []).forEach(function (v) {
+      h += linha("<b>" + esc(v.protocolo) + "</b>" + [v.periodo, v.beneficiario, v.curso, v.instituicao, v.percentual ? v.percentual + "%" : ""]
+        .filter(Boolean).map(function (x) { return " · " + esc(x); }).join(""),
+        [v.emitido ? "emitido " + v.emitido : String(v.status || "").toLowerCase(), v.conferidoPor ? "conferido por " + v.conferidoPor : ""].filter(Boolean).join(" · "));
+    });
+    (m.correcoes || []).forEach(function (c) {
+      h += linha("<b>Pedido " + esc(c.data) + "</b> · " + esc(rot(c.campo).toLowerCase()) + " corrigido: " + esc(c.de || "—") + " → <b>" + esc(c.para) + "</b>",
+        c.quem ? "por " + String(c.quem).split("@")[0].replace(/^./, function (x) { return x.toUpperCase(); }) : "");
+    });
+    if (m.escola || m.telefone) {
+      h += linha((m.escola ? "Trabalha em: <b>" + esc(m.escola) + "</b>" : "") + (m.telefone ? (m.escola ? " · " : "") + "Tel. " + esc(m.telefone) : ""),
+        m.total ? m.total + (m.total > 1 ? " vouchers" : " voucher") + (m.desde ? " desde " + m.desde : "") : "");
+    }
+    box.innerHTML = h;
+  }
+
+  function mostrar(d) {
+    if (!d.ok) { aviso(d.mensagem, "err"); fechar(); return; }
+    estado.atual = d;
+    var it = d.item;
+    el("vpeModal").setAttribute("data-pedido", it.id);
+    el("vpeMTitulo").textContent = (ROTULOS[it.estado] || ["", ""])[0] + " " + (it.nome || it.remetente);
+    el("vpeMSub").textContent = d.assunto + " · " + it.remetente + " · caixa " + it.caixa.toLowerCase() +
+      (it.protocolo ? " · protocolo " + it.protocolo : "") + (d.confirmadoPor ? " · associado confirmado por " + d.confirmadoPor : "");
+    el("vpeMResumo").textContent = d.resumoIA ? "Leitura da IA: " + d.resumoIA : "";
+    el("vpeMMensagens").innerHTML = (d.mensagens || []).map(sisgepMsgHtml).join("") ||
+      "<div class='vpe-vazio'>Conversa indisponível.</div>";
+    var anexos = d.anexos || [];
+    el("vpeMAnexosTit").textContent = "Anexos" + (anexos.length ? " (" + anexos.length + ")" : "");
+    el("vpeMAnexos").innerHTML = anexos.map(function (a) {
+      return sisgepAnexoHtml(a, { attr: "data-vpe",
+        etiqueta: a.classificacao || (a.lidoPelaIA ? "não identificado" : "não lido pela IA"),
+        ruim: !a.classificacao || a.legivel === false, pessoa: a.nomePessoa, nota: a.legivel === false ? "ilegível" : "" });
+    }).join("") || "<div style='font-size:12.5px;color:#64748b;'>Nenhum anexo.</div>";
+    el("vpeMPrev").innerHTML = "<div style='padding:18px;font-size:12px;color:#64748b;'>Clique em \"Ver\" para abrir um anexo aqui.</div>";
+    /* A prévia já abre com a prova de vínculo (ou o primeiro anexo): é o
+       que se confere primeiro. Pedido do usuário em 30/10/2026. */
+    var principal = sisgepAnexoPrincipal(anexos);
+    if (principal) verAnexo(Number(principal.indice));
+
+    var pend = d.pendencias || [];
+    el("vpeMPend").innerHTML = pend.length ? pend.map(function (p) {
+      return "<span class='vpe-chip " + esc(p.tipo) + "'>" + esc(p.texto) + "</span>";
+    }).join("") : "<div class='vpe-ok'>Tudo conferido: associado na relação, documentos e dados completos.</div>";
+
+    desenharEscola(d, it.estado);
+    desenharMemoria(d.memoria);
+    var concl = it.estado === "CONCLUIDO";
+    var htmlCampo = {};
+    /* 18/12/2026 (usuário): "a instituição de ensino automaticamente tem que buscar a da mãe ou do pai" — sem instituição
+       lida, vem a escola onde o associado trabalha, com a origem à vista; se o filho estuda em outra unidade, edita. */
+    if (d.campos.modalidade && String(d.campos.modalidade.valor || "").toUpperCase() === "CRECHE") d.campos.modalidade.valor = "EDUCACAO_INFANTIL";
+    /* 18/12/2026 (usuário, item 2): "sempre o semestre corrente" — sem semestre no e-mail, vem o que o sindicato oferece
+       agora (o mesmo do texto padrão: o último dos semestres abertos), com a origem à vista; continua editável. */
+    var cPer = d.campos.periodo, perOf = ((d.opcoes && d.opcoes.periodos) || []).slice(-1)[0];
+    if (!concl && perOf && (!cPer || !String(cPer.valor || "").trim())) d.campos.periodo = { valor: perOf, origem: "semestre corrente — confira" };
+    var cInst = d.campos.instituicao, cEsc = d.campos.escola;
+    if (!concl && (!cInst || !String(cInst.valor || "").trim()) && cEsc && String(cEsc.valor || "").trim()) {
+      d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a escola onde o associado trabalha — confira" };
+    }
+    CAMPOS.forEach(function (c) { htmlCampo[c[0]] = (function () {
+      var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
+      var lista = Array.isArray(c[2]) ? c[2] : (c[2] ? (d.opcoes[c[2]] || []) : null);
+      var origem = f.origem || "";
+      var cls = /editado/.test(origem) ? "edit" : /^memória/.test(origem) ? "mem" : /sugerido/.test(origem) ? "sug" : /IA/.test(origem) ? "ia" : "";
+      var input;
+      if (lista) {
+        var vals = lista.slice(); if (f.valor && vals.indexOf(String(f.valor)) === -1) vals.unshift(String(f.valor));
+        input = "<select data-k='" + chave + "'" + (concl ? " disabled" : "") + "><option value=''>—</option>" +
+          vals.map(function (v) { return "<option value='" + esc(v) + "'" + (String(v) === String(f.valor) ? " selected" : "") + ">" + esc(rotOpc(chave, v)) + "</option>"; }).join("") + "</select>";
+      } else {
+        input = "<input data-k='" + chave + "' value='" + esc(f.valor) + "'" + (concl ? " disabled" : "") + ">";
+      }
+      return "<div class='vpe-campo' data-campo='" + chave + "'><label>" + esc(c[1]) + "</label>" + input +
+        "<small class='" + cls + "'>" + esc(origem ? "↳ " + origem : "") + "</small></div>";
+    })(); });
+    /* 17/12/2026 (usuário: "conferência deveria ter dados do titular" / "dados do dependente"): titular separado e
+       o beneficiário num cartão; os outros dependentes, em cartões com os MESMOS campos (depsDesenhar). */
+    var TIT = ["nome", "cpf", "telefone", "rg", "escola", "comprovanteVinculo"];
+    var as = d.associado;
+    el("vpeMCampos").innerHTML = "<h4 class='vpe-gr'>👤 Titular (associado)</h4>" +
+      "<div class='vpe-base " + (as ? "ok" : "no") + "'>" + (as ? "✓ <b>" + (as.filiado ? "Associado(a)" : "Na base, marcado como NÃO filiado") + "</b> na base do sindicato" +
+        (as.nome ? " · " + esc(as.nome) : "") + (as.escola ? " · " + esc(as.escola) : "") : "✗ <b>Não encontrado</b> na base do sindicato pelo CPF/e-mail") + "</div>" +
+      "<div class='vpe-campos'>" + TIT.map(function (k) { return htmlCampo[k]; }).join("") + "</div>" +
+      "<h4 class='vpe-gr' id='vpeMBenTit'>🎓 Primeiro dependente</h4><div class='vpe-campos vpe-cartao'>" +
+      ["tipoBeneficiario", "nomeBeneficiario", "dataNascimento", "ordemFilho", "curso", "modalidade", "area", "instituicao", "emailInstituicao", "periodo", "regime"]
+        .map(function (k) { return htmlCampo[k] || ""; }).join("") + "</div>";   // a mesma ordem dos cartões dos outros dependentes
+    ajustarBeneficiario();
+    ajustarNivel();
+    depsCarregar(it, concl);
+    sisgepHistoricoVoucher(el("vpeMHist"), it.protocolo);
+    estado.pct = { conv: d.percentual ? d.percentual.valor : "", origem: d.percentual ? d.percentual.origem : "", base: "", recalc: false };
+    estado.pctManual = false; el("vpeMPctMan").innerHTML = "";
+    desenharPct();
+
+    var temResposta = !concl && (it.estado === "FALTA_DOC" || it.estado === "NAO_ENCONTRADO" || it.estado === "PRECISA_VOCE" || it.estado === "AGUARDANDO");
+    estado.temResposta = temResposta;
+    el("vpeMRespostaBox").style.display = temResposta ? "" : "none";
+    el("vpeMResposta").value = d.respostaSugerida || "";
+    montarFalta(d, temResposta && it.estado !== "NAO_ENCONTRADO");
+    el("vpeMJustBox").style.display = "none";
+    el("vpeMJust").value = "";
+    estado.modo = "";
+    /* Situação sindical: quem decide é a Secretaria (como na Nova solicitação), sem pré-seleção.
+       Só vem marcada se ela já decidiu neste pedido (09/12/2026). */
+    estado.sind = estado.sindPorId[it.id] || (d.confirmadoPor ? "ASSOCIADO" : "");
+    estado.previaId = ""; estado.conferi = false;
+    el("vpeMPreviaBox").style.display = "none"; el("vpeMPreviaFrame").srcdoc = "";
+    desenharSind(d);
+    aplicarSind();
+    estado.presencialPronto = "";
+    botoes(it.estado);
+    atualizarRegras();
+    /* reaberto já marcado como não associado: monta de novo a orientação presencial (o texto da caixa era o do pedido) */
+    if (estado.sind === "NAO_ASSOCIADO" && it.estado !== "CONCLUIDO" && it.estado !== "EMITIDO") escolherSind("NAO_ASSOCIADO");
+  }
+
+  /* REGRAS AO VIVO (09/12/2026): as mesmas da Nova solicitação, antes de emitir. Só mostra; quem decide é você. */
+  function atualizarRegras() {
+    var box = el("vpeMRegras");
+    var d = estado.atual;
+    if (!d || !d.item || estado.sind !== "ASSOCIADO" || d.item.estado === "CONCLUIDO" || d.item.estado === "EMITIDO") { box.innerHTML = ""; return; }
+    var meu = ++estado.regrasSeq, id = d.item.id;
+    rodar("voucherPedidosRegras", [id, camposDaTela()], function (r) {
+      if (meu !== estado.regrasSeq || !estado.atual || estado.atual.item.id !== id) return;
+      if (!r.ok) { box.innerHTML = ""; return; }
+      estado.pct = { conv: r.percentual || "", origem: "", base: r.base || "", recalc: true };
+      desenharPct();
+      box.innerHTML = (r.linhas || []).map(function (l) {
+        return "<div class='" + esc(l.tipo) + "'>" + (l.tipo === "ok" ? "✔ " : l.tipo === "aviso" ? "⚠ " : "✖ ") + esc(l.texto) + "</div>";
+      }).join("");
+    });
+  }
+  /* PERCENTUAL (14/12/2026, opção A + B): o do alto acompanha os campos (A); "✏️ Alterar" põe à mão, com motivo (B). */
+  function desenharPct() {
+    var d = estado.atual, p = estado.pct || {};
+    if (!d || !d.item) return;
+    var concl = d.item.estado === "CONCLUIDO" || d.item.estado === "EMITIDO";
+    var man = estado.pctManual ? String((el("vpeMPctValor") || {}).value || "").trim() : "";
+    if (man && String(p.conv) === man) man = "";   // igual ao da convenção não é "alterado à mão"
+    var linha;
+    if (man) linha = "Percentual: <b>" + esc(man) + "%</b> <small>(alterado à mão" + (p.conv !== "" ? " — convenção: " + esc(p.conv) + "%" : "") + ")</small>";
+    else if (p.conv !== "" && p.conv !== undefined) linha = "Percentual: <b>" + esc(p.conv) + "%</b> <small>(" +
+      esc(p.recalc ? "recalculado: " + p.base : p.origem) + ")</small>";
+    else linha = "<small>" + (p.recalc ? "A convenção não prevê percentual para estes dados." : "Percentual calculado na criação, pela regra da convenção.") + "</small>";
+    if (!concl && !estado.pctManual) linha += "<button type='button' class='btn btn-outline' data-vpe='alterarPct'>✏️ Alterar</button>";
+    el("vpeMPctLinha").innerHTML = linha;
+    var av = el("vpeMPctAviso");
+    if (av) av.style.display = man ? "" : "none";
+    if (av) av.textContent = p.conv !== "" && p.conv !== undefined
+      ? "⚠ Fora da convenção (" + p.conv + "%). Fica registrado quem alterou."
+      : "⚠ A convenção não prevê percentual para estes dados. Fica registrado quem alterou.";
+  }
+  function alterarPct() {
+    estado.pctManual = true;
+    el("vpeMPctMan").innerHTML = "<div class='vpe-pct-man'>Percentual: <input id='vpeMPctValor' type='number' min='1' max='100' style='width:64px;' value='" +
+      esc(estado.pct && estado.pct.conv !== undefined ? estado.pct.conv : "") + "'> %<br>" +
+      "Motivo (opcional): <input id='vpeMPctMotivo' style='width:60%;' placeholder='por que fora da convenção'><br>" +
+      "<span class='av' id='vpeMPctAviso'></span>" +
+      "<button type='button' class='btn btn-outline' data-vpe='pctConvencao' style='height:26px;padding:0 10px;font-size:11.5px;margin-top:4px;'>Voltar ao da convenção</button></div>";
+    desenharPct();
+    el("vpeMPctValor").focus();
+  }
+  function pctConvencao() { estado.pctManual = false; el("vpeMPctMan").innerHTML = ""; desenharPct(); }
+  /* O que vai para a prévia: nada, se não foi alterado (ou ficou igual ao da convenção); senão valor + motivo. */
+  function pctParaEnviar() {
+    if (!estado.pctManual) return {};
+    var v = String(el("vpeMPctValor").value || "").trim().replace(",", "."), m = String(el("vpeMPctMotivo").value || "").trim();
+    if (!v || (estado.pct && String(estado.pct.conv) === v)) return {};
+    var n = Number(v);
+    if (isNaN(n) || n <= 0 || n > 100) { el("vpeMPctValor").focus(); return { erro: "O percentual precisa ser um número entre 1 e 100." }; }
+    /* 18/12/2026 (usuário): "quando alterar ele deve aceitar e ajustar e salvar sempre" — o motivo é opcional;
+       sem motivo escrito, fica registrado quem alterou e que foi na conferência. */
+    if (m.length < 5) m = "Percentual alterado na conferência" + (m ? " — " + m : "") + " (sem motivo escrito).";
+    return { percentualManual: n, motivoPercentual: m };
+  }
+  function regrasDepois() {
+    if (estado.regrasTimer) clearTimeout(estado.regrasTimer);
+    estado.regrasTimer = setTimeout(atualizarRegras, 400);
+  }
+
+  function desenharSind(d) {
+    var it = d.item, a = d.associado;
+    var concl = it.estado === "CONCLUIDO" || it.estado === "EMITIDO";
+    var pista = a ? "Base do sindicato: encontrada (" + esc(a.nome || "") + (a.escola ? " · " + esc(a.escola) : "") +
+      (a.filiado === false ? " · constava como não filiado" : "") + ")."
+      : "Base do sindicato: não encontrada. Isso não decide: muita gente é sindicalizada e a escola não repassa. Confira o contracheque.";
+    var cx = el("vpeMSind");
+    if (concl) { cx.style.display = "none"; cx.innerHTML = ""; return; }
+    cx.style.display = "";
+    cx.innerHTML = "<h4 style='margin:0 0 2px;'>1 · Situação sindical <span style='text-transform:none;letter-spacing:0;font-weight:600;'>— quem decide é você</span></h4>" +
+      "<div class='vpe-sind-bt'><button type='button' data-vpe='sind' data-arg='ASSOCIADO'>Associado</button>" +
+      "<button type='button' data-vpe='sind' data-arg='NAO_ASSOCIADO'>Não associado</button></div>" +
+      "<small>" + pista + " O desconto sindical pode ter outro nome no contracheque: a decisão é sua.</small>";
+  }
+
+  function aplicarSind() {
+    var cx = el("vpeMSind");
+    Array.prototype.forEach.call(cx.querySelectorAll(".vpe-sind-bt button"), function (b) {
+      var v = b.getAttribute("data-arg");
+      b.className = estado.sind === v ? (v === "ASSOCIADO" ? "on-assoc" : "on-nao") : "";
+    });
+    var st = estado.atual.item.estado;
+    if (st === "CONCLUIDO" || st === "EMITIDO") { el("vpeMDados").style.display = ""; return; }
+    var nao = estado.sind === "NAO_ASSOCIADO";
+    el("vpeMDados").style.display = nao ? "none" : "";
+    el("vpeMRespostaBox").style.display = nao ? "" : (estado.temResposta && estado.sind ? "" : "none");
+    el("vpeMFaltaBox").style.display = (!nao && estado.faltaBase) ? "" : "none";
+    /* "Voltar ao modelo" refaz o texto do "pedir o que falta": não vale para a orientação presencial. */
+    el("vpeMVoltarModelo").style.display = nao ? "none" : "";
+    el("vpeMResposta").style.height = nao ? "340px" : "";
+  }
+
+  function escolherSind(v) {
+    var d = estado.atual; if (!d || !d.item) return;
+    var it = d.item;
+    if (it.estado === "CONCLUIDO" || it.estado === "EMITIDO") return;
+    estado.sindPorId[it.id] = v;
+    if (v === "ASSOCIADO" && it.estado === "NAO_ENCONTRADO") { confirmarAssociado(); return; }
+    estado.sind = v;
+    if (v === "NAO_ASSOCIADO") {
+      travar(true);
+      estado.presencialPronto = "";
+      el("vpeMResposta").value = "";
+      rodar("voucherPedidosTextoPresencial", [it.id, camposDaTela()], function (r) {
+        travar(false);
+        if (!r || !r.ok) { aviso((r && r.mensagem) || "Não consegui montar o texto.", "err"); return; }
+        estado.presencialPronto = it.id;
+        el("vpeMResposta").value = r.texto;
+        estado.textoSugerido = r.texto; estado.editado = false;
+        aplicarSind(); botoes(it.estado);
+      });
+      aplicarSind(); botoes(it.estado);
+      return;
+    }
+    el("vpeMResposta").value = d.respostaSugerida || "";
+    estado.textoSugerido = d.respostaSugerida || "";
+    aplicarSind(); botoes(it.estado);
+    atualizarRegras();
+  }
+
+  function botoes(st) {
+    var b = [], s = estado.sind;
+    function add(rot, cls, fn, arg) {
+      b.push("<button type='button' class='btn " + cls + "' data-vpe='" + fn + "'" + (arg ? " data-arg='" + arg + "'" : "") + ">" + rot + "</button>");
+    }
+    function nota(t) { b.push("<div style='flex-basis:100%;font-size:12.5px;color:#64748b;margin-bottom:6px;'>" + t + "</div>"); }
+    /* Desenho de 09/12/2026: decidir se é associado, conferir a leitura, emitir e enviar. Ponto.
+       Sem Salvar e reconferir, Descartar nem Emitir sem enviar neste modal. */
+    if (st === "EMITIDO") {
+      nota("📄 Voucher emitido — está em <b>2 · Emitidos, aguardando envio</b>. Envie por lá, com a data do envio.");
+    } else if (st !== "CONCLUIDO") {
+      if (!s) {
+        nota("Marque acima se a pessoa é <b>Associado</b> ou <b>Não associado</b> para ver as ações.");
+      } else if (s === "NAO_ASSOCIADO") {
+        /* 18/12/2026: o botão só aparece com a orientação presencial já montada no texto (antes dava para enviar o texto
+           anterior — o pedido de RG/CNH — enquanto ela carregava). */
+        if (estado.presencialPronto !== estado.atual.item.id) nota("⏳ Montando a orientação presencial…");
+        else {
+          nota("Sai na conversa do aluno, com a assinatura da Secretaria, e o pedido é concluído. Confira o texto ao lado.");
+          add("📍 Enviar orientação presencial", "btn-teal", "responder", "SEDE");
+        }
+        add("🔓 Emitir com autorização", "btn-outline", "emitirAutorizado");
+        var comAut = true;
+      } else {
+        var previa = estado.previaId === estado.atual.item.id;
+        b.push("<label style='flex-basis:100%;display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin-bottom:6px;'>" +
+          "<input type='checkbox' id='vpeMConferi' data-conferi='1' style='margin-top:3px;'" + (estado.conferi ? " checked" : "") + "> <span>Conferi a leitura da IA com o e-mail e os documentos. " +
+          "Fica registrado que foi você; ao emitir, o voucher vai, datado de hoje, para <b>" +
+          esc(estado.atual && estado.atual.item ? estado.atual.item.remetente : "") + "</b>.</span></label>");
+        if (previa) {
+          add("← Corrigir dados", "btn-outline", "corrigir");
+          add("🎓 Emitir e enviar", "btn-teal", "salvarAprovar");   /* 15/12/2026: abre o envio da Nova solicitação (e-mail padrão) */
+        } else {
+          if (st !== "PRONTO") add("✉ Pedir o que falta", "btn-outline", "responder", "COMPLEMENTO");
+          add("👁 Ver prévia do certificado", "btn-outline", "verPrevia");
+          add("✅ Salvar e aprovar", "btn-teal", "salvarAprovar");
+          if (st !== "PRONTO") var comObs = true;
+        }
+      }
+    }
+    b.push("<button type='button' class='btn btn-outline' data-vpe='fechar'>Voltar</button>");
+    el("vpeMAcoes").innerHTML = b.join("");
+    if (comObs) mostrarObs(); else if (comAut) mostrarObs(true); else if (el("vpeMJustBox") && /no-rodape/.test(el("vpeMJustBox").className)) el("vpeMJustBox").style.display = "none";
+    faltaTexto();
+  }
+  /* 15/12/2026 (usuário: "O e-mail que vai sair não deveria aparecer somente quando ficar devendo documento" → desenho → "pode"):
+     nada marcado como faltando = o "E-mail que vai sair" e o "Pedir o que falta" somem. Não associado (orientação) não muda. */
+  function faltaTexto() {
+    var tem = estado.sind === "NAO_ASSOCIADO" || !estado.faltaBase || estado.editado || itensMarcados().length > 0;
+    var cab = document.querySelector("#vpeMRespostaBox .vpe-texto-cab"), bt = document.querySelector("#vpeMAcoes [data-vpe='responder'][data-arg='COMPLEMENTO']");
+    if (cab) cab.style.display = tem ? "" : "none";
+    el("vpeMResposta").style.display = tem ? "" : "none";
+    el("vpeMSemFalta").style.display = tem ? "none" : "";
+    if (bt) bt.style.display = tem ? "" : "none";
+  }
+
+  /* ── O QUE ESTÁ FALTANDO (29/10/2026) ──
+     Os itens marcados montam o texto com as peças fixas que vêm do
+     servidor (o mesmo modelo dos dois lados). A pessoa pode editar o texto;
+     se editou, mudar os itens NÃO apaga a edição — só avisa. */
+  function montarFalta(d, mostrar) {
+    var c = d.complemento || null;
+    estado.comp = c;
+    estado.textoSugerido = d.respostaSugerida || "";
+    estado.editado = false;
+    estado.faltaBase = !!(mostrar && c);
+    el("vpeMFaltaBox").style.display = (mostrar && c) ? "" : "none";
+    el("vpeMTextoAviso").style.display = "none";
+    el("vpeMTextoEditado").style.display = "none";
+    if (!mostrar || !c) { el("vpeMFalta").innerHTML = ""; return; }
+    var grupo = "", h = [];
+    c.itens.forEach(function (i) {
+      if (i.grupo !== grupo) { grupo = i.grupo; h.push("<h5>" + esc(grupo) + "</h5>"); }
+      var sug = Object.prototype.hasOwnProperty.call(c.sugeridos || {}, i.id);
+      h.push("<label><input type='checkbox' class='vpe-falta-chk' data-id='" + esc(i.id) + "'" + (sug ? " checked" : "") + "> <span>" +
+        esc(i.rotulo) + (sug ? " <small>marcado pelo sistema</small>" : "") + "</span></label>" +
+        (i.complemento ? "<input type='text' class='vpe-falta-txt' data-id='" + esc(i.id) + "' placeholder='qual documento?'>" : ""));
+    });
+    h.push("<h5>Outro</h5><input type='text' class='vpe-falta-txt' data-id='OUTRO' placeholder='escreva aqui, se faltar algo fora da lista' style='margin-left:0;max-width:100%;'>");
+    el("vpeMFalta").innerHTML = h.join("");
+  }
+  function itensMarcados() {
+    var c = estado.comp; if (!c) return [];
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMFalta .vpe-falta-chk"), function (x) {
+      if (!x.checked) return;
+      var id = x.getAttribute("data-id");
+      var item = c.itens.filter(function (i) { return i.id === id; })[0];
+      var txt = document.querySelector("#vpeMFalta .vpe-falta-txt[data-id='" + id + "']");
+      var pedir = (c.sugeridos && c.sugeridos[id]) || (item && item.pedir) || "";
+      if (txt && txt.value.trim()) pedir += ": " + txt.value.trim();
+      out.push({ id: id, pedir: pedir });
+    });
+    var outro = document.querySelector("#vpeMFalta .vpe-falta-txt[data-id='OUTRO']");
+    if (outro && outro.value.trim()) out.push({ id: "OUTRO", pedir: outro.value.trim() });
+    return out;
+  }
+  function textoDosItens() {
+    var c = estado.comp, itens = itensMarcados();
+    if (!c) return el("vpeMResposta").value;
+    if (!itens.length) return c.semNada ? estado.textoSugerido : "";
+    /* Quem não mandou nada recebe a resposta-padrão completa enquanto a
+       pessoa não mudar os itens que o sistema marcou. */
+    var ids = itens.map(function (x) { return x.id; }).sort().join(",");
+    if (c.semNada && ids === Object.keys(c.sugeridos || {}).sort().join(",")) return estado.textoSugerido;
+    return c.modelo.abertura + "\n\n" + itens.map(function (x) { return "• " + x.pedir + ";"; }).join("\n") +
+      "\n\n" + c.modelo.fechamento;
+  }
+  function itensMudaram() {
+    if (estado.editado) { el("vpeMTextoAviso").style.display = ""; return; }
+    el("vpeMResposta").value = textoDosItens();
+    faltaTexto();
+  }
+  function voltarModelo() {
+    el("vpeMResposta").value = textoDosItens();
+    estado.editado = false;
+    el("vpeMTextoAviso").style.display = "none";
+    el("vpeMTextoEditado").style.display = "none";
+  }
+
+  /* ── ESCOLA NO CADASTRO DO SISGEP (30/10/2026) ──
+     Não achou: escolher uma parecida, cadastrar (abre o cadastro já
+     preenchido) ou seguir com justificativa (o "mesmo assim" de sempre). */
+  /* Voucher para o titular não tem beneficiário: os campos dele somem
+     (pedido do usuário, 30/10/2026). Ordem do filho só para filho/enteado.
+     Sem "Para quem é" escolhido, tudo aparece. */
+  var SO_BENEFICIARIO = { nomeBeneficiario: ["FILHO", "ENTEADO", "CONJUGE"], dataNascimento: ["FILHO", "ENTEADO", "CONJUGE"],
+    ordemFilho: ["FILHO", "ENTEADO"] };
+  /* 17/12/2026 (usuário): "no ensino básico — creche, infantil, fundamental, médio — não deveria ter o nome do curso";
+     "pré-vestibular não precisa entrar o nome do curso"; "a área só para graduação, pós-graduação". No básico o campo
+     vira "Série / ano" (o certificado continua imprimindo "do Curso/Ensino 1ª série", decisão de 23/09/2026). */
+  var VPE_BASICO = ["CRECHE", "EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO"];
+  /* 18/12/2026 (usuário): digitar o nome da escola abre a lista para escolher a certa ("salesiano" → todas as unidades).
+     Vale para Escola onde trabalha, Instituição de ensino e a instituição de cada dependente. Busca do cadastro de escolas
+     (voucherBuscarEscola, a mesma da Nova solicitação); escolher a instituição traz também o e-mail dela. */
+  var escB = { t: null, seq: 0 };
+  var ESC_ALVO = "#vpeMCampos [data-k='escola'], #vpeMCampos [data-k='instituicao'], #vpeMDeps [data-f='instituicao']";
+  function escFechar() { var d = el("vpeEscLista"); if (d && d.parentNode) d.parentNode.removeChild(d); }
+  function escPedaco(t) {
+    var p = vpeNormTxt(t).split(" ").filter(function (w) { return w.length >= 4 && ["colegio", "escola", "centro", "educacional", "instituto", "faculdade", "unidade", "ensino"].indexOf(w) === -1; });
+    p.sort(function (a, b) { return b.length - a.length; }); return p[0] || "";
+  }
+  function vpeNormTxt(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  function escAbrir(x, lista, termo) {
+    escFechar();
+    var box = document.createElement("div"); box.id = "vpeEscLista";
+    box.style.cssText = "position:absolute;z-index:100050;left:0;right:0;top:100%;max-height:260px;overflow:auto;background:#fff;color:#0f172a;" +
+      "border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.18);font-size:12.5px;";
+    box.innerHTML = lista.length ? "<div style='padding:6px 10px;color:#64748b;font-weight:700;'>Escolha a escola (" + lista.length + ")</div>" + lista.map(function (e, i) {
+        return "<div data-esc='" + i + "' style='padding:7px 10px;cursor:pointer;border-top:1px solid #f1f5f9;'><b>" + esc(e.fantasia || e.nome) + "</b>" +
+          "<div style='color:#64748b;font-size:11.5px;'>" + esc([e.fantasia ? e.nome : "", e.cidade].filter(Boolean).join(" · ")) + "</div></div>";
+      }).join("")
+      : "<div style='padding:8px 10px;color:#92400e;'>Nenhuma escola com “" + esc(termo) + "” no cadastro. Pode deixar como está.</div>";
+    var pai = x.parentNode; if (getComputedStyle(pai).position === "static") pai.style.position = "relative";
+    pai.appendChild(box);
+    box.addEventListener("mousedown", function (ev) {
+      var it = ev.target.closest ? ev.target.closest("[data-esc]") : null; if (!it) return;
+      ev.preventDefault();
+      var e = lista[Number(it.getAttribute("data-esc"))];
+      x.value = e.nome || e.fantasia;
+      var sm = x.parentNode.querySelector("small"); if (sm) sm.textContent = "↳ escolhida no cadastro de escolas";
+      var k = x.getAttribute("data-k") || x.getAttribute("data-f");
+      if (k === "instituicao" && e.email) {
+        var em = x.getAttribute("data-dep") !== null ? document.querySelector("#vpeMDeps [data-dep='" + x.getAttribute("data-dep") + "'][data-f='emailInstituicao']")
+          : document.querySelector("#vpeMCampos [data-k='emailInstituicao']");
+        if (em) { em.value = e.email; var s2 = em.parentNode.querySelector("small"); if (s2) s2.textContent = "↳ do cadastro da instituição — confira"; }
+      }
+      escFechar();
+      try { x.dispatchEvent(new Event("change", { bubbles: true })); } catch (e2) {}
+    });
+  }
+  document.addEventListener("input", function (ev) {
+    var x = ev.target; if (!x || !x.matches || !x.matches(ESC_ALVO)) return;
+    clearTimeout(escB.t);
+    var termo = String(x.value || "").trim(); if (termo.length < 3) { escFechar(); return; }
+    escB.t = setTimeout(function () {
+      var meu = ++escB.seq;
+      rodar("voucherBuscarEscola", [termo], function (r) {
+        if (meu !== escB.seq) return;
+        var lista = (r && r.escolas) || [], pedaco = escPedaco(termo);
+        if (lista.length || !pedaco || pedaco === vpeNormTxt(termo)) { escAbrir(x, lista, termo); return; }
+        rodar("voucherBuscarEscola", [pedaco], function (r2) { if (meu === escB.seq) escAbrir(x, (r2 && r2.escolas) || [], termo); });
+      });
+    }, 300);
+  });
+  document.addEventListener("mousedown", function (ev) { var d = el("vpeEscLista"); if (d && !d.contains(ev.target)) escFechar(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") escFechar(); });
+  function cursoSemSerie(mod) { return { EDUCACAO_INFANTIL: "Educação Infantil", CRECHE: "Educação Infantil", PRE_VESTIBULAR: "Pré-Vestibular" }[String(mod || "").toUpperCase()] || ""; }
+  function cursoDoNivel(mod) {
+    mod = String(mod || "").toUpperCase();
+    return { rotulo: VPE_BASICO.indexOf(mod) > -1 ? "Série / ano" : "Curso",
+      curso: ["PRE_VESTIBULAR", "EDUCACAO_INFANTIL", "CRECHE"].indexOf(mod) === -1,   // infantil (creche): só o nível, sem série
+      area: !mod || mod === "GRADUACAO" || mod === "POS_GRADUACAO", series: VPE_SERIES[mod] || null };
+  }
+  function ajustarNivel() {
+    var sel = document.querySelector("#vpeMCampos [data-k='modalidade']"), n = cursoDoNivel(sel ? sel.value : "");
+    var bc = document.querySelector("#vpeMCampos [data-campo='curso']"), ba = document.querySelector("#vpeMCampos [data-campo='area']");
+    if (bc) {
+      bc.style.display = n.curso ? "" : "none";
+      var lb = bc.querySelector("label"); if (lb) lb.textContent = n.rotulo;
+      /* Sem série (infantil, pré-vestibular): o curso vai com o nome do nível — a emissão exige o campo e o certificado
+         imprime "do Curso/Ensino Educação Infantil" (18/12/2026). */
+      var ic = bc.querySelector("[data-k='curso']"); if (ic && !n.curso) ic.value = cursoSemSerie(sel ? sel.value : "");
+      /* Ensino médio e fundamental: a série numa lista; os demais, texto livre. */
+      if (ic && n.curso) {
+        var val = serieNorm(sel ? sel.value : "", ic.value), novo = null;
+        if (n.series) {
+          var ops = n.series.slice(); if (val && ops.indexOf(val) === -1) ops.unshift(val);
+          novo = document.createElement("select");
+          novo.innerHTML = "<option value=''>—</option>" + ops.map(function (o) { return "<option value='" + esc(o) + "'>" + esc(o) + "</option>"; }).join("");
+        } else if (ic.tagName === "SELECT") novo = document.createElement("input");
+        if (novo) { novo.setAttribute("data-k", "curso"); if (ic.disabled) novo.disabled = true; ic.parentNode.replaceChild(novo, ic); novo.value = val; }
+      }
+    }
+    if (ba) ba.style.display = n.area ? "" : "none";
+  }
+  var VPE_ORDINAL = ["Primeiro", "Segundo", "Terceiro", "Quarto", "Quinto", "Sexto"];
+  function principalEhTitular() {
+    var sel = document.querySelector("#vpeMCampos [data-k='tipoBeneficiario']");
+    return !!sel && String(sel.value || "").toUpperCase() === "TITULAR";
+  }
+  function ajustarBeneficiario() {
+    var sel = document.querySelector("#vpeMCampos [data-k='tipoBeneficiario']");
+    var tipo = sel ? String(sel.value || "").toUpperCase() : "";
+    /* 18/12/2026 (usuário): "Beneficiário 1" passa a "Primeiro dependente"; se a bolsa é do próprio associado, diz isso. */
+    var tit = el("vpeMBenTit");
+    if (tit) tit.textContent = tipo === "TITULAR" ? "🎓 Bolsa para o próprio associado" : "🎓 Primeiro dependente";
+    if (el("vpeMDeps") && (estado.deps || []).length && el("vpeMDeps").querySelector(".vpe-cartao")) { depsMarcados(); depsDesenhar(false); }
+    Object.keys(SO_BENEFICIARIO).forEach(function (k) {
+      var box = document.querySelector("#vpeMCampos [data-campo='" + k + "']");
+      if (box) box.style.display = !tipo || SO_BENEFICIARIO[k].indexOf(tipo) > -1 ? "" : "none";
+    });
+  }
+
+  function desenharEscola(d, st) {
+    var box = el("vpeMEscola"), e = d.escola;
+    if (!e || e.achada || st === "CONCLUIDO" || st === "EMITIDO") { box.style.display = "none"; box.innerHTML = ""; return; }
+    estado.escolaLida = e;
+    box.style.display = "";
+    box.innerHTML = "<b>⚠ Escola não cadastrada no SISGEP</b><br>Lido no documento: <b>" + esc(e.lida) + "</b>" +
+      (e.cnpjLido ? " · CNPJ " + esc(e.cnpjLido) : "") +
+      ((e.parecidas || []).length ? "<div style='margin-top:6px;'>Parecidas no cadastro:</div>" + e.parecidas.map(function (p, k) {
+        return "<div style='display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px;'><span>" + esc(p.nome) +
+          (p.fantasia ? " <small>(" + esc(p.fantasia) + ")</small>" : "") + (p.cnpj ? " <small>CNPJ " + esc(p.cnpj) + "</small>" : "") +
+          "</span><button type='button' class='btn btn-outline' style='padding:2px 10px;font-size:11.5px;' data-vpe='escolherEscola' data-arg='" + k + "'>É esta</button></div>";
+      }).join("") : "<div style='margin-top:6px;color:#92400e;'>Nenhuma parecida no cadastro.</div>") +
+      "<div style='margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;'>" +
+      "<button type='button' class='btn btn-navy' style='padding:4px 12px;font-size:12px;' data-vpe='cadastrarEscola'>Cadastrar escola no SISGEP</button>" +
+      "<span style='font-size:11.5px;color:#92400e;align-self:center;'>ou siga com \"mesmo assim\", explicando o motivo.</span></div>";
+  }
+  function escolherEscola(k) {
+    var p = estado.escolaLida && estado.escolaLida.parecidas[Number(k)];
+    if (!p) return;
+    var inp = document.querySelector("#vpeMCampos [data-k='escola']");
+    if (inp) inp.value = p.nome;
+    salvar();
+  }
+  function cadastrarEscola() {
+    var e = estado.escolaLida || {};
+    fechar();
+    if (typeof spIr === "function") spIr("escolas", null);
+    /* O cadastro abre já preenchido com o que veio no documento. */
+    setTimeout(function () {
+      if (typeof limparForm === "function") { try { limparForm(); } catch (x) {} }
+      var n = document.getElementById("ceNomeEscola"), c = document.getElementById("ceCnpj");
+      if (n) n.value = e.lida || "";
+      if (c) c.value = e.cnpjLido || "";
+      if (n && n.focus) n.focus();
+      aviso("Cadastro de escola aberto com o nome" + (e.cnpjLido ? " e o CNPJ" : "") + " do documento. Confira e salve; depois abra o pedido de novo.", "info");
+    }, 700);
+  }
+
+  function camposDaTela() {
+    var o = {};
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMCampos [data-k]"), function (x) { o[x.getAttribute("data-k")] = x.value; });
+    return o;
+  }
+  function travar(sim) {
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMAcoes button"), function (x) { x.disabled = !!sim; });
+  }
+  function depois(r, fecharSeOk) {
+    travar(false);
+    aviso(r.mensagem || (r.ok ? "Feito." : "Não foi possível."), r.ok ? "ok" : "err");
+    if (r.ok && fecharSeOk) { fechar(); }
+    carregar();
+  }
+
+  function salvar() {
+    travar(true);
+    rodar("voucherPedidosSalvarCampos", [estado.atual.item.id, camposDaTela()], function (r) {
+      travar(false);
+      if (r.ok) { mostrar(r); aviso("Dados salvos e pedido reconferido.", "ok"); carregar(); }
+      else aviso(r.mensagem, "err");
+    });
+  }
+
+  /* VÁRIOS DEPENDENTES (16/12/2026, desenho aprovado): o principal é o de cima; os outros, aqui (VoucherPedidosDependentes.gs). */
+  /* 17/12/2026: cada dependente num cartão com os MESMOS campos do beneficiário 1; nomes do TEXTO do e-mail também viram cartão. */
+  var DEPF = [["tipo", "Para quem é", "beneficiarios", "tipoBeneficiario"], ["nome", "Nome completo", "", "nomeBeneficiario"],
+    ["dataNascimento", "Nascimento", "", "dataNascimento"], ["ordemFilho", "Ordem do filho", ["1", "2", "3"], "ordemFilho"],
+    ["curso", "Curso", "", "curso"], ["modalidade", "Nível do curso", ["EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "GRADUACAO", "POS_GRADUACAO"], "modalidade"], ["area", "Área (graduação)", "areas", "area"],
+    ["instituicao", "Instituição de ensino", "", "instituicao"], ["emailInstituicao", "E-mail da instituição", "", "emailInstituicao"],
+    ["periodo", "Semestre", "periodos", "periodo"], ["regime", "Regime", ["SEMESTRAL", "ANUAL"], "regime"]];
+  function depsCarregar(it, concl) {
+    estado.deps = []; estado.depsMem = []; depsDesenhar(concl);
+    if (concl || it.estado === "EMITIDO") return;
+    var c = camposDaTela();
+    c.__texto = ((estado.atual && estado.atual.mensagens) || []).map(function (m) { return m.corpo || ""; }).join("\n");
+    rodar("voucherPedidosDependentesSugeridos", [it.id, c], function (r) {
+      if (!r.ok || !estado.atual || estado.atual.item.id !== it.id) return;
+      var base = camposDaTela();
+      (r.itens || []).forEach(function (x) {
+        DEPF.forEach(function (f) { if (!x[f[0]] && ["instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) x[f[0]] = base[f[3]] || ""; });
+        if (/já teve/.test(x.origem || "")) estado.depsMem.push(x); else estado.deps.push(x);
+      });
+      var p = r.principal;   // o e-mail lista o principal com o próprio curso: corrige "Ensino Médio,Ensino Fundamental"
+      if (p) ["tipoBeneficiario", "nomeBeneficiario", "curso", "modalidade", "ordemFilho"].forEach(function (k) {
+        var x = document.querySelector("#vpeMCampos [data-k='" + k + "']");
+        if (x && p[k] && (p.troca || !x.value || /,/.test(x.value) || k === "curso")) {
+          if (x.tagName === "SELECT" && !Array.prototype.some.call(x.options, function (op) { return op.value === String(p[k]); })) {
+            var no = document.createElement("option"); no.value = no.textContent = String(p[k]); x.appendChild(no);   // ajustarNivel acerta o item da lista
+          }
+          x.value = p[k]; var sm = x.parentNode.querySelector("small"); if (sm) sm.textContent = "↳ escrito no e-mail"; }
+      });
+      if (p && p.troca) ajustarBeneficiario();   // era TITULAR: aparecem nome, nascimento e ordem do filho
+      ajustarNivel();
+      depsDesenhar(false);
+    });
+  }
+  function depsDesenhar(concl) {
+    var box = el("vpeMDeps"); if (!box) return;
+    if (concl) { box.innerHTML = ""; return; }
+    var ds = estado.deps || [], op = (estado.atual && estado.atual.opcoes) || {};
+    box.innerHTML = ds.map(function (d, i) {
+        var ord = principalEhTitular() ? i : i + 1;
+        return "<div class='vpe-campos vpe-cartao n2'><div class='vpe-cartao-tit'><span>🎓 " + (VPE_ORDINAL[ord] || (ord + 1) + "º") + " dependente <small style='font-weight:600;color:#64748b'>" +
+          esc(d.origem || "incluído à mão") + "</small></span><button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 8px;'>✕ tirar</button></div>" +
+          DEPF.map(function (f) {
+            if (String(d.modalidade || "").toUpperCase() === "CRECHE") d.modalidade = "EDUCACAO_INFANTIL";
+            var nv = cursoDoNivel(d.modalidade);
+            if (f[0] === "curso" && nv.series) d.curso = serieNorm(d.modalidade, d.curso);
+            if (f[0] === "curso" && !nv.curso) { d.curso = cursoSemSerie(d.modalidade); return ""; }
+            if (f[0] === "area" && !nv.area) return "";
+            var rot = f[0] === "curso" ? nv.rotulo : f[1];
+            var lista = f[0] === "curso" && nv.series ? nv.series.slice() : Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");
+            if (lista && v && lista.indexOf(v) === -1) lista = [v].concat(lista);   // valor fora da lista (ex.: "4") continua visível
+            var inp = lista ? "<select data-dep='" + i + "' data-f='" + f[0] + "'><option value=''>—</option>" + lista.map(function (o) {
+                return "<option value='" + esc(o) + "'" + (String(o) === v ? " selected" : "") + ">" + esc(rotOpc(f[3], o)) + "</option>"; }).join("") + "</select>"
+              : "<input data-dep='" + i + "' data-f='" + f[0] + "' value='" + esc(v) + "'>";
+            return "<div class='vpe-campo'><label>" + esc(rot) + "</label>" + inp + "</div>";
+          }).join("") + "<div class='vpe-cartao-tit' id='vpeDepPct" + i + "' style='font-weight:600;font-size:12px;'></div></div>";
+      }).join("") +
+      ((estado.depsMem || []).length ? "<div class='vpe-chips' style='margin-top:8px;font-size:12px;'>Já tiveram voucher: " + estado.depsMem.map(function (m, k) {
+        return "<button type='button' class='btn btn-outline' data-vpe='depMem' data-arg='" + k + "' style='padding:2px 8px;'>＋ " + esc(m.nome) + "</button>"; }).join("") + "</div>" : "") +
+      "<button type='button' class='vpe-dep-add' data-vpe='depAdd'>＋ Adicionar dependente</button>";
+    ds.forEach(function (d, i) { depPct(i); });
+  }
+  function depPct(i) {
+    var d = (estado.deps || [])[i], alvo = el("vpeDepPct" + i); if (!d || !alvo || !estado.atual) return;
+    var c = camposDaTela();
+    DEPF.forEach(function (f) { c[f[3]] = d[f[0]] || ""; });
+    rodar("voucherPedidosRegras", [estado.atual.item.id, c], function (r) {
+      if (!r || !r.ok || !el("vpeDepPct" + i)) return;
+      var ruins = (r.linhas || []).filter(function (l) { return l.tipo !== "ok"; }).map(function (l) { return l.texto; });
+      el("vpeDepPct" + i).innerHTML = "<span>Percentual: <b style='color:#0f8a5f'>" + esc(r.percentual ? r.percentual + "%" : "—") + "</b> pela convenção</span>" +
+        (ruins.length ? "<span style='color:#b45309'>⚠ " + esc(ruins.join(" · ")) + "</span>" : "");
+    });
+  }
+  function depsMarcados() {
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMDeps [data-dep]"), function (x) {
+      var d = (estado.deps || [])[Number(x.getAttribute("data-dep"))]; if (d) d[x.getAttribute("data-f")] = x.value;
+    });
+    return (estado.deps || []).filter(function (d) { return String(d.nome || "").trim(); })
+      .map(function (d) { var o = {}; DEPF.forEach(function (f) { o[f[0]] = d[f[0]] || ""; }); o.tipo = o.tipo || "FILHO"; return o; });
+  }
+
+  /* 16/12/2026: associado não trava (observação opcional); não associado só com autorização escrita. */
+  function mostrarObs(autorizacao) {
+    var just = el("vpeMJustBox"), rod = el("vpeMAcoes");
+    if (!just || !rod) return;
+    if (just.parentNode !== rod.parentNode) rod.parentNode.insertBefore(just, rod);
+    just.className = "vpe-just no-rodape";
+    el("vpeMJustTitulo").textContent = autorizacao ? "Não associado — autorização (obrigatória)"
+      : "Observação (opcional)";
+    el("vpeMJust").placeholder = autorizacao ? "Ex.: envio autorizado por Leonil"
+      : "Ex.: a ficha veio no corpo do e-mail";
+    var pend = (estado.atual && estado.atual.item && estado.atual.item.pendencias || []).map(function (p) { return String(p).split("|").slice(1).join("|") || String(p); });
+    var pl = el("vpeMJustPend");
+    if (!pl) { pl = document.createElement("div"); pl.id = "vpeMJustPend"; pl.className = "vpe-just-pend"; just.insertBefore(pl, el("vpeMJust")); }
+    if (autorizacao) { pl.textContent = "Sem ela, só a orientação presencial. Fica registrada com o seu nome."; just.style.display = "block"; return; }
+    pl.textContent = pend.length ? "O sistema apontou: " + pend.join(" · ") : "";
+    just.style.display = "block";
+  }
+
+  function emitirAutorizado() {
+    var txt = String(el("vpeMJust").value || "").trim();
+    if (txt.length < 10) { mostrarObs(true); el("vpeMJust").focus(); aviso("Escreva quem autorizou o envio.", "warn"); return; }
+    travar(true);
+    rodar("voucherPedidosAutorizarNaoAssociado", [estado.atual.item.id, txt], function (r) {
+      if (!r.ok) { travar(false); aviso(r.mensagem || "Não foi possível.", "err"); return; }
+      aprovarCom({ forcar: true, justificativa: "Não associado — envio autorizado: " + txt });
+    });
+  }
+
+  function pedirMotivo(modo, titulo, dica) {
+    var just = el("vpeMJustBox");
+    if (estado.modo === modo && just.style.display !== "none") return el("vpeMJust").value;
+    estado.modo = modo;
+    el("vpeMJustTitulo").textContent = titulo;
+    el("vpeMJust").value = "";
+    var rod = el("vpeMAcoes");
+    if (rod && just.parentNode !== rod.parentNode) rod.parentNode.insertBefore(just, rod);
+    just.className = "vpe-just no-rodape";
+    var pend = (estado.atual && estado.atual.item && estado.atual.item.pendencias || []).map(function (p) { return String(p).split("|").slice(1).join("|") || String(p); });
+    var pl = el("vpeMJustPend");
+    if (!pl) { pl = document.createElement("div"); pl.id = "vpeMJustPend"; pl.className = "vpe-just-pend"; just.insertBefore(pl, el("vpeMJust")); }
+    pl.textContent = pend.length ? "Pendência: " + pend.join(" · ") : "";
+    /* "block": com "" o CSS a escondia */
+    just.style.display = "block"; el("vpeMJust").focus();
+    if (just.scrollIntoView) just.scrollIntoView({ block: "nearest" });
+    aviso(dica, "warn");
+    return null;
+  }
+
+  /* 15/12/2026 (usuário: "Esse é o padrão que deve sair no email" → "pode implementar"): Salvar e aprovar como na Nova
+     solicitação — gera o certificado e abre o MESMO envio da Nova (Para: quem pediu; cópia: a instituição). */
+  function salvarAprovar() {
+    var cf = el("vpeMConferi");
+    if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
+    var opc = {};
+    if (estado.atual.item.estado !== "PRONTO") {
+      var obs = String(el("vpeMJust").value || "").trim();
+      opc = { forcar: true, justificativa: obs.length >= 5 ? obs : "Aprovado com pendência apontada pelo sistema; documentos conferidos por quem aprovou." + (obs ? " " + obs : "") };
+    }
+    var pm = pctParaEnviar();
+    if (pm.erro) { aviso(pm.erro, "warn"); return; }
+    if (pm.percentualManual) { opc.percentualManual = pm.percentualManual; opc.motivoPercentual = pm.motivoPercentual; }
+    travar(true);
+    aprovarCom(opc);
+  }
+  function aprovarCom(opc) {
+    var id = estado.atual.item.id, campos = camposDaTela(), deps = depsMarcados();
+    aviso("⏳ Gerando " + (deps.length ? (deps.length + 1) + " certificados… pode levar alguns minutos." : "o certificado… pode levar até 1 minuto.") + " Não feche nem clique de novo.", "ok");
+    rodar("voucherPedidosSalvarAprovar", [id, campos, opc], function (r) {
+      if (!r.ok) { travar(false); aviso(r.mensagem || "Não foi possível.", "err"); return; }
+      var fim = function (msg, tipo) { travar(false); fechar(); carregar(); aviso(msg, tipo); abrirEnvio(r.protocolo); };
+      if (!deps.length) { fim(r.mensagem, "ok"); return; }
+      rodar("voucherPedidosEmitirDependentes", [id, campos, deps, opc], function (d) {
+        fim(r.mensagem + " " + (d.mensagem || ""), d.ok && d.emitidos === deps.length ? "ok" : "warn");
+      });
+    });
+  }
+  function abrirEnvio(prot, voltarPara) {
+    aba("solicitacoes");
+    /* a página publica certAbrirEnvio; envAbrir nunca existiu (16/12/2026) */
+    var abrirEnv = window.certAbrirEnvio || window.envAbrir;
+    if (typeof abrirEnv !== "function") { aviso("Certificado " + prot + " gerado. Envie pela lista de solicitações.", "warn"); return; }
+    abrirEnv(prot);
+    var ov = document.getElementById("certEnvioOverlay");
+    if (!ov || !window.MutationObserver) return;
+    var ob = new MutationObserver(function () {
+      if (ov.classList.contains("ativo")) return;
+      ob.disconnect();   // fechou o envio: conclui o pedido se o e-mail saiu
+      aba(voltarPara || "pedidos");    // volta para onde estava
+      rodar("voucherPedidosConcluirEnviados", [], function () { carregar(); });
+    });
+    ob.observe(ov, { attributes: true, attributeFilter: ["class"] });
+  }
+  function validarEmitir() { validar("emitir"); }
+  function validar(modo) {
+    var opc = {};
+    var cf = el("vpeMConferi");
+    if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
+    if (estado.atual.item.estado !== "PRONTO") {
+      var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
+        "Há pendências. Escreva o motivo acima dos botões.");
+      if (j === null) return;
+      opc = { forcar: true, justificativa: j };
+    }
+    travar(true);
+    rodar(modo === "emitir" ? "voucherPedidosConferirEmitir" : "voucherPedidosValidarEnviar",
+      [estado.atual.item.id, camposDaTela(), opc], function (r) { depois(r, true); });
+  }
+
+  /* PRÉVIA ANTES DE EMITIR (09/12/2026, opção A): cria a solicitação aprovada (como "Salvar e aprovar" da Nova
+     solicitação) e mostra o certificado SEM emitir nem enviar. Emitir e enviar só aparece depois. */
+  function verPrevia() {
+    var cf = el("vpeMConferi");
+    if (!cf || !cf.checked) { aviso("Marque que conferiu a leitura da IA com o e-mail e os documentos.", "warn"); return; }
+    var opc = {};
+    if (estado.atual.item.estado !== "PRONTO") {
+      var j = pedirMotivo("VALIDAR", "Por que validar com pendência?",
+        "Há pendências. Escreva o motivo acima dos botões.");
+      if (j === null) return;
+      opc = { forcar: true, justificativa: j };
+    }
+    var pm = pctParaEnviar();
+    if (pm.erro) { aviso(pm.erro, "warn"); return; }
+    if (pm.percentualManual) { opc.percentualManual = pm.percentualManual; opc.motivoPercentual = pm.motivoPercentual; }
+    var id = estado.atual.item.id;
+    travar(true);
+    rodar("voucherPedidosPrevia", [id, camposDaTela(), opc], function (r) {
+      travar(false);
+      if (!estado.atual || estado.atual.item.id !== id) return;
+      if (!r.ok) { aviso(r.mensagem || "Não consegui montar a prévia.", "err"); return; }
+      estado.previaId = id;
+      el("vpeMPreviaFrame").srcdoc = String(r.html || "");
+      el("vpeMPreviaBox").style.display = "";
+      encaixarPrevia();
+      el("vpeMDados").style.display = "none";
+      el("vpeMRespostaBox").style.display = "none";
+      botoes(estado.atual.item.estado);
+      aviso("Prévia pronta (" + r.protocolo + "). Nada foi emitido. Confira e clique em Emitir e enviar.", "ok");
+    });
+  }
+  /* O certificado é uma folha A4 (794 px): encolhe para caber na largura da coluna, como o papel. */
+  function encaixarPrevia() {
+    var wrap = el("vpeMPreviaWrap"), fr = el("vpeMPreviaFrame");
+    var esc_ = wrap.clientWidth > 0 ? Math.min(1, wrap.clientWidth / 794) : 1;
+    fr.style.transform = "scale(" + esc_ + ")";
+    wrap.style.height = Math.round(1123 * esc_) + "px";
+  }
+  function corrigir() {
+    estado.previaId = "";
+    el("vpeMPreviaBox").style.display = "none"; el("vpeMPreviaFrame").srcdoc = "";
+    aplicarSind();
+    botoes(estado.atual.item.estado);
+    atualizarRegras();
+  }
+
+  function responder(tipo) {
+    var txt = el("vpeMResposta").value;
+    var c = estado.comp || {};
+    var meta = { sugeridos: Object.keys(c.sugeridos || {}),
+                 escolhidos: itensMarcados().map(function (x) { return x.id; }),
+                 textoSugerido: estado.textoSugerido };
+    travar(true);
+    rodar("voucherPedidosResponder", [estado.atual.item.id, tipo, txt, meta], function (r) { depois(r, true); });
+  }
+
+  function confirmarAssociado() {
+    travar(true);
+    rodar("voucherPedidosConfirmarAssociado", [estado.atual.item.id], function (r) {
+      travar(false);
+      if (r.ok) { mostrar(r); aviso("Associado confirmado. Pedido reconferido.", "ok"); carregar(); }
+      else aviso(r.mensagem, "err");
+    });
+  }
+
+  function descartar() {
+    var motivo = pedirMotivo("DESCARTAR", "Por que descartar este pedido? (nenhum e-mail será enviado)",
+      "Escreva o motivo do descarte e clique em Descartar de novo.");
+    if (motivo === null) return;
+    travar(true);
+    rodar("voucherPedidosDescartar", [estado.atual.item.id, motivo], function (r) { depois(r, true); });
+  }
+
+  /* Anexo já baixado fica guardado enquanto a tela está aberta: abrir de
+     novo o mesmo não volta ao servidor. */
+  var anexosVistos = {};
+  function verAnexo(i) {
+    if (!estado.atual) return;
+    var id = estado.atual.item.id, chave = id + "#" + i;
+    sisgepMarcarAnexo(el("vpeMAnexos"), i);
+    if (anexosVistos[chave]) return sisgepPreviaAnexo(el("vpeMPrev"), anexosVistos[chave]);
+    el("vpeMPrev").innerHTML = "<div style='padding:18px;font-size:12px;color:#64748b;'>Buscando o anexo na caixa da Secretaria…</div>";
+    rodar("voucherPedidosAnexo", [id, i], function (r) {
+      if (!estado.atual || estado.atual.item.id !== id) return;
+      if (!r.ok) { el("vpeMPrev").innerHTML = "<div style='padding:18px;color:#dc2626;'>" + esc(r.mensagem) + "</div>"; return; }
+      anexosVistos[chave] = r;
+      sisgepPreviaAnexo(el("vpeMPrev"), r);
+    });
+  }
+
+  function ligarGatilho() {
+    var b = el("vpeBtnGatilho"); b.disabled = true;
+    rodar("instalarGatilhoVoucherPedidosEmail", [], function (r) {
+      b.disabled = false;
+      var ok = typeof r === "string" || (r && r.ok !== false);
+      aviso(typeof r === "string" ? r : (r.mensagem || "Pronto."), ok ? "ok" : "err");
+      carregar();
+    });
+  }
+
+  function fechar() { el("vpeModal").classList.remove("aberto"); estado.atual = null; }
+
+  /* UM ouvinte de clique para a tela inteira, por data-vpe. Sem onclick
+     inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
+     continua valendo para os botões que nascem depois. */
+  var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, arqAbrir: arqAbrir, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
+                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); var b = camposDaTela(), n = { tipo: "FILHO", origem: "" };
+                  DEPF.forEach(function (f) { if (["modalidade", "instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) n[f[0]] = b[f[3]] || ""; });
+                  (estado.deps = estado.deps || []).push(n); depsDesenhar(false); },
+                depMem: function (k) { depsMarcados(); var m = estado.depsMem.splice(Number(k), 1)[0]; if (m) estado.deps.push(m); depsDesenhar(false); },
+                depTirar: function (i) { depsMarcados(); estado.deps.splice(Number(i), 1); depsDesenhar(false); }, salvar: salvar, validar: validar, salvarAprovar: salvarAprovar,
+                responder: responder, confirmarAssociado: confirmarAssociado, descartar: descartar,
+                ligarGatilho: ligarGatilho, voltarModelo: voltarModelo, validarEmitir: validarEmitir,
+                escolherEscola: escolherEscola, cadastrarEscola: cadastrarEscola, alterarPct: alterarPct, pctConvencao: pctConvencao,
+                limparFiltros: limparFiltros, limparFiltrosEmi: function () {
+                  ["vpeEBusca", "vpeESemestre", "vpeEEscola", "vpeEConferido"].forEach(function (id) { el(id).value = ""; });
+                  desenharEmitidos(); },
+                conferirEnvio: conferirEnvio, fecharEnvio: fecharEnvio, enviarEmitidos: enviarEmitidos };
+  document.addEventListener("click", function (ev) {
+    var alvo = ev.target && ev.target.closest ? ev.target.closest("[data-vpe]") : null;
+    if (!alvo || alvo.disabled) return;
+    if (!alvo.closest("#vpeSecao") && !alvo.closest("#vpeModal") && !alvo.closest("#vpeAbas") &&
+        !alvo.closest("#vpeEmitidos") && !alvo.closest("#vpeEnvOverlay")) return;
+    var fn = ACOES[alvo.getAttribute("data-vpe")];
+    if (fn) fn(alvo.getAttribute("data-arg"));
+  });
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.id === "vpeCaixa") carregar();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-conferi")) estado.conferi = !!ev.target.checked;
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k")) regrasDepois();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k") === "tipoBeneficiario") ajustarBeneficiario();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-k") === "modalidade") ajustarNivel();
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-dep")) {
+      depsMarcados();
+      if (ev.target.getAttribute("data-f") === "modalidade") depsDesenhar(false);   // troca Curso ⇄ Série / ano e a Área
+      else depPct(Number(ev.target.getAttribute("data-dep")));
+    }
+    if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-falta-chk")) itensMudaram();
+    if (ev.target && ["vpeFSemestre", "vpeFEscola", "vpeFPara", "vpeFAntigos", "vpeFDe", "vpeFAte", "vpeFOrdem", "vpeFVer"].indexOf(ev.target.id) > -1) desenharLista();
+    if (ev.target && ["vpeESemestre", "vpeEEscola", "vpeEConferido"].indexOf(ev.target.id) > -1) desenharEmitidos();
+    if (ev.target && ev.target.classList && ev.target.classList.contains("vpe-emi-chk")) {
+      estado.marcadosEmi[ev.target.getAttribute("data-id")] = ev.target.checked; contarEmi();
+    }
+    if (ev.target && ev.target.id === "vpeEmiTodos") {
+      emitidosVisiveis().forEach(function (i) { estado.marcadosEmi[i.id] = ev.target.checked; });
+      desenharEmitidos();
+    }
+  });
+  document.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.classList && t.classList.contains("vpe-falta-txt")) itensMudaram();
+    if (t.getAttribute && t.getAttribute("data-k")) regrasDepois();
+    if (t.id === "vpeMPctValor") desenharPct();
+    if (t.id === "vpeFBusca") desenharLista();
+    if (t.id === "vpeEBusca") desenharEmitidos();
+    if (t.id === "vpeMResposta") {
+      estado.editado = t.value !== textoDosItens();
+      el("vpeMTextoEditado").style.display = estado.editado ? "" : "none";
+      if (!estado.editado) el("vpeMTextoAviso").style.display = "none";
+    }
+  });
+
+  return { carregar: carregar, filtrar: filtrar, aba: aba, lerAgora: lerAgora, abrir: abrir,
+           salvar: salvar, validar: validar, responder: responder, confirmarAssociado: confirmarAssociado,
+           descartar: descartar, verAnexo: verAnexo, fechar: fechar };
+})();
+</script>

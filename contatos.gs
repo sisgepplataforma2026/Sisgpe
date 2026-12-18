@@ -25,7 +25,9 @@ const CABECALHO_CONTATOS_SISGEP = [
  * HELPERS
  * ================================================================ */
 
+/* Funcoes privadas (_) desde 02/12/2026: modulo sem uso e sem tela. */
 function getPlanilhaContatosId_() {
+  if (getAmbienteAtual() === "homologacao") throw new Error("Contatos: bloqueado em homologacao.");
   return getPlanilhasConfig_().CONTATOS;
 }
 
@@ -241,7 +243,7 @@ function localizarLinhaContato_(dadosPlanilha, indices, dadosBusca) {
  * CONTATOS
  * ================================================================ */
 
-function adicionarContato(dados) {
+function adicionarContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -313,7 +315,7 @@ function adicionarContato(dados) {
   }
 }
 
-function excluirContato(dados) {
+function excluirContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -338,7 +340,7 @@ function excluirContato(dados) {
       return { erro: true, mensagem: "Contato não encontrado para exclusão." };
     }
 
-    aba.deleteRow(idxEncontrado + 2);
+    lixeiraMover_(aba, idxEncontrado + 2, { origem: "excluirContato" });
     return { erro: false, mensagem: "Contato excluído com sucesso." };
 
   } catch (e) {
@@ -347,7 +349,7 @@ function excluirContato(dados) {
   }
 }
 
-function atualizarContato(dados) {
+function atualizarContato_(dados) {
   try {
     const aba = obterAbaContatos_();
     dados = dados || {};
@@ -424,7 +426,7 @@ function atualizarContato(dados) {
   }
 }
 
-function buscarContatos() {
+function buscarContatos_() {
   try {
     const aba = obterAbaContatos_();
 
@@ -464,7 +466,7 @@ function buscarContatos() {
  * EXTRAS PARA A NOVA TELA DE COMUNICAÇÃO
  * ================================================================ */
 
-function buscarContatosFiltrados(filtros) {
+function buscarContatosFiltrados_(filtros) {
   try {
     filtros = filtros || {};
 
@@ -473,7 +475,7 @@ function buscarContatosFiltrados(filtros) {
     const status = String(filtros.status || "").trim().toUpperCase();
     const tag = String(filtros.tag || "").trim().toLowerCase();
 
-    let contatos = buscarContatos();
+    let contatos = buscarContatos_();
 
     contatos = contatos.filter(function(c) {
       let ok = true;
@@ -530,9 +532,9 @@ function buscarContatosFiltrados(filtros) {
   }
 }
 
-function obterDashboardContatos() {
+function obterDashboardContatos_() {
   try {
-    const contatos = buscarContatos();
+    const contatos = buscarContatos_();
     const seteDiasAtras = new Date();
     seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
 
@@ -574,14 +576,14 @@ function obterDashboardContatos() {
   }
 }
 
-function obterContatoPorId(id) {
+function obterContatoPorId_(id) {
   try {
     const idBusca = String(id || "").trim();
     if (!idBusca) {
       return { erro: true, mensagem: "ID não informado." };
     }
 
-    const contatos = buscarContatos();
+    const contatos = buscarContatos_();
     const contato = contatos.find(function(c) {
       return String(c.id || "").trim() === idBusca;
     });
@@ -598,7 +600,42 @@ function obterContatoPorId(id) {
   }
 }
 
-function excluirContatos(ids) {
+
+/**
+ * Guarda no Contatos_LIXEIRA as linhas que a reescrita vai descartar.
+ *
+ * Existe porque `excluirContatos` não apaga linha a linha: ele reescreve a
+ * aba. Não há índice de linha para passar a lixeiraMover_, então as linhas
+ * são gravadas direto, com os mesmos metadados que lixeiraMover_ grava.
+ */
+function contatosGuardarNaLixeira_(aba, linhasRemovidas) {
+  if (!linhasRemovidas || !linhasRemovidas.length) return 0;
+
+  const shLix = lixeiraAba_(aba);
+  const quem  = lixeiraQuem_({});
+  const agora = new Date();
+  const destino = shLix.getLastRow() + 1;
+
+  const paraGravar = linhasRemovidas.map(function (linha) {
+    return linha.concat([
+      Utilities.getUuid(), agora, quem,
+      "Exclusão em lote de contatos", aba.getName() + " · excluirContatos"
+    ]);
+  });
+
+  shLix.getRange(destino, 1, paraGravar.length, paraGravar[0].length)
+       .setValues(paraGravar);
+
+  /* Confere ANTES de a reescrita apagar a origem — mesma ordem de
+     lixeiraMover_, pelo mesmo motivo. */
+  SpreadsheetApp.flush();
+  if (shLix.getLastRow() < destino + paraGravar.length - 1) {
+    throw new Error("a cópia não foi confirmada em " + shLix.getName());
+  }
+  return paraGravar.length;
+}
+
+function excluirContatos_(ids) {
   try {
     ids = Array.isArray(ids) ? ids.map(function(id) {
       return String(id || "").trim();
@@ -620,16 +657,52 @@ function excluirContatos(ids) {
     const dados = aba.getRange(2, 1, ultimaLinha - 1, ultimaColuna).getValues();
 
     const mantidos = [];
+    const removidos = [];
     let excluidos = 0;
 
     dados.forEach(function(linha) {
       const idLinha = valorSeguroContato_(obterValorLinha_(linha, indices.id));
       if (ids.indexOf(idLinha) > -1) {
         excluidos++;
+        removidos.push(linha);
       } else {
         mantidos.push(linha);
       }
     });
+
+    /* ── ESTE CASO NÃO USA deleteRow, E POR ISSO PASSOU DESPERCEBIDO ──────
+       Aqui a exclusão acontece por REESCRITA: limpa a aba e grava de volta
+       só os `mantidos`. O `deleteRows` mais abaixo é só aparar sobra de
+       linha, não é a exclusão.
+
+       Ou seja: uma varredura por `deleteRow` classificaria este ponto como
+       inofensivo, e ele apaga contato do cadastro tão definitivamente
+       quanto os outros. As linhas removidas vão para a lixeira ANTES da
+       reescrita — depois dela não haveria mais o que copiar.
+
+       O teto de lote vale igual (REGRAS_NEGOCIO.LIMITE_EXCLUSAO_POR_LOTE):
+       recusa acima do limite, sem apagar nada. */
+    if (removidos.length) {
+      const teto = (typeof lixeiraLimiteLote_ === "function") ? lixeiraLimiteLote_() : 50;
+      if (removidos.length > teto) {
+        return {
+          erro: true,
+          mensagem: "Foram selecionados " + removidos.length + " contatos, e o limite " +
+                    "por lote é " + teto + ". NADA foi excluído — faça em lotes menores.",
+          excluidos: 0
+        };
+      }
+      try {
+        contatosGuardarNaLixeira_(aba, removidos);
+      } catch (eLix) {
+        return {
+          erro: true,
+          mensagem: "Não consegui guardar os contatos na lixeira: " + eLix.message +
+                    " NADA foi excluído.",
+          excluidos: 0
+        };
+      }
+    }
 
     aba.getRange(2, 1, Math.max(ultimaLinha - 1, 1), ultimaColuna).clearContent();
 
@@ -662,7 +735,7 @@ function excluirContatos(ids) {
  * LISTAS DE TRANSMISSÃO
  * ================================================================ */
 
-function listarListasTransmissao() {
+function listarListasTransmissao_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -697,7 +770,7 @@ function listarListasTransmissao() {
   }
 }
 
-function listarListasTransmissaoDisponiveis() {
+function listarListasTransmissaoDisponiveis_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const aba = ss.getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
@@ -764,7 +837,7 @@ function listarListasTransmissaoDisponiveis() {
   }
 }
 
-function organizarListasWhatsApp() {
+function organizarListasWhatsApp_() {
   try {
     const ss = SpreadsheetApp.openById(getPlanilhaContatosId_());
     const abaContatos = obterAbaContatos_();
@@ -851,7 +924,7 @@ function organizarListasWhatsApp() {
   }
 }
 
-function buscarListaWhatsApp(nomeLista) {
+function buscarListaWhatsApp_(nomeLista) {
   const aba = SpreadsheetApp.openById(getPlanilhaContatosId_()).getSheetByName(ABA_LISTAS_TRANSMISSAO_SISGEP);
 
   if (!aba) {
