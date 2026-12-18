@@ -78,7 +78,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.igual(v("tipoBeneficiario"), "FILHO", "Para quem é: FILHO");
   b.igual(v("nomeBeneficiario"), "LUCAS EXEMPLO MATHIELO", "nome do Lucas");
   b.igual(v("modalidade"), "ENSINO_MEDIO", "nível: ensino médio");
-  b.ok(!/,/.test(v("curso")) && /1º série/.test(v("curso")), "sem os dois cursos juntos", v("curso"));
+  b.igual(v("curso"), "1ª série", "sem os dois cursos juntos: 1ª série, da lista");
   const boxNome = doc.querySelector("#vpeMCampos [data-campo='nomeBeneficiario']");
   b.ok(boxNome && boxNome.style.display !== "none", "o campo do nome aparece");
   if (process.env.VPE_HTML) {   // a captura da tela: o valor digitado vai para o atributo (o outerHTML não leva .value)
@@ -99,6 +99,16 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(sd && sd.tagName === "SELECT" && sd.value === "2", "no cartão da Liz: Segundo filho", sd && sd.value);
   b.ok(!/ensino básico/i.test(doc.getElementById("vpeMCampos").textContent + doc.getElementById("vpeMDeps").textContent), "sem \"(ensino básico)\" no rótulo");
   b.ok(/Nome do dependente/.test(doc.getElementById("vpeMCampos").textContent), "Nome do dependente");
+  b.fluxo("níveis e séries (18/12/2026): só os 6 níveis; médio 1ª–3ª série, fundamental 1º–9º ano, infantil sem série");
+  const sm = doc.querySelector("#vpeMCampos [data-k='modalidade']");
+  b.igual(Array.from(sm.options).map(o => o.textContent).join("|"), "—|Educação Infantil (creche)|Ensino Fundamental|Ensino Médio|Pré-vestibular|Graduação|Pós-graduação", "Nível do curso: as 6 opções do sindicato");
+  const sc = doc.querySelector("#vpeMCampos [data-k='curso']");
+  b.ok(sc.tagName === "SELECT" && Array.from(sc.options).map(o => o.value).join("|") === "|1ª série|2ª série|3ª série", "médio: Série numa lista 1ª/2ª/3ª", sc.tagName + " " + Array.from(sc.options || []).map(o => o.value).join("|"));
+  const dc = doc.querySelector("#vpeMDeps [data-dep='0'][data-f='curso']");
+  b.ok(dc.tagName === "SELECT" && dc.options.length === 10 && dc.value === "3º ano", "fundamental (Liz): lista 1º a 9º ano, marcado o 3º", dc.value);
+  { const x = doc.querySelector("#vpeMDeps [data-dep='0'][data-f='modalidade']"); x.value = "EDUCACAO_INFANTIL"; x.dispatchEvent(new win.Event("change", { bubbles: true })); await t.assentar(150); }
+  b.ok(!doc.querySelector("#vpeMDeps [data-dep='0'][data-f='curso']"), "infantil (creche): sem série");
+  { const x = doc.querySelector("#vpeMDeps [data-dep='0'][data-f='modalidade']"); x.value = "ENSINO_FUNDAMENTAL"; x.dispatchEvent(new win.Event("change", { bubbles: true })); await t.assentar(150); }
   b.fluxo("ensino básico: sem nome de curso (Série / ano) e sem Área; pré-vestibular sem curso; graduação com os dois");
   const lbl = sel => { const x = doc.querySelector(sel); return x ? x.parentNode.querySelector("label").textContent : null; };
   const vis = k => { const x = doc.querySelector("#vpeMCampos [data-campo='" + k + "']"); return !!x && x.style.display !== "none"; };
@@ -129,7 +139,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const sols = g.voucherJaEmitidosDoCpf("52998224725", TOKEN).itens.map(x => x.beneficiario + ":" + x.status);
   b.ok(sols.length === 2 && sols.some(x => /LUCAS/.test(x)) && sols.some(x => /LIZ/.test(x)), "um clique: 2 certificados (Lucas e Liz)", sols.join(" | "));
   const regs = g.voucherJaEmitidosDoCpf("52998224725", TOKEN).itens.map(x => g.buscarSolicitacaoPorProtocolo_(x.protocolo).registro);
-  b.ok(regs.every(r => r && !/,/.test(String(r.CURSO))) && regs.some(r => /1º série/.test(r.CURSO)) && regs.some(r => /3º ano/.test(r.CURSO)),
+  b.ok(regs.every(r => r && !/,/.test(String(r.CURSO))) && regs.some(r => /1ª série/.test(r.CURSO)) && regs.some(r => /3º ano/.test(r.CURSO)),
     "no registro, cada um com a sua série (é o que o certificado imprime)", regs.map(r => r && (r.NOME_BENEFICIARIO || "") + "=" + r.CURSO + "/" + r.MODALIDADE).join(" | "));
   b.resumo();
   process.exit(process.exitCode || 0);

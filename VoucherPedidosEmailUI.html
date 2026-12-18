@@ -645,7 +645,7 @@ var VPE = (function () {
     ["nome", "Nome do associado"], ["cpf", "CPF"], ["telefone", "Telefone"], ["rg", "RG (vai no certificado)"],
     ["escola", "Escola onde trabalha"],
     ["comprovanteVinculo", "Vínculo comprovado por", ["CONTRACHEQUE", "DECLARACAO_ESCOLA", "CTPS"]],
-    ["curso", "Curso"], ["modalidade", "Nível do curso", "modalidades"],
+    ["curso", "Curso"], ["modalidade", "Nível do curso", ["EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "GRADUACAO", "POS_GRADUACAO"]],
     ["area", "Área (graduação)", "areas"], ["instituicao", "Instituição de ensino"], ["emailInstituicao", "E-mail da instituição (cópia do certificado)"], ["periodo", "Semestre", "periodos"],
     ["regime", "Regime", ["SEMESTRAL", "ANUAL"]], ["tipoBeneficiario", "Para quem é", "beneficiarios"],
     ["nomeBeneficiario", "Nome do dependente"], ["dataNascimento", "Nascimento do dependente"],
@@ -653,7 +653,21 @@ var VPE = (function () {
   ];
   /* 18/12/2026 (usuário): a ordem do filho é escolhida numa lista — "Primeiro, Segundo e Terceiro filho" —, não digitada;
      "tira esse ensino básico". O valor gravado continua 1, 2 ou 3 (a regra e o certificado não mudam). */
-  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" } };
+  /* 18/12/2026 (usuário): "Temos somente essa opção: Educação Infantil (creche), Ensino Fundamental (1º ano ao 9º ano), Ensino
+     Médio (1ª, 2ª, 3ª série), Pré-vestibular, Graduação e Pós-graduação". Creche lida pela IA vira Educação Infantil (mesma regra). */
+  var VPE_ROTULO_OPC = { ordemFilho: { "1": "Primeiro filho", "2": "Segundo filho", "3": "Terceiro filho" },
+    modalidade: { EDUCACAO_INFANTIL: "Educação Infantil (creche)", CRECHE: "Educação Infantil (creche)", ENSINO_FUNDAMENTAL: "Ensino Fundamental",
+      ENSINO_MEDIO: "Ensino Médio", PRE_VESTIBULAR: "Pré-vestibular", GRADUACAO: "Graduação", POS_GRADUACAO: "Pós-graduação", TECNICO: "Técnico" } };
+  var VPE_SERIES = { ENSINO_MEDIO: ["1ª série", "2ª série", "3ª série"],
+    ENSINO_FUNDAMENTAL: ["1º ano", "2º ano", "3º ano", "4º ano", "5º ano", "6º ano", "7º ano", "8º ano", "9º ano"] };
+  /* "1º série", "1 serie", "9° ano" → o item da lista; fora da lista fica como veio (continua editável). */
+  function serieNorm(mod, v) {
+    var lista = VPE_SERIES[String(mod || "").toUpperCase()], t = String(v || "").trim();
+    if (!lista || !t) return t;
+    var m = t.match(/(\d{1,2})/), n = m ? Number(m[1]) : 0;
+    if (n >= 1 && n <= lista.length && (lista.length === 3 ? /s[ée]rie|m[ée]dio|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t) : /ano|fundamental|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t))) return lista[n - 1];
+    return t;
+  }
   function rotOpc(campo, v) { var m = VPE_ROTULO_OPC[campo]; return (m && m[String(v)]) || String(v); }
 
   function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
@@ -1147,6 +1161,7 @@ var VPE = (function () {
     var htmlCampo = {};
     /* 18/12/2026 (usuário): "a instituição de ensino automaticamente tem que buscar a da mãe ou do pai" — sem instituição
        lida, vem a escola onde o associado trabalha, com a origem à vista; se o filho estuda em outra unidade, edita. */
+    if (d.campos.modalidade && String(d.campos.modalidade.valor || "").toUpperCase() === "CRECHE") d.campos.modalidade.valor = "EDUCACAO_INFANTIL";
     var cInst = d.campos.instituicao, cEsc = d.campos.escola;
     if (!concl && (!cInst || !String(cInst.valor || "").trim()) && cEsc && String(cEsc.valor || "").trim()) {
       d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a escola onde o associado trabalha — confira" };
@@ -1455,8 +1470,9 @@ var VPE = (function () {
   var VPE_BASICO = ["CRECHE", "EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO"];
   function cursoDoNivel(mod) {
     mod = String(mod || "").toUpperCase();
-    return { rotulo: VPE_BASICO.indexOf(mod) > -1 ? "Série / ano" : "Curso", curso: mod !== "PRE_VESTIBULAR",
-      area: !mod || mod === "GRADUACAO" || mod === "POS_GRADUACAO" };
+    return { rotulo: VPE_BASICO.indexOf(mod) > -1 ? "Série / ano" : "Curso",
+      curso: ["PRE_VESTIBULAR", "EDUCACAO_INFANTIL", "CRECHE"].indexOf(mod) === -1,   // infantil (creche): só o nível, sem série
+      area: !mod || mod === "GRADUACAO" || mod === "POS_GRADUACAO", series: VPE_SERIES[mod] || null };
   }
   function ajustarNivel() {
     var sel = document.querySelector("#vpeMCampos [data-k='modalidade']"), n = cursoDoNivel(sel ? sel.value : "");
@@ -1465,6 +1481,16 @@ var VPE = (function () {
       bc.style.display = n.curso ? "" : "none";
       var lb = bc.querySelector("label"); if (lb) lb.textContent = n.rotulo;
       var ic = bc.querySelector("[data-k='curso']"); if (ic && !n.curso) ic.value = "";
+      /* Ensino médio e fundamental: a série numa lista; os demais, texto livre. */
+      if (ic && n.curso) {
+        var val = serieNorm(sel ? sel.value : "", ic.value), novo = null;
+        if (n.series) {
+          var ops = n.series.slice(); if (val && ops.indexOf(val) === -1) ops.unshift(val);
+          novo = document.createElement("select");
+          novo.innerHTML = "<option value=''>—</option>" + ops.map(function (o) { return "<option value='" + esc(o) + "'>" + esc(o) + "</option>"; }).join("");
+        } else if (ic.tagName === "SELECT") novo = document.createElement("input");
+        if (novo) { novo.setAttribute("data-k", "curso"); if (ic.disabled) novo.disabled = true; ic.parentNode.replaceChild(novo, ic); novo.value = val; }
+      }
     }
     if (ba) ba.style.display = n.area ? "" : "none";
   }
@@ -1552,7 +1578,7 @@ var VPE = (function () {
   /* 17/12/2026: cada dependente num cartão com os MESMOS campos do beneficiário 1; nomes do TEXTO do e-mail também viram cartão. */
   var DEPF = [["tipo", "Para quem é", "beneficiarios", "tipoBeneficiario"], ["nome", "Nome completo", "", "nomeBeneficiario"],
     ["dataNascimento", "Nascimento", "", "dataNascimento"], ["ordemFilho", "Ordem do filho", ["1", "2", "3"], "ordemFilho"],
-    ["curso", "Curso", "", "curso"], ["modalidade", "Nível do curso", "modalidades", "modalidade"], ["area", "Área (graduação)", "areas", "area"],
+    ["curso", "Curso", "", "curso"], ["modalidade", "Nível do curso", ["EDUCACAO_INFANTIL", "ENSINO_FUNDAMENTAL", "ENSINO_MEDIO", "PRE_VESTIBULAR", "GRADUACAO", "POS_GRADUACAO"], "modalidade"], ["area", "Área (graduação)", "areas", "area"],
     ["instituicao", "Instituição de ensino", "", "instituicao"], ["emailInstituicao", "E-mail da instituição", "", "emailInstituicao"],
     ["periodo", "Semestre", "periodos", "periodo"], ["regime", "Regime", ["SEMESTRAL", "ANUAL"], "regime"]];
   function depsCarregar(it, concl) {
@@ -1570,7 +1596,11 @@ var VPE = (function () {
       var p = r.principal;   // o e-mail lista o principal com o próprio curso: corrige "Ensino Médio,Ensino Fundamental"
       if (p) ["tipoBeneficiario", "nomeBeneficiario", "curso", "modalidade", "ordemFilho"].forEach(function (k) {
         var x = document.querySelector("#vpeMCampos [data-k='" + k + "']");
-        if (x && p[k] && (p.troca || !x.value || /,/.test(x.value) || k === "curso")) { x.value = p[k]; var sm = x.parentNode.querySelector("small"); if (sm) sm.textContent = "↳ escrito no e-mail"; }
+        if (x && p[k] && (p.troca || !x.value || /,/.test(x.value) || k === "curso")) {
+          if (x.tagName === "SELECT" && !Array.prototype.some.call(x.options, function (op) { return op.value === String(p[k]); })) {
+            var no = document.createElement("option"); no.value = no.textContent = String(p[k]); x.appendChild(no);   // ajustarNivel acerta o item da lista
+          }
+          x.value = p[k]; var sm = x.parentNode.querySelector("small"); if (sm) sm.textContent = "↳ escrito no e-mail"; }
       });
       if (p && p.troca) ajustarBeneficiario();   // era TITULAR: aparecem nome, nascimento e ordem do filho
       ajustarNivel();
@@ -1586,11 +1616,13 @@ var VPE = (function () {
         return "<div class='vpe-campos vpe-cartao n2'><div class='vpe-cartao-tit'><span>🎓 " + (VPE_ORDINAL[ord] || (ord + 1) + "º") + " dependente <small style='font-weight:600;color:#64748b'>" +
           esc(d.origem || "incluído à mão") + "</small></span><button type='button' class='btn btn-outline' data-vpe='depTirar' data-arg='" + i + "' style='padding:2px 8px;'>✕ tirar</button></div>" +
           DEPF.map(function (f) {
+            if (String(d.modalidade || "").toUpperCase() === "CRECHE") d.modalidade = "EDUCACAO_INFANTIL";
             var nv = cursoDoNivel(d.modalidade);
+            if (f[0] === "curso" && nv.series) d.curso = serieNorm(d.modalidade, d.curso);
             if (f[0] === "curso" && !nv.curso) { d.curso = ""; return ""; }
             if (f[0] === "area" && !nv.area) return "";
             var rot = f[0] === "curso" ? nv.rotulo : f[1];
-            var lista = Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");
+            var lista = f[0] === "curso" && nv.series ? nv.series.slice() : Array.isArray(f[2]) ? f[2] : (f[2] ? (op[f[2]] || []) : null), v = String(d[f[0]] || "");
             if (lista && v && lista.indexOf(v) === -1) lista = [v].concat(lista);   // valor fora da lista (ex.: "4") continua visível
             var inp = lista ? "<select data-dep='" + i + "' data-f='" + f[0] + "'><option value=''>—</option>" + lista.map(function (o) {
                 return "<option value='" + esc(o) + "'" + (String(o) === v ? " selected" : "") + ">" + esc(rotOpc(f[3], o)) + "</option>"; }).join("") + "</select>"
