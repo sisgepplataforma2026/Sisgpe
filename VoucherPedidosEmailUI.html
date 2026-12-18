@@ -245,6 +245,7 @@
     <div class="vpe-acoes">
       <select class="vpe-sel" id="vpeCaixa" style="display:none;"></select>
       <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnIncluirRel" data-vre="incluir">＋ Incluir relação da escola</button>
+      <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnArquivar" data-vpe="arqAbrir">🗄 Arquivar antigos</button>
       <button type="button" class="vpe-b vpe-b-claro" id="vpeBtnLer" data-vpe="lerAgora">↻ Ler agora</button>
     </div>
   </div>
@@ -668,7 +669,35 @@ var VPE = (function () {
   function aviso(msg, tipo) {
     if (typeof toast === "function") toast(msg, tipo || "info", 5000);
     else if (window.console) console.log(msg);
+    if ((tipo === "warn" || tipo === "err") && el("vpeModal") && el("vpeModal").classList.contains("aberto")) avisoNaJanela(msg, tipo);
   }
+  /* 18/12/2026 (usuário, item 1): o toast ficava atrás da janela do pedido e "não acontecia nada". Com a janela aberta, o
+     aviso aparece em vermelho junto dos botões, a tela rola até o campo que falta e ele fica destacado. */
+  function avisoNaJanela(msg, tipo) {
+    var rod = el("vpeMAcoes"); if (!rod) return;
+    var box = el("vpeMErro");
+    if (!box) { box = document.createElement("div"); box.id = "vpeMErro"; rod.parentNode.insertBefore(box, rod); }
+    box.style.cssText = "margin:0 18px 8px;padding:9px 12px;border-radius:10px;font-weight:700;font-size:13px;" +
+      (tipo === "err" ? "background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;" : "background:#fff7ed;color:#9a3412;border:1px solid #fdba74;");
+    box.textContent = "⚠ " + msg;
+    var alvos = [];
+    if (/conferiu/i.test(msg) && el("vpeMConferi")) alvos.push(el("vpeMConferi").parentNode);
+    if (/motivo/i.test(msg) && el("vpeMPctMotivo")) alvos.push(el("vpeMPctMotivo"));
+    if (/justificativa|autoriza/i.test(msg) && el("vpeMJust")) alvos.push(el("vpeMJust"));
+    if (/faltam dados|semestre|curso|escola|cpf|nome/i.test(msg)) {
+      ["cpf", "nome", "escola", "curso", "modalidade", "periodo"].forEach(function (k) {
+        var x = document.querySelector("#vpeMCampos [data-k='" + k + "']");
+        var oculto = false; for (var y = x; y && y !== document.body; y = y.parentNode) if (y.style && y.style.display === "none") { oculto = true; break; }
+        if (x && !String(x.value || "").trim() && !oculto) alvos.push(x);
+      });
+    }
+    alvos.forEach(function (x) {
+      x.style.outline = "3px solid #dc2626"; x.style.outlineOffset = "2px";
+      setTimeout(function () { x.style.outline = ""; x.style.outlineOffset = ""; }, 6000);
+    });
+    if (alvos[0] && alvos[0].scrollIntoView) { try { alvos[0].scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { alvos[0].scrollIntoView(); } }
+  }
+  function avisoLimpar() { var b = el("vpeMErro"); if (b && b.parentNode) b.parentNode.removeChild(b); }
   function rodar(fn, args, ok) {
     var r = google.script.run
       .withSuccessHandler(function (res) { ok(res || { ok: false, mensagem: "Sem resposta do servidor." }); })
@@ -1042,6 +1071,66 @@ var VPE = (function () {
   function filtrar(k) { estado.filtro = estado.filtro === k ? "" : k; desenharCards(); desenharLista(); }
 
 
+  /* 18/12/2026 (usuário, item 5): "arquivar pedidos de semestres passados … colocar um check para arquivar". A lista mostra
+     os pedidos abertos de semestre que já passou (ou sem semestre, há mais de 120 dias); só o marcado é arquivado. Nada é
+     enviado e nada é apagado (servidor: VoucherPedidosArquivar.gs). */
+  function arqFechar() { var m = el("vpeArqModal"); if (m && m.parentNode) m.parentNode.removeChild(m); }
+  function arqAbrir() {
+    arqFechar();
+    var ov = document.createElement("div"); ov.id = "vpeArqModal"; ov.className = "of-modal-overlay aberto";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100040;display:flex;align-items:center;justify-content:center;";
+    ov.innerHTML = "<div style='background:#fff;color:#0f172a;border-radius:16px;width:min(860px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);'>" +
+      "<div style='padding:16px 20px;background:var(--navy,#001f4d);color:#fff;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:center;'>" +
+      "<b>🗄 Arquivar pedidos de semestres passados</b><button type='button' data-arq='fechar' style='background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;'>✕</button></div>" +
+      "<div id='vpeArqCorpo' style='padding:14px 20px;overflow:auto;flex:1;'>Carregando…</div>" +
+      "<div style='padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;'>" +
+      "<span id='vpeArqConta' style='font-size:13px;color:#475569;'></span><span><button type='button' class='btn-outline' data-arq='fechar'>Voltar</button> " +
+      "<button type='button' class='btn-navy' data-arq='arquivar' id='vpeArqBt' disabled>🗄 Arquivar marcados</button></span></div></div>";
+    document.body.appendChild(ov);
+    ov.addEventListener("click", function (ev) {
+      var a = ev.target.closest ? ev.target.closest("[data-arq]") : null; if (!a) return;
+      var k = a.getAttribute("data-arq");
+      if (k === "fechar") arqFechar();
+      else if (k === "todos") { var on = a.getAttribute("data-on") !== "1"; ov.querySelectorAll("input[data-arq-id]").forEach(function (c) { c.checked = on; }); a.setAttribute("data-on", on ? "1" : ""); a.textContent = on ? "Desmarcar todos" : "Marcar todos"; arqContar(); }
+      else if (k === "arquivar") arqConfirmar();
+    });
+    ov.addEventListener("change", arqContar);
+    rodar("voucherPedidosArquivaveis", [], function (r) {
+      if (!r || !r.ok) { el("vpeArqCorpo").textContent = (r && r.mensagem) || "Não consegui listar."; return; }
+      estado.arq = r.itens || [];
+      el("vpeArqCorpo").innerHTML = !estado.arq.length
+        ? "<p style='color:#475569;'>Nenhum pedido de semestre passado na Entrada. Semestres abertos: <b>" + esc((r.abertos || []).join(" e ")) + "</b>.</p>"
+        : "<p style='margin:0 0 10px;color:#475569;font-size:13px;'>Semestres abertos: <b>" + esc((r.abertos || []).join(" e ")) + "</b>. Marque os pedidos que podem sair da Entrada. " +
+          "Nenhum e-mail é enviado e nada é apagado; se a pessoa escrever de novo, o pedido volta como mensagem nova.</p>" +
+          "<button type='button' class='btn-outline' data-arq='todos' style='margin-bottom:8px;'>Marcar todos</button>" +
+          "<table style='width:100%;border-collapse:collapse;font-size:13px;'><thead><tr style='text-align:left;color:#475569;'><th></th><th>Pessoa</th><th>Semestre</th><th>Recebido</th><th>Por quê</th></tr></thead><tbody>" +
+          estado.arq.map(function (x) {
+            return "<tr style='border-top:1px solid #f1f5f9;'><td style='padding:6px 4px;'><input type='checkbox' data-arq-id='" + esc(x.id) + "'></td>" +
+              "<td style='padding:6px 4px;'><b>" + esc(x.nome) + "</b>" + (x.beneficiario ? " <small style='color:#64748b;'>(" + esc(x.beneficiario) + ")</small>" : "") +
+              "<div style='color:#64748b;font-size:11.5px;'>" + esc(x.email) + "</div></td><td>" + esc(x.periodo || "—") + "</td><td>" + esc(x.recebido) + "</td>" +
+              "<td style='color:#92400e;'>" + esc(x.motivo) + "</td></tr>";
+          }).join("") + "</tbody></table>";
+      arqContar();
+    });
+  }
+  function arqMarcados() { return Array.prototype.map.call(document.querySelectorAll("#vpeArqModal input[data-arq-id]:checked"), function (c) { return c.getAttribute("data-arq-id"); }); }
+  function arqContar() {
+    var n = arqMarcados().length, bt = el("vpeArqBt");
+    if (el("vpeArqConta")) el("vpeArqConta").textContent = n ? n + " marcado(s)" : "Nenhum marcado";
+    if (bt) { bt.disabled = !n; bt.textContent = "🗄 Arquivar marcados" + (n ? " (" + n + ")" : ""); }
+  }
+  function arqConfirmar() {
+    var ids = arqMarcados(); if (!ids.length) return;
+    var bt = el("vpeArqBt");
+    if (bt.getAttribute("data-confirmar") !== "1") {
+      bt.setAttribute("data-confirmar", "1"); bt.textContent = "Confirmar: arquivar " + ids.length + " pedido(s)"; bt.style.background = "#b45309"; return;
+    }
+    bt.disabled = true; bt.textContent = "Arquivando…";
+    rodar("voucherPedidosArquivar", [ids], function (r) {
+      if (!r || !r.ok) { aviso((r && r.mensagem) || "Não consegui arquivar.", "err"); bt.disabled = false; bt.removeAttribute("data-confirmar"); arqContar(); return; }
+      aviso(r.mensagem, "ok"); arqFechar(); carregar();
+    });
+  }
   function lerAgora() {
     var b = el("vpeBtnLer"); b.disabled = true; b.textContent = "Lendo… (até 2 min)";
     rodar("voucherPedidosLerAgora", [], function (r) {
@@ -1084,6 +1173,7 @@ var VPE = (function () {
     var sk = "<div class='sg-carregando' style='width:45%'></div><div class='sg-carregando'></div><div class='sg-carregando' style='width:75%'></div>";
     el("vpeMMensagens").innerHTML = sk;
     ["vpeMAnexos", "vpeMPrev", "vpeMPend", "vpeMCampos", "vpeMAcoes", "vpeMHist"].forEach(function (k) { el(k).innerHTML = ""; });
+    avisoLimpar();
     if (el("vpeMEscola")) el("vpeMEscola").style.display = "none";
     if (el("vpeMMem")) el("vpeMMem").style.display = "none";
     desenharIrmaos(id);
@@ -1154,6 +1244,10 @@ var VPE = (function () {
     /* 18/12/2026 (usuário): "a instituição de ensino automaticamente tem que buscar a da mãe ou do pai" — sem instituição
        lida, vem a escola onde o associado trabalha, com a origem à vista; se o filho estuda em outra unidade, edita. */
     if (d.campos.modalidade && String(d.campos.modalidade.valor || "").toUpperCase() === "CRECHE") d.campos.modalidade.valor = "EDUCACAO_INFANTIL";
+    /* 18/12/2026 (usuário, item 2): "sempre o semestre corrente" — sem semestre no e-mail, vem o que o sindicato oferece
+       agora (o mesmo do texto padrão: o último dos semestres abertos), com a origem à vista; continua editável. */
+    var cPer = d.campos.periodo, perOf = ((d.opcoes && d.opcoes.periodos) || []).slice(-1)[0];
+    if (!concl && perOf && (!cPer || !String(cPer.valor || "").trim())) d.campos.periodo = { valor: perOf, origem: "semestre corrente — confira" };
     var cInst = d.campos.instituicao, cEsc = d.campos.escola;
     if (!concl && (!cInst || !String(cInst.valor || "").trim()) && cEsc && String(cEsc.valor || "").trim()) {
       d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a escola onde o associado trabalha — confira" };
@@ -1928,7 +2022,7 @@ var VPE = (function () {
   /* UM ouvinte de clique para a tela inteira, por data-vpe. Sem onclick
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
-  var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
+  var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, arqAbrir: arqAbrir, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
                 verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); var b = camposDaTela(), n = { tipo: "FILHO", origem: "" };
                   DEPF.forEach(function (f) { if (["modalidade", "instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) n[f[0]] = b[f[3]] || ""; });
                   (estado.deps = estado.deps || []).push(n); depsDesenhar(false); },
