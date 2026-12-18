@@ -29,6 +29,7 @@ function voucherPedidosSalvarAprovar(id, campos, opcoes, tokenSessao) {
     vpeGravar_(reg);
     vpeAuditar_("SALVAR_APROVAR", reg, "Certificado " + e.protocolo + " gerado; envio pela tela da Nova solicitação" +
       (opcoes.forcar ? " — validado com pendência: " + opcoes.justificativa : ""), sessao);
+    try { vpfpFecharDaPessoa_(reg, sessao, tokenSessao); } catch (eF) { Logger.log("vpfpFecharDaPessoa_: " + eF.message); }   // 18/12/2026
     return { ok: true, protocolo: e.protocolo,
              mensagem: "Certificado " + e.protocolo + " gerado. Confira os e-mails e clique em Enviar." };
   } catch (x) {
@@ -44,6 +45,7 @@ function voucherPedidosConcluirEnviados(tokenSessao) {
     var abertos = vpeLinhas_().filter(function (r) {
       return String(r.ESTADO) === VPE_ESTADOS.EMITIDO && String(r.ACAO) === VPSA_ACAO && String(r.PROTOCOLO || "");
     });
+    try { vpfpVarrer_(sessao, tokenSessao); } catch (eF) { Logger.log("vpfpVarrer_: " + eF.message); }   // 18/12/2026: outros pedidos de quem já foi atendido
     if (!abertos.length) return { ok: true, concluidos: 0 };
     var hist = voucherHistoricoLinhas_(), n = 0;
     abertos.forEach(function (reg) {
