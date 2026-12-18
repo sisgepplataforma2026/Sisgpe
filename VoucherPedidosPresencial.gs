@@ -35,8 +35,60 @@ function vpePeriodoNoTextoPresencial_(campos, agora) {
   return { rotulo: "o semestre desejado", valor: "(" + vpePeriodosAbertos_(agora).join(" ou ") + ")" };
 }
 
+/* 18/12/2026 (usuário): recesso de 21/12/2026 a 20/01/2027. Até o fim do recesso sai o texto do recesso, ditado pelo
+   usuário palavra por palavra (só a saudação segue a hora e o semestre segue o pedido); depois, a mensagem padrão. */
+var VPE_RECESSO = { fim: new Date(2027, 0, 20, 23, 59, 59) };
+
+/* 18/12/2026 (usuário): "desejar um feliz Natal e próspero Ano Novo (ajustando no tempo); após janeiro de 2027 a mensagem
+   finalizada". Até 25/12: Natal e Ano Novo; 26 a 31/12: Ano Novo; janeiro de 2027: feliz 2027; depois, nada. */
+function vpeVotoFestas_(agora) {
+  var d = agora || new Date(), t = d.getTime();
+  if (t > new Date(2027, 0, 31, 23, 59, 59).getTime() || t < new Date(2026, 11, 1).getTime()) return "";
+  if (t <= new Date(2026, 11, 25, 23, 59, 59).getTime()) return "Desejamos a você e à sua família um Feliz Natal e um próspero Ano Novo!";
+  if (t <= new Date(2026, 11, 31, 23, 59, 59).getTime()) return "Desejamos a você e à sua família um próspero Ano Novo!";
+  return "Desejamos a você e à sua família um feliz e próspero 2027!";
+}
+
+function vpeTextoPresencialRecesso_(campos, agora) {
+  var p = vpePeriodoNoTextoPresencial_(campos, agora);
+  return [
+    vpeSaudacaoTurno_(agora) + "!",
+    "",
+    "Informamos que o SINDEDUCAÇÃO-ES estará em recesso no período de 21/12/2026 a 20/01/2027, não havendo atendimento presencial durante esse período. As atividades serão retomadas em 21/01/2027.",
+    "",
+    "Verificamos que você não consta como associado(a) ao SINDEDUCAÇÃO-ES. Nesse caso, a solicitação do voucher de bolsa de estudos deverá ser realizada presencialmente na sede do sindicato, a partir de 21/01/2027, no horário de atendimento das 9h às 10h ou das 15h às 16h.",
+    "",
+    "Para a solicitação, deverão ser apresentados os seguintes documentos e informações:",
+    "",
+    "• Último contracheque oficial e atualizado;",
+    "• Documento de identificação do titular (RG ou CNH);",
+    "• Nome da instituição de ensino;",
+    "• Nome do curso ou série escolar;",
+    "• Semestre ou ano letivo pretendido" + (p.valor ? " " + p.valor : "") + ".",
+    "",
+    "Caso o benefício seja destinado a um dependente, será necessário apresentar também:",
+    "",
+    "• Filho(a): RG, certidão de nascimento ou CNH. O benefício é concedido a filhos menores de idade ou declarados como dependentes no Imposto de Renda;",
+    "• Cônjuge: certidão de casamento.",
+    "",
+    "O prazo para retirada do voucher é de até 15 dias úteis, contados a partir da solicitação presencial.",
+    "",
+    "Permanecemos à disposição para esclarecimentos.",
+    "",
+    vpeVotoFestas_(agora),
+    "",
+    "Atenciosamente,",
+    "Marcelha Aline",
+    "Administrativo / Secretaria",
+    "SINDEDUCAÇÃO-ES",
+    "📞 (27) 99735-8900",
+    "✉️ secretaria@sindeducacao.com"
+  ].join("\n");
+}
+
 function vpeTextoPresencial_(campos, agora) {
   var p = vpePeriodoNoTextoPresencial_(campos, agora);
+  if ((agora || new Date()).getTime() <= VPE_RECESSO.fim.getTime()) return vpeTextoPresencialRecesso_(campos, agora);
   return [
     vpeSaudacaoTurno_(agora) + "!",
     "",
@@ -52,8 +104,9 @@ function vpeTextoPresencial_(campos, agora) {
     "",
     "O prazo para retirada do voucher é de até 15 dias úteis, a partir da solicitação presencial.",
     "",
+    vpeVotoFestas_(agora) ? vpeVotoFestas_(agora) + "\n" : null,
     VPE_ASSINATURA
-  ].join("\n");
+  ].filter(function (l) { return l !== null; }).join("\n");
 }
 
 /** A tela chama quando a pessoa marca "Não associado": devolve o texto para conferir/editar.

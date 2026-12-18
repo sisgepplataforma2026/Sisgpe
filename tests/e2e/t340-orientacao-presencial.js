@@ -33,6 +33,8 @@ b.igual(g.vpeSaudacaoTurno_(em(12)), "Boa tarde", "12h30");
 b.igual(g.vpeSaudacaoTurno_(em(17)), "Boa tarde", "17h30");
 b.igual(g.vpeSaudacaoTurno_(em(18)), "Boa noite", "18h30");
 
+/* 18/12/2026: este teste confere a mensagem PADRÃO; o texto do recesso (até 20/01/2027) é conferido no t380. */
+g.VPE_RECESSO.fim = new Date(2000, 0, 1);
 b.fluxo("ORIENTAÇÃO PRESENCIAL · período conforme o pedido");
 b.passo("2. Semestral, anual e sem informação");
 const agora = em(14);

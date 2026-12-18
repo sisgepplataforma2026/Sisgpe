@@ -1208,8 +1208,11 @@ var VPE = (function () {
     el("vpeMPreviaBox").style.display = "none"; el("vpeMPreviaFrame").srcdoc = "";
     desenharSind(d);
     aplicarSind();
+    estado.presencialPronto = "";
     botoes(it.estado);
     atualizarRegras();
+    /* reaberto já marcado como não associado: monta de novo a orientação presencial (o texto da caixa era o do pedido) */
+    if (estado.sind === "NAO_ASSOCIADO" && it.estado !== "CONCLUIDO" && it.estado !== "EMITIDO") escolherSind("NAO_ASSOCIADO");
   }
 
   /* REGRAS AO VIVO (09/12/2026): as mesmas da Nova solicitação, antes de emitir. Só mostra; quem decide é você. */
@@ -1317,9 +1320,12 @@ var VPE = (function () {
     estado.sind = v;
     if (v === "NAO_ASSOCIADO") {
       travar(true);
+      estado.presencialPronto = "";
+      el("vpeMResposta").value = "";
       rodar("voucherPedidosTextoPresencial", [it.id, camposDaTela()], function (r) {
         travar(false);
         if (!r || !r.ok) { aviso((r && r.mensagem) || "Não consegui montar o texto.", "err"); return; }
+        estado.presencialPronto = it.id;
         el("vpeMResposta").value = r.texto;
         estado.textoSugerido = r.texto; estado.editado = false;
         aplicarSind(); botoes(it.estado);
@@ -1347,8 +1353,13 @@ var VPE = (function () {
       if (!s) {
         nota("Marque acima se a pessoa é <b>Associado</b> ou <b>Não associado</b> para ver as ações.");
       } else if (s === "NAO_ASSOCIADO") {
-        nota("Sai na conversa do aluno, com a assinatura da Secretaria, e o pedido é concluído. Confira o texto ao lado.");
-        add("📍 Enviar orientação presencial", "btn-teal", "responder", "SEDE");
+        /* 18/12/2026: o botão só aparece com a orientação presencial já montada no texto (antes dava para enviar o texto
+           anterior — o pedido de RG/CNH — enquanto ela carregava). */
+        if (estado.presencialPronto !== estado.atual.item.id) nota("⏳ Montando a orientação presencial…");
+        else {
+          nota("Sai na conversa do aluno, com a assinatura da Secretaria, e o pedido é concluído. Confira o texto ao lado.");
+          add("📍 Enviar orientação presencial", "btn-teal", "responder", "SEDE");
+        }
         add("🔓 Emitir com autorização", "btn-outline", "emitirAutorizado");
         var comAut = true;
       } else {
