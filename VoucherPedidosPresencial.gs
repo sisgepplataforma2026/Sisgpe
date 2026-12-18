@@ -35,14 +35,22 @@ function vpePeriodoNoTextoPresencial_(campos, agora) {
   return { rotulo: "o semestre desejado", valor: "(" + vpePeriodosAbertos_(agora).join(" ou ") + ")" };
 }
 
+/* 18/12/2026 (usuário): "Estaremos de recesso de 21/12/2026 a 20/01/2027, somente após esse período o voucher poderá ser
+   solicitado". O aviso entra na orientação presencial até o fim do recesso e sai sozinho depois. */
+var VPE_RECESSO = { de: "21/12/2026", ate: "20/01/2027", volta: "21/01/2027", fim: new Date(2027, 0, 20, 23, 59, 59) };
+
 function vpeTextoPresencial_(campos, agora) {
   var p = vpePeriodoNoTextoPresencial_(campos, agora);
+  var recesso = (agora || new Date()).getTime() <= VPE_RECESSO.fim.getTime();
   return [
     vpeSaudacaoTurno_(agora) + "!",
     "",
     "Verificamos que você não consta como associado ao SINDEDUCAÇÃO-ES. Nesse caso, solicite o voucher de bolsa de " +
       "estudos presencialmente na sede do sindicato, no horário de atendimento das 9h às 10h ou das 15h às 16h.",
     "",
+    recesso ? "Atenção: o SINDEDUCAÇÃO-ES estará em recesso de " + VPE_RECESSO.de + " a " + VPE_RECESSO.ate +
+      ". A solicitação presencial do voucher poderá ser feita somente a partir de " + VPE_RECESSO.volta + "." : null,
+    recesso ? "" : null,
     "Para o atendimento, leve seu último contracheque e RG ou CNH. Informe também o nome do curso e " + p.rotulo +
       (p.valor ? " " + p.valor : "") + ".",
     "",
@@ -53,7 +61,7 @@ function vpeTextoPresencial_(campos, agora) {
     "O prazo para retirada do voucher é de até 15 dias úteis, a partir da solicitação presencial.",
     "",
     VPE_ASSINATURA
-  ].join("\n");
+  ].filter(function (l) { return l !== null; }).join("\n");
 }
 
 /** A tela chama quando a pessoa marca "Não associado": devolve o texto para conferir/editar.
