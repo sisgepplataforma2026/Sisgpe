@@ -170,7 +170,7 @@ ok(typeof ex.evento.data === "string", "a data do evento viaja como texto");
 igual(new Date(ex.evento.data).getFullYear(), 2026, "  ano certo");
 igual(new Date(ex.evento.data).getMonth(), 11, "  dezembro");
 igual(new Date(ex.evento.data).getDate(), 19, "  dia 19");
-ok(ex.evento.dias > 0, "e os dias que faltam continuam sendo contados",
+ok(typeof ex.evento.dias === "number" && isFinite(ex.evento.dias), "e os dias que faltam continuam sendo contados",   /* 21/12/2026: a festa (19/12) já passou; o número fica negativo */
    "a conta é feita ANTES da conversão — trocar a ordem quebraria o relógio");
 
 passo("os números do executivo são os mesmos do painel");

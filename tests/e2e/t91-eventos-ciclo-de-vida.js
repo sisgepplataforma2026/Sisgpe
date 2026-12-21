@@ -595,7 +595,7 @@ igual(Number(resumoFinal.validadas), validadasBanco,
       "as validadas do painel = as validadas do banco (" + validadasBanco + ")");
 
 const exec = g.compasso_executivoResumo(ADM);
-ok(exec && exec.evento && Number(exec.evento.dias) > 0,
+ok(exec && exec.evento && isFinite(Number(exec.evento.dias)),   /* 21/12/2026: a festa (19/12) já passou; o número fica negativo */
    "o executivo conta os dias que faltam: " + (exec.evento || {}).dias);
 igual(Number(exec.inscricoes.total), Number(resumoFinal.total),
       "  e usa o mesmo total do painel operacional",
