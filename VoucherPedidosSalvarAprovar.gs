@@ -46,6 +46,7 @@ function voucherPedidosConcluirEnviados(tokenSessao) {
       return String(r.ESTADO) === VPE_ESTADOS.EMITIDO && String(r.ACAO) === VPSA_ACAO && String(r.PROTOCOLO || "");
     });
     try { vpfpVarrer_(sessao, tokenSessao); } catch (eF) { Logger.log("vpfpVarrer_: " + eF.message); }   // 18/12/2026: outros pedidos de quem já foi atendido
+    try { vpfpFecharJaEmitidos_(sessao); } catch (eJ) { Logger.log("vpfpFecharJaEmitidos_: " + eJ.message); }   // 21/12/2026: emitido fora do pedido
     if (!abertos.length) return { ok: true, concluidos: 0 };
     var hist = voucherHistoricoLinhas_(), n = 0;
     abertos.forEach(function (reg) {

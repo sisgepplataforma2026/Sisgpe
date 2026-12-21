@@ -405,6 +405,7 @@ b.ok(/escola atrasou/.test(lVelho.OBSERVACOES), "e a justificativa fica na solic
 b.ok(/Documentos e filiação conferidos por /.test(lVelho.OBSERVACOES), "e quem conferiu", lVelho.OBSERVACOES);
 
 b.passo("13. Mesmo semestre de novo: a trava de duplicidade do Voucher vale aqui também");
+SIM.datarAgora();   // 21/12/2026: este e-mail chega DEPOIS do certificado (o de antes sai sozinho da Entrada)
 const thDup = novaThread("voucher de novo", "ana@exemplo.com", "Outro voucher 2026/2. CASO:VELHO2",
   [pdf("cc.pdf"), pdf("rg.pdf")]);
 EXTRACOES.VELHO2 = Object.assign({}, EXTRACOES.VELHO, { anexos: [CC("ANA MARIA SOUZA", CPF_ANA, b.mes(0), "COLEGIO ALFA"), RG(2, "ANA MARIA SOUZA", CPF_ANA)] });

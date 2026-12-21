@@ -99,6 +99,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(ems.length === 1 && ems[0].anexos === 2, "num e-mail só, com os 2 PDFs", JSON.stringify(ems));
 
   b.fluxo("(3) já tem o certificado: reenvia o existente");
+  SIM.datarAgora();   // 21/12/2026: "não recebi" chega DEPOIS do certificado — fica, para reenviar o existente
   novaThread("De novo o voucher", "ana@exemplo.com", "Não recebi o voucher 2027/1. CASO:ANA", [SIM.pdf("cc.pdf"), SIM.jpg("rg.jpg")]);
   SIM.ciclo(); g.voucherPedidosLerAgora(TOKEN);
   const rel2 = g.voucherPedidosRelacao("", TOKEN);

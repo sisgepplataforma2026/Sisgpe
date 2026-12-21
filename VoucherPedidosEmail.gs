@@ -1472,6 +1472,7 @@ function vpeLimparForaDaPonte_(sh, conversasNaPonte) {
 /** Handler do gatilho. Não devolve dado nenhum. */
 function voucherPedidosLerCaixaAgendado() {
   try { vpeLerCaixa_({}); } catch (e) { Logger.log("voucherPedidosLerCaixaAgendado: " + e.message); }
+  try { vpfpFecharJaEmitidos_(null); } catch (e2) { Logger.log("vpfpFecharJaEmitidos_: " + e2.message); }   // 21/12/2026: emitido sai da Entrada
 }
 
 /** Rodar UMA vez, pelo editor do Apps Script.
@@ -1728,6 +1729,7 @@ function vpeResumoItem_(r, envios) {
 function voucherPedidosPainel(caixa, tokenSessao) {
   try {
     var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    try { vpfpFecharJaEmitidos_(sessao); } catch (eJ) { Logger.log("vpfpFecharJaEmitidos_: " + eJ.message); }   // 21/12/2026: emitido sai da Entrada
     var permitidas = vpeCaixasDoUsuario_(sessao);
     var alvo = caixa && permitidas.indexOf(caixa) > -1 ? caixa : permitidas[0];
     var hojeTxt = Utilities.formatDate(new Date(), "America/Sao_Paulo", "yyyyMMdd");
@@ -1774,6 +1776,7 @@ function voucherPedidosLerAgora(tokenSessao) {
   try {
     exigirModulo_(tokenSessao, "beneficios", false);
     var r = vpeLerCaixa_({ maxProcessar: 15, limiteMs: 150000 });
+    try { r.jaEmitidos = vpfpFecharJaEmitidos_(null); } catch (e2) { Logger.log("vpfpFecharJaEmitidos_: " + e2.message); }   // 21/12/2026
     if (r.ocupado) return { ok: false, mensagem: "A leitura já está rodando. Tente de novo em um minuto." };
     if (r.semPonte) return { ok: false, mensagem: "A ponte da Secretaria ainda não foi ligada (VOUCHER_PEDIDOS_PONTE_ID)." };
     r.ok = true;

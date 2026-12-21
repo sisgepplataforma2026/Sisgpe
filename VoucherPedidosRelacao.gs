@@ -38,6 +38,8 @@ function vprNomeCertidao_(nomeLido, anexos) {
 function voucherPedidosRelacao(caixa, tokenSessao) {
   try {
     var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    /* 21/12/2026 (usuário): "se for emitido tem que sair de todas as abas que informa que ele precisa ser emitido" */
+    try { vpfpFecharJaEmitidos_(sessao); } catch (eJ) { Logger.log("vpfpFecharJaEmitidos_: " + eJ.message); }
     var permitidas = vpeCaixasDoUsuario_(sessao);
     var alvo = caixa && permitidas.indexOf(caixa) > -1 ? caixa : permitidas[0];
     var envios = vpePonteId_() ? vpeEnviosPorConversa_() : {};

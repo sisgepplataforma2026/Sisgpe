@@ -51,6 +51,10 @@ g.voucherPedidosLerAgora(TOKEN);
 const prev = g.voucherCriarSolicitacao({ situacaoSindical: "ASSOCIADO", cpf: "52998224725", nome: "Beatriz Lima Costa",
   email: "bia@exemplo.com", escola: "ESCOLA BETA", instituicao: "FACULDADE X", modalidade: "GRADUACAO", area: "SAUDE",
   curso: "Enfermagem", regime: "SEMESTRAL", periodo: "2027/1", percentual: 70, aprovar: true }, TOKEN);
+/* 21/12/2026: o voucher da Bia é de ANTES do e-mail (o e-mail que chega depois fica, com o aviso "já tem voucher"). */
+(function () { const sh = g.SpreadsheetApp.openById(g.PLANILHA_ID).getSheetByName(g.VOUCHER_ABA_SOLICITACOES), v = sh.getDataRange().getValues();
+  const cab = v[0], li = v.findIndex(l => l[cab.indexOf("NUMERO_PROTOCOLO")] === prev.protocolo), velho = new Date(Date.now() - 30 * 86400000);
+  ["DATA_EMISSAO", "DATA_SOLICITACAO", "DATA_REGISTRO", "DATA_VALIDACAO"].forEach(c => { const i = cab.indexOf(c); if (i > -1 && li > 0) sh.getRange(li + 1, i + 1).setValue(velho); }); })();
 
 const t = dom.montar(g, ["VoucherPedidosEmailUI.html"], { token: TOKEN });
 const doc = t.doc;

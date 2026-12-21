@@ -90,3 +90,80 @@ function vpfpVarrer_(sessao, tokenSessao) {
   });
   return n;
 }
+
+/* ── 21/12/2026 (usuário): "Se o voucher tiver sido emitido ele deveria sair da caixa de entrada" ──────────────────────
+   Também quando o certificado foi gerado FORA do pedido por e-mail (Nova solicitação, Portal, outra conversa): o pedido
+   aberto cuja pessoa (CPF do titular) já tem certificado emitido para o MESMO beneficiário e o mesmo semestre sai da
+   Entrada — CONCLUIDO, ação JA_EMITIDO, com o protocolo. Nada é enviado, nada é apagado. Sem CPF lido, não mexe.
+   Só o pedido que chegou ANTES do certificado: e-mail novo que chega DEPOIS ("não recebi o voucher") continua na Entrada,
+   com o aviso "já tem voucher" e o reenviar do existente — esse pede uma resposta.
+   Roda com a leitura automática (a cada 15 min), ao abrir a Entrada e a Relação nominal, no "Ler agora" e no envio. */
+var VPFP_ACAO_JA = "JA_EMITIDO";
+var VPFP_STATUS_EMITIDO = /EMIT|ENVIAD|APROVAD/;
+/* o nome bate por todas as palavras do mais curto (acento e ordem não importam) — a mesma regra da Relação nominal */
+function vpfpMesmoNome_(a, b) {
+  a = vpeNorm_(a); b = vpeNorm_(b);
+  if (!a || !b) return false;
+  var x = a.split(" "), y = b.split(" "), curto = x.length <= y.length ? x : y, longo = curto === x ? y : x;
+  var w = curto.filter(function (p) { return p.length > 2; });
+  return w.length > 0 && w.every(function (p) { return longo.indexOf(p) > -1; });
+}
+
+function vpfpPeriodoCasa_(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (!a || !b) return false;
+  return a === b || (a.length === 4 && b.indexOf(a + "/") === 0) || (b.length === 4 && a.indexOf(b + "/") === 0);
+}
+
+function vpfpFecharJaEmitidos_(sessao) {
+  var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName(VOUCHER_ABA_SOLICITACOES);
+  if (!sh || sh.getLastRow() < 2) return 0;
+  var linhas = vpeLinhas_().filter(function (r) { return VPFP_ABERTOS.indexOf(String(r.ESTADO)) > -1; });
+  if (!linhas.length) return 0;
+  var tudo = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+  var cab = tudo[0].map(function (c) { return String(c || "").trim(); });
+  function col(n) { return cab.indexOf(n); }
+  var iCpf = col("CPF_SOLICITANTE"), iSt = col("STATUS_SOLICITACAO"), iBen = col("NOME_BENEFICIARIO"), iSol = col("NOME_SOLICITANTE"),
+    iPer = col("PERIODO_REFERENCIA"), iProt = col("NUMERO_PROTOCOLO"), iDe = col("DATA_REGISTRO"), iDs = col("DATA_VALIDACAO");   // com hora (DATA_SOLICITACAO é só o dia)
+  if (iCpf === -1 || iSt === -1) return 0;
+  var porCpf = {};
+  for (var l = 1; l < tudo.length; l++) {
+    var st = String(tudo[l][iSt] || "").trim().toUpperCase();
+    if (!VPFP_STATUS_EMITIDO.test(st) || /CANCEL|EXCLU|REPROV|LIXEIRA/.test(st)) continue;
+    var cpf = String(tudo[l][iCpf] || "").replace(/\D/g, "");
+    if (cpf.length !== 11) continue;
+    (porCpf[cpf] = porCpf[cpf] || []).push({
+      benef: String((iBen > -1 && tudo[l][iBen]) || (iSol > -1 && tudo[l][iSol]) || ""),
+      periodo: iPer > -1 ? String(voucherPeriodoTexto_(tudo[l][iPer]) || "") : "",
+      protocolo: iProt > -1 ? String(tudo[l][iProt] || "").trim() : "",
+      ts: (function () { var d = (iDe > -1 && tudo[l][iDe]) || (iDs > -1 && tudo[l][iDs]); d = d instanceof Date ? d : (d ? new Date(d) : null);
+        return d && !isNaN(d.getTime()) ? d.getTime() : 0; })()
+    });
+  }
+  var abertos = vpePeriodosAbertos_(), n = 0;
+  linhas.forEach(function (r) {
+    var o = vpfpPessoa_(r);
+    if (o.cpf.length !== 11 || !porCpf[o.cpf] || !o.benef) return;
+    var per = typeof vpePeriodo_ === "function" ? String(vpePeriodo_(o.periodo) || "") : o.periodo;
+    var chegou = new Date(r.RECEBIDO_EM || 0).getTime() || 0;
+    var cert = porCpf[o.cpf].filter(function (c) {
+      if (c.ts && chegou && chegou > c.ts) return false;   // o e-mail chegou depois do certificado: fica para resposta
+      if (!vpfpMesmoNome_(c.benef, o.benef)) return false;
+      if (per) return vpfpPeriodoCasa_(per, c.periodo);
+      return abertos.some(function (a) { return vpfpPeriodoCasa_(a, c.periodo); });   // pedido sem semestre: certificado de semestre aberto
+    })[0];
+    if (!cert) return;
+    r.ESTADO = VPE_ESTADOS.CONCLUIDO;
+    r.ACAO = VPFP_ACAO_JA;
+    r.PROTOCOLO = r.PROTOCOLO || cert.protocolo;
+    r.DECIDIDO_POR = (sessao && (sessao.email || sessao.usuario)) || "sistema";
+    r.DECIDIDO_EM = new Date();
+    r.ATUALIZADO_EM = new Date();
+    r.ERRO = "";
+    vpeGravar_(r);
+    vpeAuditar_(VPFP_ACAO_JA, r, "Saiu da Entrada: já tem certificado emitido " + cert.protocolo + " (" + (cert.periodo || "sem semestre") +
+      ") para este beneficiário. Nenhum e-mail enviado.", sessao);
+    n++;
+  });
+  return n;
+}

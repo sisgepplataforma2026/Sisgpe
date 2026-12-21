@@ -67,6 +67,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
     g.vpeLinhas_().length >= 5, "nada foi apagado (as linhas continuam na planilha)");
 
   b.fluxo("chegou mais um e-mail dele depois: a varredura do envio fecha");
+  SIM.datarAgora();   // 21/12/2026: chega DEPOIS do certificado (os de antes já saem sozinhos)
   const p6 = abre("R6", "11144477735", "RODRIGO EXEMPLO COIMBRA", "rodrigo@uvv.exemplo");
   b.ok(por(p6.ID_PEDIDO).ESTADO !== "CONCLUIDO", "entrou aberto");
   g.voucherPedidosConcluirEnviados(TOKEN);

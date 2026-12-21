@@ -64,13 +64,16 @@ function instalar(g, amb, opcoes) {
       copyBlob() { return this; }, setName(n) { nome = n; return this; }
     };
   }
+  /* 21/12/2026: datarAgora() faz as próximas mensagens chegarem "agora" (o e-mail que chega DEPOIS do certificado). */
+  let dataBase = null;
+  function datarAgora() { dataBase = new Date(); }
   function mensagem(th, de, corpo, anexos, para) {
     const id = "M" + (++seq);
     const m = {
       getId: () => id, getFrom: () => de, getReplyTo: () => "",
       getTo: () => para || "secretaria@sindeducacao.com", getCc: () => "",
       getSubject: () => th.assunto, getPlainBody: () => corpo, getBody: () => corpo,
-      getDate: () => new Date(2026, 9, 10, 9, seq),
+      getDate: (function () { const q = seq, d = dataBase ? new Date(dataBase.getTime() + q * 1000) : new Date(2026, 9, 10, 9, q); return () => d; })(),
       getAttachments: () => anexos || [],
       getThread: () => th.obj,
       isUnread: () => true, isStarred: () => false,
@@ -234,7 +237,7 @@ function instalar(g, amb, opcoes) {
     periodo: "2027/1", regime: "SEMESTRAL", anexos: [], resumo: "pede voucher"
   }, o);
 
-  return { threads, tocadas, chamadasIA, EXTRACOES, novaThread, responder, anexo, CC, RG, base,
+  return { threads, tocadas, chamadasIA, EXTRACOES, novaThread, responder, anexo, CC, RG, base, datarAgora,
            pdf: n => anexo(n, "application/pdf"), jpg: n => anexo(n, "image/jpeg"),
            leitor, ponte, consultas, tentativasSisgep, PONTE_ID, CONTA_SECRETARIA, estadoIA,
            chamadasIALeitor, estadoIALeitor, pasta, drivePendentes, importados,
