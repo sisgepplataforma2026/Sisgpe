@@ -1,6 +1,10 @@
 <!-- Voucher por e-mail — RELAÇÃO NOMINAL + LOTE (17/12/2026). Backend: VoucherPedidosRelacao.gs. Aba nova ao lado da
      Entrada; usa a mesma emissão e o mesmo envio de sempre. Nada sai sem o clique de quem conferiu a lista. -->
 <style>
+.vpr-chave{display:inline-flex;background:rgba(255,255,255,.15);border-radius:99px;padding:3px;margin-right:6px}
+.vpr-chave button{border:0;background:transparent;color:#fff;font:inherit;font-weight:700;padding:6px 12px;border-radius:99px;cursor:pointer}
+.vpr-chave button.on{background:#fff;color:var(--navy,#001f4d)}
+
 #vprSec{display:none;padding:4px 0 18px}
 #vprSec .k{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #vprSec .k button{flex:1;min-width:120px;text-align:left;border:1.5px solid #e2e8f0;border-radius:12px;padding:7px 11px;background:#fff;cursor:pointer}
@@ -26,7 +30,7 @@
 </style>
 <div id="vprSec">
   <div class="k" id="vprK"></div>
-  <div class="bar">
+  <div class="bar" id="vprFiltros">
     <input id="vprBusca" placeholder="🔎 nome, CPF, escola…" style="flex:1;min-width:180px">
     <select id="vprSit"><option value="PEND">Pendentes</option><option value="">Todas</option><option value="PRONTO">🟢 Prontos</option><option value="FALTA_DOC">🟡 Falta documento</option><option value="AGUARDANDO">⏳ Pedido de documento feito</option><option value="PRECISA_VOCE">🔵 Precisa de você</option><option value="NAO_ENCONTRADO">🟠 Não associado</option><option value="SIND">🟣 Sindicalizando</option><option value="FEITO">✓ Emitido / enviado</option></select>
     <select id="vprEsc"><option value="">Escola: todas</option></select>
@@ -139,19 +143,27 @@
     E("vprTab").innerHTML = "<p style='color:#64748b'>Carregando a relação…</p>";
     run("voucherPedidosRelacao", [""], function (r) {
       if (!r || !r.ok) { E("vprTab").innerHTML = "<p>" + esc(r && r.mensagem || "Não foi possível carregar.") + "</p>"; return; }
-      S.itens = r.itens || []; S.diasParado = r.diasParado || 5; S.acerto = r.acerto || null; S.abertos = r.periodosAbertos || [];
+      S.itens = r.itens || []; S.diasParado = r.diasParado || 5; S.acerto = r.acerto || null; S.abertos = r.periodosAbertos || []; S.carregado = true;
+      /* o vermelho da aba Entrada passa a contar PESSOAS pendentes, como os cartões e a lista (antes contava e-mails) */
+      var pend = {}; S.itens.forEach(function (i) { if (i.pendente) pend[i.chave || i.id] = 1; });
+      var bd = E("vpeAbaBadge"); if (bd) { var np = Object.keys(pend).length; bd.textContent = np; bd.style.display = np ? "" : "none"; bd.title = "pessoas com pedido pendente"; }
       preencherFiltros(); desenhar();
     });
   }
-  function mostrar(sim) {
-    E("vprSec").style.display = sim ? "block" : "none";   // "block": com "" o CSS (#vprSec{display:none}) a mantinha escondida
-    var b = E("vpeAbaRelacao"); if (b) b.className = "vpe-aba" + (sim ? " on" : "");
-    if (sim) {
-      ["vpeSecao", "vpeEmitidos", "secCertificadoAdmin"].forEach(function (id) { if (E(id)) E(id).style.display = "none"; });
-      ["vpeAbaPedidos", "vpeAbaEmitidos", "vpeAbaSolicitacoes"].forEach(function (id) { if (E(id)) E(id).className = "vpe-aba"; });
-      carregar();
-    }
+  /* 21/12/2026 (usuário, desenho aprovado): a Relação nominal deixa de ser aba e vira a forma "☰ Lista nominal" da Entrada.
+     Nas duas formas fica a barra de lote (aprovar os prontos, pedir o que falta, lembrar, exportar, imprimir); na Lista
+     aparecem também os contadores, os filtros e a tabela da relação, no lugar dos cartões. */
+  function modo(m) {
+    m = m === "lista" ? "lista" : "cartoes";
+    try { localStorage.setItem("vprModo", m); } catch (e) {}
+    var lista = m === "lista";
+    E("vprSec").style.display = "block";   // "block": com "" o CSS (#vprSec{display:none}) a mantinha escondida
+    [E("vprK"), E("vprFiltros"), E("vprTab"), E("vprMed")].forEach(function (x) { if (x) x.style.display = lista ? "" : "none"; });
+    if (E("vpeCorpo")) E("vpeCorpo").style.display = lista ? "none" : "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-vpr-modo]"), function (b) { b.className = b.getAttribute("data-vpr-modo") === m ? "on" : ""; });
+    if (!S.carregado) carregar();
   }
+  function mostrar(sim) { modo(sim ? "lista" : "cartoes"); }
   /* LOTE */
   var L = null;
   function abrirLote(tipo) {
@@ -200,14 +212,9 @@
   }
   function ligar() {
     var abas = E("vpeAbas"); if (!abas || window.__vprLigado) return; window.__vprLigado = true;
-    if (!E("vpeAbaRelacao")) {   // sem o carregador (VoucherPedidosRelacaoCarga), o botão nasce aqui
-      var b = document.createElement("button"); b.type = "button"; b.className = "vpe-aba"; b.id = "vpeAbaRelacao"; b.setAttribute("role", "tab");
-      b.textContent = "📋 Relação nominal"; b.addEventListener("click", function () { mostrar(true); });
-      abas.insertBefore(b, E("vpeAbaEmitidos") || null);
-    }
-    var sec = E("vprSec"), alvo = E("vpeEmitidos") || E("vpeSecao"); if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(sec, alvo.nextSibling);
+    var sec = E("vprSec"), topo = document.querySelector("#vpeSecao .vpe-topo");
+    if (topo && topo.parentNode) topo.parentNode.insertBefore(sec, topo.nextSibling);
     E("vprLote").parentNode !== document.body && document.body.appendChild(E("vprLote"));
-    abas.addEventListener("click", function (ev) { var t = ev.target.closest && ev.target.closest("[data-vpe='aba']"); if (t) mostrar(false); });
     E("vprK").addEventListener("click", function (ev) { var t = ev.target.closest("[data-f]"); if (!t) return; S.filtro = t.getAttribute("data-f"); E("vprSit").value = S.filtro === "PEND" ? "PEND" : S.filtro; desenhar(); });
     E("vprSit").addEventListener("change", function () { S.filtro = E("vprSit").value; desenhar(); });
     ["vprEsc", "vprPer"].forEach(function (id) { E(id).addEventListener("change", desenhar); });
@@ -225,7 +232,7 @@
     E("vprBtCsv").addEventListener("click", csv);
     E("vprBtImp").addEventListener("click", function () { window.print(); });
   }
-  window.VPR = { ligar: ligar, mostrar: mostrar, carregar: carregar };
+  window.VPR = { ligar: ligar, mostrar: mostrar, modo: modo, carregar: carregar };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar); else ligar();
 })();
 </script>

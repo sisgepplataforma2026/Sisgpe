@@ -124,14 +124,19 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.igual(String(ped("fabio@exemplo.com").ESTADO), "AGUARDANDO", "e o pedido fica aguardando");
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
-  b.fluxo("a tela: aba Relação nominal, filtros, lote só com \"Conferi a lista\"");
+  b.fluxo("a tela: Entrada com a chave Cartões | Lista nominal (21/12/2026), filtros, lote só com \"Conferi a lista\"");
   const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html", "VoucherPedidosRelacaoUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   await t.assentar(100);
-  const abaR = doc.getElementById("vpeAbaRelacao");
-  b.ok(!!abaR, "a aba 📋 Relação nominal aparece ao lado da Entrada");
-  t.clicar(abaR); await t.assentar(300);
-  b.ok(doc.getElementById("vprSec").style.display === "block" && doc.getElementById("vpeSecao").style.display === "none", "abre a relação (display block: o CSS a esconde) e esconde a Entrada");
+  b.ok(!doc.getElementById("vpeAbaRelacao"), "não há mais a aba Relação nominal separada");
+  b.ok(doc.getElementById("vprSec").parentNode === doc.getElementById("vpeSecao"), "a lista mora dentro da Entrada, logo abaixo do topo");
+  win.VPR.modo("cartoes"); await t.assentar(300);
+  const vis = id => doc.getElementById(id).style.display !== "none";
+  b.ok(vis("vpeCorpo") && !vis("vprTab") && !vis("vprK") && vis("vprBtAprovar") && vis("vprSec"), "Cartões: os cartões de sempre + a barra de lote em cima");
+  if (process.env.VPR_HTML_C) require("fs").writeFileSync(process.env.VPR_HTML_C, "<!doctype html>" + doc.documentElement.outerHTML);
+  win.VPR.modo("lista"); await t.assentar(300);
+  b.ok(doc.getElementById("vprSec").style.display === "block" && !vis("vpeCorpo") && vis("vprTab") && vis("vprK"), "Lista nominal: contadores, filtros e a tabela no lugar dos cartões");
+  b.ok(/^\d+$/.test(doc.getElementById("vpeAbaBadge").textContent) && doc.getElementById("vpeAbaBadge").title === "pessoas com pedido pendente", "o vermelho da aba conta pessoas", doc.getElementById("vpeAbaBadge").textContent);
   const tab = doc.getElementById("vprTab").textContent;
   b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada — nem o pedido velho dela, cruzado com os emitidos)");
   b.igual(doc.getElementById("vprPer").value, "ABERTOS", "e só nos semestres em aberto (os passados ficam fora por padrão)");
@@ -149,13 +154,13 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.igual(String(ped("bia@exemplo.com").ESTADO), "CONCLUIDO", "a Beatriz foi emitida e enviada");
   b.ok(/1 de 1/.test(doc.getElementById("vprLProg").textContent), "mostra o resultado", doc.getElementById("vprLProg").textContent);
 
-  b.fluxo("na página de verdade: só o botão; a tela vem do servidor no 1º clique");
+  b.fluxo("na página de verdade: só a chave; a lista vem do servidor no 1º uso");
   const fsx = require("fs"), px = require("path");
   g.voucherPedidosRelacaoTela = () => fsx.readFileSync(px.join(__dirname, "..", "..", "VoucherPedidosRelacaoUI.html"), "utf8");
   const t2 = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html", "VoucherPedidosRelacaoCarga.html"], { token: TOKEN });
   await t2.assentar(100);
-  b.ok(!!t2.doc.getElementById("vpeAbaRelacao") && !t2.doc.getElementById("vprSec"), "antes do clique: o botão existe, a tela não (não pesa na página)");
-  t2.clicar("#vpeAbaRelacao"); await t2.assentar(600);
+  b.ok(!!t2.doc.getElementById("vprChave") && !t2.doc.getElementById("vprSec") && !t2.doc.getElementById("vpeAbaRelacao"), "antes: a chave existe no topo da Entrada, a lista não (não pesa na página)");
+  t2.clicar("[data-vpr-modo='lista']"); await t2.assentar(600);
   b.ok(t2.chamadas.some(c => c.fn === "voucherPedidosRelacaoTela") && !!t2.doc.getElementById("vprSec"), "1º clique: busca a tela no servidor");
   await t2.assentar(400);
   b.ok(t2.doc.getElementById("vprSec").style.display === "block" && /FABIO DIAS/.test(t2.doc.getElementById("vprTab").textContent), "e mostra a relação", t2.doc.getElementById("vprSec").style.display + " / " + typeof t2.win.VPR + " / " + t2.doc.getElementById("vprTab").textContent.slice(0, 120));
