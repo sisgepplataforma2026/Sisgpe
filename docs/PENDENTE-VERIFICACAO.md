@@ -7306,3 +7306,13 @@ O ajuste da fonte (JS_AJUSTE em CompassoCanhotos.html, função viva, alterada a
 tamanho numa linha e o maior em duas, e fica com o que deixa a letra maior. A escola passou a sair em MAIÚSCULAS como o nome
 (no canhoto e na lista da mesa). Gerado com a planilha real de 16/12 (588 pessoas, 7 mesas): 0 campos cortados ou vazando
 (antes 400); menor nome 22,3pt. t367 (Chromium, nomes inventados), t205, t366. Falta no ar: gerar e imprimir uma folha.
+
+### Voucher — bolsa emitida sai da Entrada e de "Emitidos, aguardando envio" (publicado em 22/12/2026, bdeb692) — NÃO TESTADO NO AR
+Usuário: "Se o voucher for emitido, ele tem que sair da caixa de entrada, tem que sair do emitidos aguardando envio. Ele tem que
+sempre fazer a comparação ... na gestão de bolsa". Causa achada nos dados de produção: CPF_SOLICITANTE gravado como número (CPF com
+zero na frente ficava com 10 dígitos; BOLSA-2026-000217, Anderson). Agora: CPF completado com zeros; sem a regra da chegada; pedido
+sem CPF casa por e-mail ou nome completo do titular; semestre encerrado com bolsa posterior sai (semestre aberto, só a bolsa dele);
+Emitidos sai quando a bolsa consta enviada no Voucher_Historico. Estimativa com a planilha de 22/12: 28 dos 249 abertos saem.
+Falta no ar: abrir a Entrada e conferir que o Anderson (e os outros 27) sumiram e continuam na Gestão de bolsas.
+Em aberto, sem mexer (REGRA -3): o mesmo erro do zero na trava das 3 bolsas (voucherContarAtivosDoAssociado_) e em
+voucherJaEmitidosDoCpf, voucherPeriodoDependentesNaJanela_, voucherMemoriaAssociado, voucherEditarSolicitacao, voucherRelatorioDuplicidades.
