@@ -51,10 +51,12 @@ g.voucherPedidosLerAgora(TOKEN);
   });
 })();
 
-/* A Bia já tem voucher em 2027/1 (feito antes, pelo SISGEP). */
+/* A Bia já tem voucher em 2027/1 (feito antes, pelo SISGEP), ainda NÃO aprovado. 22/12/2026: bolsa EMITIDA tira o pedido da
+   Entrada sozinho ("se a bolsa for emitida, ele não precisa nem visualizar"); o aviso "já tem voucher" fica para a que ainda
+   está em andamento na Gestão de bolsas. */
 const prev = g.voucherCriarSolicitacao({ situacaoSindical: "ASSOCIADO", cpf: "52998224725", nome: "Beatriz Lima Costa",
   email: "bia@exemplo.com", escola: "ESCOLA BETA", instituicao: "FACULDADE X", modalidade: "GRADUACAO", area: "SAUDE",
-  curso: "Enfermagem", regime: "SEMESTRAL", periodo: "2027/1", percentual: 70, aprovar: true }, TOKEN);
+  curso: "Enfermagem", regime: "SEMESTRAL", periodo: "2027/1", percentual: 70, aprovar: false }, TOKEN);
 /* 21/12/2026: o voucher da Bia é de ANTES do e-mail (o e-mail que chega depois fica, com o aviso "já tem voucher"). */
 (function () { const sh = g.SpreadsheetApp.openById(g.PLANILHA_ID).getSheetByName(g.VOUCHER_ABA_SOLICITACOES), v = sh.getDataRange().getValues();
   const cab = v[0], li = v.findIndex(l => l[cab.indexOf("NUMERO_PROTOCOLO")] === prev.protocolo), velho = new Date(Date.now() - 30 * 86400000);
