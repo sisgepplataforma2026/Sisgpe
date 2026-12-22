@@ -66,12 +66,11 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(JSON.stringify(g.SpreadsheetApp.openById(g.PLANILHA_ID).getSheets().map(sh => sh.getName())).length > 0 &&
     g.vpeLinhas_().length >= 5, "nada foi apagado (as linhas continuam na planilha)");
 
-  b.fluxo("chegou mais um e-mail dele depois: a varredura do envio fecha");
-  SIM.datarAgora();   // 21/12/2026: chega DEPOIS do certificado (os de antes já saem sozinhos)
+  b.fluxo("chegou mais um e-mail dele depois: já na leitura sai (22/12/2026: a bolsa está na Gestão, não precisa nem aparecer)");
+  SIM.datarAgora();
   const p6 = abre("R6", "11144477735", "RODRIGO EXEMPLO COIMBRA", "rodrigo@uvv.exemplo");
-  b.ok(por(p6.ID_PEDIDO).ESTADO !== "CONCLUIDO", "entrou aberto");
   g.voucherPedidosConcluirEnviados(TOKEN);
-  b.igual(por(p6.ID_PEDIDO).ESTADO, "CONCLUIDO", "saiu na varredura");
+  b.igual(por(p6.ID_PEDIDO).ESTADO, "CONCLUIDO", "saiu, sem ninguém abrir");
   b.ok(por(p4.ID_PEDIDO).ESTADO !== "CONCLUIDO", "o da filha continua");
   b.ok(por(p5.ID_PEDIDO).ESTADO !== "CONCLUIDO", "a outra pessoa continua");
   b.resumo();

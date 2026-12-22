@@ -410,10 +410,13 @@ const thDup = novaThread("voucher de novo", "ana@exemplo.com", "Outro voucher 20
   [pdf("cc.pdf"), pdf("rg.pdf")]);
 EXTRACOES.VELHO2 = Object.assign({}, EXTRACOES.VELHO, { anexos: [CC("ANA MARIA SOUZA", CPF_ANA, b.mes(0), "COLEGIO ALFA"), RG(2, "ANA MARIA SOUZA", CPF_ANA)] });
 ler();
+/* 22/12/2026: a bolsa de 2026/2 já está na Gestão de bolsas → o pedido repetido sai da Entrada na leitura, e nem chega a
+   ser validado (a trava de duplicidade continua valendo para quem tentar). */
+g.voucherPedidosPainel("", TOKEN_SEC);
+b.igual(pedidoDa(thDup).ESTADO, "CONCLUIDO", "o pedido repetido sai da Entrada sozinho");
+b.ok(/JA_EMITIDO|ATENDIDO/.test(pedidoDa(thDup).ACAO) && pedidoDa(thDup).PROTOCOLO === comJust.protocolo, "com o protocolo da bolsa que já existe", pedidoDa(thDup).ACAO + "/" + pedidoDa(thDup).PROTOCOLO);
 const dup = g.voucherPedidosValidarEnviar(pedidoDa(thDup).ID_PEDIDO, {}, {}, TOKEN_SEC);
-b.igual(dup.ok, false, "não cria a segunda");
-b.igual(dup.duplicado, true, "recusada como duplicata");
-b.ok(String(pedidoDa(thDup).ERRO).length > 0, "e o motivo fica no pedido", pedidoDa(thDup).ERRO);
+b.igual(dup.ok, false, "e não cria a segunda");
 
 b.passo("14. Não associado: validar é recusado; encaminhar à sede, não");
 const naoVal = g.voucherPedidosValidarEnviar(pedidoDa(thFora).ID_PEDIDO, {}, { forcar: true, justificativa: "xxxxx" }, TOKEN_SEC);

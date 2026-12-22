@@ -98,17 +98,14 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(lf.ok && lf.protocolos.length === 2, "os dois emitidos", lf.mensagem);
   b.ok(ems.length === 1 && ems[0].anexos === 2, "num e-mail só, com os 2 PDFs", JSON.stringify(ems));
 
-  b.fluxo("(3) já tem o certificado: reenvia o existente");
-  SIM.datarAgora();   // 21/12/2026: "não recebi" chega DEPOIS do certificado — fica, para reenviar o existente
+  b.fluxo("(3) já tem o certificado: o e-mail novo nem aparece (22/12/2026: \"se a bolsa for emitida, ele não precisa nem visualizar\")");
+  SIM.datarAgora();   // chega DEPOIS do certificado — até 21/12 ficava para reenviar; agora sai também
   novaThread("De novo o voucher", "ana@exemplo.com", "Não recebi o voucher 2027/1. CASO:ANA", [SIM.pdf("cc.pdf"), SIM.jpg("rg.jpg")]);
   SIM.ciclo(); g.voucherPedidosLerAgora(TOKEN);
   const rel2 = g.voucherPedidosRelacao("", TOKEN);
-  const novoAna = rel2.itens.filter(i => i.remetente === "ana@exemplo.com" && i.pendente)[0];
-  b.ok(novoAna && novoAna.jaEmitido && novoAna.jaEmitido.protocolo === lt.protocolos[0], "o pedido novo mostra o certificado que já existe", novoAna && JSON.stringify(novoAna.jaEmitido));
-  if (novoAna) {
-    const re = g.voucherPedidosReenviarExistente(novoAna.id, novoAna.jaEmitido.protocolo, TOKEN);
-    b.ok(re.ok, "reenvia e conclui", re.mensagem);
-  }
+  b.ok(!rel2.itens.some(i => i.remetente === "ana@exemplo.com" && i.pendente), "a Ana não está entre os pendentes");
+  const novoAna = g.vpeLinhas_().filter(r => r.REMETENTE_EMAIL === "ana@exemplo.com").pop();
+  b.ok(novoAna.ESTADO === "CONCLUIDO" && /JA_EMITIDO|ATENDIDO/.test(novoAna.ACAO) && novoAna.PROTOCOLO === lt.protocolos[0], "o pedido novo dela fica concluído, com o protocolo que já existe", novoAna.ESTADO + "/" + novoAna.ACAO + "/" + novoAna.PROTOCOLO);
 
   b.fluxo("cruza com os já emitidos: pedido antigo, sem semestre, de quem já tem o certificado");
   SIM.EXTRACOES["VEL"] = base({ titular: { nome: "ANA MARIA SOUZA", cpf: "11144477735" }, periodo: "", curso: "" , anexos: [] });
@@ -116,7 +113,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   SIM.ciclo(); g.voucherPedidosLerAgora(TOKEN);
   const relV = g.voucherPedidosRelacao("", TOKEN);
   const velho = relV.itens.filter(i => i.remetente === "ana2@exemplo.com")[0];
-  b.ok(velho && velho.jaAtendido && velho.jaEmitido && velho.jaEmitido.protocolo === lt.protocolos[0], "sem semestre e sem documentos, mas já tem o certificado: sai dos pendentes", velho && JSON.stringify({ e: velho.estado, j: velho.jaEmitido, per: velho.periodo }));
+  b.ok(velho && !velho.pendente && velho.estado === "CONCLUIDO" && velho.protocolo === lt.protocolos[0], "sem semestre e sem documentos, mas já tem o certificado: sai dos pendentes", velho && JSON.stringify({ e: velho.estado, p: velho.protocolo, per: velho.periodo }));
 
   b.fluxo("pedir o que falta em lote");
   const pf = g.voucherPedidosLotePedirFalta([pF.ID_PEDIDO], false, TOKEN);

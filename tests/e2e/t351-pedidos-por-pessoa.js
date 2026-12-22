@@ -75,17 +75,20 @@ const itens = () => Array.from(doc.querySelectorAll("#vpeLista .vpe-item"));
   await t.assentar(80);
   b.igual(el("vpeFVer").value, "pessoa", "a tela abre em 'uma ficha por pessoa'");
   const fichas = Array.from(doc.querySelectorAll("#vpeLista > .vpe-fc"));
-  b.igual(fichas.length, 3, "4 e-mails viram 3 fichas", fichas.map(x => x.textContent.slice(0, 90)).join(" | "));
+  /* 22/12/2026: a Bia já tem a bolsa de 2027/1 na Gestão de bolsas → o pedido dela sai da Entrada sozinho ("se a bolsa for
+     emitida, ele não precisa nem visualizar essas pessoas"). Ficam a Ana (2 e-mails) e o Carlos. */
+  b.igual(fichas.length, 2, "4 e-mails, a Bia já atendida: 2 fichas", fichas.map(x => x.textContent.slice(0, 90)).join(" | "));
   const fAna = fichas.find(x => /ANA/i.test(x.querySelector(".vpe-item-nome").textContent));
   b.ok(/2 e-mails juntados/.test(fAna.textContent), "a ficha da Ana diz '2 e-mails juntados'", fAna.textContent.slice(0, 160));
   b.ok(fAna.querySelectorAll("button.btn-navy").length >= 1, "e traz o botão Abrir");
-  const fBia = fichas.find(x => /BEATRIZ/i.test(x.querySelector(".vpe-item-nome").textContent));
-  b.ok(fBia.querySelector(".vpe-jatem") && fBia.textContent.indexOf(prev.protocolo) > -1, "a Bia mostra JÁ TEM VOUCHER com o protocolo");
+  b.ok(!fichas.some(x => /BEATRIZ/i.test(x.textContent)), "a Bia não aparece na Entrada");
+  const rBia = g.vpeLinhas_().find(r => r.REMETENTE_EMAIL === "bia@exemplo.com");
+  b.ok(rBia.ESTADO === "CONCLUIDO" && rBia.ACAO === "JA_EMITIDO" && rBia.PROTOCOLO === prev.protocolo, "o pedido dela ficou concluído, com o protocolo da bolsa", rBia.ESTADO + "/" + rBia.ACAO + "/" + rBia.PROTOCOLO);
   const fCarlos = fichas.find(x => /carlos/i.test(x.textContent));
   b.ok(fCarlos && /1 e-mail\b/.test(fCarlos.textContent) && !/juntados/.test(fCarlos.textContent), "o Carlos fica sozinho", fCarlos ? fCarlos.textContent.slice(0, 200) : "não achou");
   el("vpeFVer").value = "email";
   el("vpeFVer").dispatchEvent(new t.win.Event("change", { bubbles: true }));
   await t.assentar(30);
-  b.igual(doc.querySelectorAll("#vpeLista .vpe-item").length, 3, "o modo 'um cartão por e-mail' continua disponível");
+  b.igual(doc.querySelectorAll("#vpeLista .vpe-item").length, 2, "o modo 'um cartão por e-mail' continua disponível (sem a Bia)");
   b.resumo();
 })();

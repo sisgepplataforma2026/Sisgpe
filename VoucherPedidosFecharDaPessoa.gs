@@ -103,8 +103,7 @@ function vpfpVarrer_(sessao, tokenSessao) {
    Também quando o certificado foi gerado FORA do pedido por e-mail (Nova solicitação, Portal, outra conversa): o pedido
    aberto cuja pessoa (CPF do titular) já tem certificado emitido para o MESMO beneficiário e o mesmo semestre sai da
    Entrada — CONCLUIDO, ação JA_EMITIDO, com o protocolo. Nada é enviado, nada é apagado. Sem CPF lido, não mexe.
-   Só o pedido que chegou ANTES do certificado: e-mail novo que chega DEPOIS ("não recebi o voucher") continua na Entrada,
-   com o aviso "já tem voucher" e o reenviar do existente — esse pede uma resposta.
+   (A regra "e-mail que chega DEPOIS do certificado continua" foi retirada em 22/12/2026 — ver abaixo.)
    Roda com a leitura automática (a cada 15 min), ao abrir a Entrada e a Relação nominal, no "Ler agora" e no envio. */
 var VPFP_ACAO_JA = "JA_EMITIDO";
 var VPFP_STATUS_EMITIDO = /EMIT|ENVIAD|APROVAD/;
@@ -123,55 +122,131 @@ function vpfpPeriodoCasa_(a, b) {
   return a === b || (a.length === 4 && b.indexOf(a + "/") === 0) || (b.length === 4 && a.indexOf(b + "/") === 0);
 }
 
-function vpfpFecharJaEmitidos_(sessao) {
+/* ── 22/12/2026 (usuário): "Ele tem que sempre fazer a comparação, tem que buscar lá na gestão de bolsa, onde tem a relação
+   de todas as bolsas que foram emitidas, e comparar com os e-mails recebidos. Se a bolsa for emitida, ele não precisa nem
+   visualizar essas pessoas." Medido na planilha de produção nesse dia (317 bolsas, todas com CPF gravado como NÚMERO):
+   - CPF com zero na frente chegava com 10 dígitos e nunca casava (13 pedidos, o Anderson entre eles) → vpfpCpf11_;
+   - a regra "e-mail que chegou depois do certificado fica" SAIU (o usuário: se foi emitida, não aparece) (2 pedidos);
+   - pedido em que a IA não leu o CPF: procura pelo e-mail de quem mandou ou pelo nome completo do titular (14 pedidos);
+   - pedido de semestre JÁ ENCERRADO (fora dos abertos) cujo beneficiário já tem bolsa de semestre posterior. Semestre ainda
+     aberto só sai com a bolsa daquele semestre (os 15 pedidos de 2026/2 com bolsa de 2027/1 continuam: 2026/2 está aberto).
+   Fica na Entrada: pedido de OUTRO beneficiário (outro filho) e pedido de semestre posterior ao da bolsa.
+   "Emitidos, aguardando envio": sai quando o certificado (o do pedido, ou outro do mesmo beneficiário e semestre) já consta
+   como enviado no histórico da Gestão de bolsas — ação JA_ENVIADO. O que foi emitido e ainda não saiu continua lá. */
+var VPFP_ACAO_ENVIADO = "JA_ENVIADO";
+
+/* ordem do semestre: "2027/1" → 4054, "2027/2" → 4055; ano sozinho ("2027", regime anual) vale do 1º ao 2º semestre */
+function vpfpOrdem_(p, ateOFim) {
+  var s = String(p || ""), m = s.match(/^(20\d{2})\/([12])$/);
+  if (m) return Number(m[1]) * 2 + Number(m[2]) - 1;
+  m = s.match(/^(20\d{2})$/);
+  return m ? Number(m[1]) * 2 + (ateOFim ? 1 : 0) : NaN;
+}
+
+/* a bolsa atende o pedido: mesmo semestre, ou semestre posterior ao pedido; pedido sem semestre: bolsa de semestre aberto ou posterior */
+function vpfpSemestreAtende_(perPedido, perBolsa, abertos) {
+  if (perPedido) {
+    if (vpfpPeriodoCasa_(perPedido, perBolsa)) return true;
+    /* semestre ainda aberto: só a bolsa DAQUELE semestre atende (2026/2 aberto e bolsa de 2027/1: pode estar esperando a de 2026/2) */
+    if ((abertos || []).some(function (x) { return vpfpPeriodoCasa_(x, perPedido); })) return false;
+    var a = vpfpOrdem_(perPedido, false), b = vpfpOrdem_(perBolsa, true);
+    return !isNaN(a) && !isNaN(b) && b > a;
+  }
+  var min = Math.min.apply(null, (abertos || []).map(function (x) { return vpfpOrdem_(x, false); }).filter(function (x) { return !isNaN(x); }));
+  return abertos.some(function (x) { return vpfpPeriodoCasa_(x, perBolsa); }) || (isFinite(min) && vpfpOrdem_(perBolsa, true) >= min);
+}
+
+/* As bolsas emitidas da Gestão de bolsas, por CPF e por e-mail, com o nome do titular para quem não tem CPF lido. */
+function vpfpBolsasEmitidas_() {
   var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName(VOUCHER_ABA_SOLICITACOES);
-  if (!sh || sh.getLastRow() < 2) return 0;
-  var linhas = vpeLinhas_().filter(function (r) { return VPFP_ABERTOS.indexOf(String(r.ESTADO)) > -1; });
-  if (!linhas.length) return 0;
+  var out = { porCpf: {}, porEmail: {}, todas: [] };
+  if (!sh || sh.getLastRow() < 2) return out;
   var tudo = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
   var cab = tudo[0].map(function (c) { return String(c || "").trim(); });
   function col(n) { return cab.indexOf(n); }
   var iCpf = col("CPF_SOLICITANTE"), iSt = col("STATUS_SOLICITACAO"), iBen = col("NOME_BENEFICIARIO"), iSol = col("NOME_SOLICITANTE"),
-    iPer = col("PERIODO_REFERENCIA"), iProt = col("NUMERO_PROTOCOLO"), iDe = col("DATA_REGISTRO"), iDs = col("DATA_VALIDACAO");   // com hora (DATA_SOLICITACAO é só o dia)
-  if (iCpf === -1 || iSt === -1) return 0;
-  var porCpf = {};
+    iPer = col("PERIODO_REFERENCIA"), iProt = col("NUMERO_PROTOCOLO"), iMail = col("EMAIL");
+  if (iSt === -1) return out;
   for (var l = 1; l < tudo.length; l++) {
     var st = String(tudo[l][iSt] || "").trim().toUpperCase();
     if (!VPFP_STATUS_EMITIDO.test(st) || /CANCEL|EXCLU|REPROV|LIXEIRA/.test(st)) continue;
-    var cpf = vpfpCpf11_(tudo[l][iCpf]);
-    if (cpf.length !== 11) continue;
-    (porCpf[cpf] = porCpf[cpf] || []).push({
+    var b = {
+      cpf: iCpf > -1 ? vpfpCpf11_(tudo[l][iCpf]) : "",
+      email: iMail > -1 ? String(tudo[l][iMail] || "").trim().toLowerCase() : "",
+      titular: iSol > -1 ? vpeNorm_(tudo[l][iSol]) : "",
       benef: String((iBen > -1 && tudo[l][iBen]) || (iSol > -1 && tudo[l][iSol]) || ""),
       periodo: iPer > -1 ? String(voucherPeriodoTexto_(tudo[l][iPer]) || "") : "",
-      protocolo: iProt > -1 ? String(tudo[l][iProt] || "").trim() : "",
-      ts: (function () { var d = (iDe > -1 && tudo[l][iDe]) || (iDs > -1 && tudo[l][iDs]); d = d instanceof Date ? d : (d ? new Date(d) : null);
-        return d && !isNaN(d.getTime()) ? d.getTime() : 0; })()
-    });
+      protocolo: iProt > -1 ? String(tudo[l][iProt] || "").trim() : ""
+    };
+    out.todas.push(b);
+    if (b.cpf.length === 11) (out.porCpf[b.cpf] = out.porCpf[b.cpf] || []).push(b);
+    if (b.email) (out.porEmail[b.email] = out.porEmail[b.email] || []).push(b);
   }
+  return out;
+}
+
+/* As bolsas da pessoa do pedido: pelo CPF; sem CPF (ou CPF sem bolsa), pelo e-mail de quem mandou ou pelo nome completo
+   do titular (3 palavras ou mais — nome curto pode ser de outra pessoa). */
+function vpfpBolsasDaPessoa_(o, B) {
+  var l = o.cpf.length === 11 ? (B.porCpf[o.cpf] || []) : [];
+  if (l.length) return l;
+  var visto = {}, r = [];
+  function add(b) { if (!visto[b.protocolo]) { visto[b.protocolo] = 1; r.push(b); } }
+  (o.email ? (B.porEmail[o.email] || []) : []).forEach(add);
+  if (o.nome && o.nome.split(" ").filter(function (p) { return p.length > 2; }).length >= 3)
+    B.todas.forEach(function (b) { if (b.titular && vpfpMesmoNome_(b.titular, o.nome)) add(b); });
+  return r;
+}
+
+function vpfpFecharJaEmitidos_(sessao) {
+  var todos = vpeLinhas_();
+  var linhas = todos.filter(function (r) { return VPFP_ABERTOS.indexOf(String(r.ESTADO)) > -1; });
+  var emitidos = todos.filter(function (r) { return String(r.ESTADO) === VPE_ESTADOS.EMITIDO; });
+  if (!linhas.length && !emitidos.length) return 0;
+  var B = vpfpBolsasEmitidas_();
+  if (!B.todas.length) return 0;
   var abertos = vpePeriodosAbertos_(), n = 0;
-  linhas.forEach(function (r) {
-    var o = vpfpPessoa_(r);
-    if (o.cpf.length !== 11 || !porCpf[o.cpf] || !o.benef) return;
-    var per = typeof vpePeriodo_ === "function" ? String(vpePeriodo_(o.periodo) || "") : o.periodo;
-    var chegou = new Date(r.RECEBIDO_EM || 0).getTime() || 0;
-    var cert = porCpf[o.cpf].filter(function (c) {
-      if (c.ts && chegou && chegou > c.ts) return false;   // o e-mail chegou depois do certificado: fica para resposta
-      if (!vpfpMesmoNome_(c.benef, o.benef)) return false;
-      if (per) return vpfpPeriodoCasa_(per, c.periodo);
-      return abertos.some(function (a) { return vpfpPeriodoCasa_(a, c.periodo); });   // pedido sem semestre: certificado de semestre aberto
-    })[0];
-    if (!cert) return;
+  function fechar(r, acao, cert, texto) {
     r.ESTADO = VPE_ESTADOS.CONCLUIDO;
-    r.ACAO = VPFP_ACAO_JA;
+    r.ACAO = acao;
     r.PROTOCOLO = r.PROTOCOLO || cert.protocolo;
     r.DECIDIDO_POR = (sessao && (sessao.email || sessao.usuario)) || "sistema";
     r.DECIDIDO_EM = new Date();
     r.ATUALIZADO_EM = new Date();
     r.ERRO = "";
     vpeGravar_(r);
-    vpeAuditar_(VPFP_ACAO_JA, r, "Saiu da Entrada: já tem certificado emitido " + cert.protocolo + " (" + (cert.periodo || "sem semestre") +
-      ") para este beneficiário. Nenhum e-mail enviado.", sessao);
+    vpeAuditar_(acao, r, texto, sessao);
     n++;
+  }
+  function bolsasQueAtendem(r) {
+    var o = vpfpPessoa_(r);
+    if (!o.benef) return [];
+    var per = typeof vpePeriodo_ === "function" ? String(vpePeriodo_(o.periodo) || "") : o.periodo;
+    return vpfpBolsasDaPessoa_(o, B).filter(function (c) {
+      return vpfpMesmoNome_(c.benef, o.benef) && vpfpSemestreAtende_(per, c.periodo, abertos);
+    });
+  }
+  linhas.forEach(function (r) {
+    var cert = bolsasQueAtendem(r)[0];
+    if (!cert) return;
+    fechar(r, VPFP_ACAO_JA, cert, "Saiu da Entrada: já tem bolsa emitida " + cert.protocolo + " (" + (cert.periodo || "sem semestre") +
+      ") para este beneficiário, na Gestão de bolsas. Nenhum e-mail enviado.");
   });
+  if (emitidos.length) {
+    var enviado = {};
+    try {
+      (typeof voucherHistoricoLinhas_ === "function" ? voucherHistoricoLinhas_() : []).forEach(function (h) {
+        if (/^(ENVIO_EMAIL|EMAIL_NA_FILA|EMAIL_SAIU)$/.test(String(h.ACAO || ""))) enviado[String(h.NUMERO_PROTOCOLO || "").trim()] = 1;
+      });
+    } catch (eH) { Logger.log("vpfp/historico: " + eH.message); }
+    emitidos.forEach(function (r) {
+      var proprio = String(r.PROTOCOLO || "").trim();
+      var cert = proprio && enviado[proprio] ? { protocolo: proprio, periodo: "" }
+        : bolsasQueAtendem(r).filter(function (c) { return enviado[c.protocolo]; })[0];
+      if (!cert) return;
+      fechar(r, VPFP_ACAO_ENVIADO, cert, "Saiu de \"Emitidos, aguardando envio\": a bolsa " + cert.protocolo +
+        " já consta como enviada no histórico da Gestão de bolsas. Nenhum e-mail enviado.");
+    });
+  }
   return n;
 }

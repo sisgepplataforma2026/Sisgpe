@@ -3,7 +3,9 @@
  * da caixa de entrada"; "tem que sair de todas as abas que informa que ele precisa ser emitido"; "exceto no Gestão de bolsas").
  * Certificado gerado FORA do pedido (Nova solicitação) para o mesmo CPF, beneficiário e semestre: o pedido aberto sai da
  * Entrada e da Relação nominal (CONCLUIDO / JA_EMITIDO); a solicitação continua na Gestão de bolsas; nada é enviado.
- * Fica: outro beneficiário, outro semestre, certificado ainda pendente.
+ * Fica: outro beneficiário, semestre posterior ao da bolsa, certificado ainda pendente.
+ * 22/12/2026: CPF com zero na frente (a planilha guarda número), pedido sem CPF lido (e-mail / nome completo), semestre que
+ * já passou com bolsa posterior, e-mail que chega depois da bolsa (agora sai também), e a aba "Emitidos, aguardando envio".
  */
 
 
@@ -54,8 +56,8 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
     { periodo: per, beneficiario: { tipo: "FILHO", nome: "PEDRO EXEMPLO GREGORIO" } });
   const p4 = pedido("J4", "39053344705", "THALITA EXEMPLO VIEIRA", "thalita@exemplo.com", { periodo: per });
   const p5 = pedido("J5", "86288366757", "WILLIAN EXEMPLO BALDI", "willian@exemplo.com", { periodo: "" });
-  const emite = (cpf, nome, benef, periodo, aprovar) => g.voucherCriarSolicitacao(Object.assign({ situacaoSindical: "ASSOCIADO", cpf, nome,
-    email: "x@exemplo.com", escola: "COLEGIO ALFA", curso: "Direito", modalidade: "GRADUACAO", area: "HUMANAS", regime: "SEMESTRAL",
+  const emite = (cpf, nome, benef, periodo, aprovar, email) => g.voucherCriarSolicitacao(Object.assign({ situacaoSindical: "ASSOCIADO", cpf, nome,
+    email: email || "x@exemplo.com", escola: "COLEGIO ALFA", curso: "Direito", modalidade: "GRADUACAO", area: "HUMANAS", regime: "SEMESTRAL",
     periodo, aprovar: aprovar !== false }, benef ? { tipoBeneficiario: "FILHO", ordemFilho: "1", beneficiario: benef, curso: "3º ano", modalidade: "ENSINO_FUNDAMENTAL" } : { tipoBeneficiario: "TITULAR" }), TOKEN);
   const e1 = emite("11144477735", "ANDERSON EXEMPLO FERREIRA", null, per);                       // titular, mesmo semestre → sai
   const e2 = emite("52998224725", "LUCIANO EXEMPLO TRARBACH", "Luiza Trarbach", per);             // filha, nome mais curto → sai
@@ -98,11 +100,49 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const rl8 = g.voucherPedidosRelacao("", TOKEN);
   b.ok(rl8.ok && !(rl8.itens || []).some(x => x.id === p8.ID_PEDIDO && x.pendente), "Lista nominal: fora dos pendentes");
   b.igual(amb.outbox.length - o0 + saidas().length - s0, 0, "nenhum e-mail saiu");
-  b.fluxo("e-mail que chega DEPOIS do certificado (\"não recebi\") fica, para resposta");
+  b.fluxo("22/12/2026: \"se a bolsa for emitida, ele não precisa nem visualizar\" — vale também para o e-mail que chega DEPOIS");
   SIM.datarAgora();
   const p7 = pedido("J7", "11144477735", "ANDERSON EXEMPLO FERREIRA", "anderson@exemplo.com", { periodo: per });
   g.voucherPedidosPainel("", TOKEN);
-  b.ok(!/CONCLUIDO/.test(est(p7.ID_PEDIDO)), "o novo e-mail do Anderson fica na Entrada", est(p7.ID_PEDIDO));
+  b.ok(/^CONCLUIDO\/JA_EMITIDO/.test(est(p7.ID_PEDIDO)), "o novo e-mail do Anderson também sai (a bolsa já está na Gestão)", est(p7.ID_PEDIDO));
+
+  b.fluxo("a IA não leu o CPF: acha a bolsa pelo e-mail de quem mandou, ou pelo nome completo do titular");
+  const e9 = emite("15350946056", "SAMIRA EXEMPLO BATISTA DEUS", null, per, true, "samira@exemplo.com");
+  const p9 = pedido("J9", "", "SAMIRA EXEMPLO BATISTA DEUS", "samira@exemplo.com", { periodo: per });
+  const e10 = emite("71428793860", "UESLEI EXEMPLO MASCARELLO FERRARI", "RAPHAEL EXEMPLO FERRARI", per, true, "ueslei@escola.com");
+  const p10 = pedido("J10", "", "UESLEI EXEMPLO MASCARELLO FERRARI", "ueslei.outro@exemplo.com",
+    { periodo: per, beneficiario: { tipo: "FILHO", nome: "RAPHAEL EXEMPLO FERRARI" } });
+  const p11 = pedido("J11", "", "ANA EXEMPLO", "ana.sem.bolsa@exemplo.com", { periodo: per });
+  b.ok(e9.ok && e10.ok, "bolsas geradas", (e9.mensagem || "") + " " + (e10.mensagem || ""));
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(/^CONCLUIDO\/JA_EMITIDO/.test(est(p9.ID_PEDIDO)), "sem CPF, mesmo e-mail: sai", est(p9.ID_PEDIDO));
+  b.ok(/^CONCLUIDO\/JA_EMITIDO/.test(est(p10.ID_PEDIDO)), "sem CPF, outro e-mail, nome completo do titular e o filho batem: sai", est(p10.ID_PEDIDO));
+  b.ok(!/CONCLUIDO/.test(est(p11.ID_PEDIDO)), "sem CPF e sem bolsa: fica", est(p11.ID_PEDIDO));
+
+  b.fluxo("pedido de semestre que já passou, com bolsa de semestre posterior para o mesmo beneficiário: sai");
+  const p12 = pedido("J12", "39053344705", "THALITA EXEMPLO VIEIRA", "thalita2@exemplo.com", { periodo: "2025/2" });
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(/^CONCLUIDO\/JA_EMITIDO/.test(est(p12.ID_PEDIDO)), "Thalita pediu 2025/2 e já tem a de " + ab[0] + ": sai", est(p12.ID_PEDIDO));
+  b.ok(!/CONCLUIDO/.test(est(p4.ID_PEDIDO)), "o pedido dela de " + per + " (posterior à bolsa) continua", est(p4.ID_PEDIDO));
+
+  b.fluxo("\"Emitidos, aguardando envio\": sai o que já consta como enviado na Gestão de bolsas; o que não saiu fica");
+  const e13 = emite("82176254090", "BRUNO EXEMPLO ENVIADO", null, per);
+  const e14 = emite("54327617008", "CARLA EXEMPLO NAO ENVIADA", null, per);
+  const p13 = pedido("J13", "82176254090", "BRUNO EXEMPLO ENVIADO", "bruno@exemplo.com", { periodo: per });
+  const p14 = pedido("J14", "54327617008", "CARLA EXEMPLO NAO ENVIADA", "carla@exemplo.com", { periodo: per });
+  [[p13, e13], [p14, e14]].forEach(([p, e]) => { const r = g.vpeLinhas_().find(x => x.ID_PEDIDO === p.ID_PEDIDO);
+    r.ESTADO = "EMITIDO"; r.ACAO = "EMITIDO_AGUARDANDO_ENVIO"; r.PROTOCOLO = e.protocolo; g.vpeGravar_(r); });
+  const lote = g.voucherEmitirEmLote([e13.protocolo, e14.protocolo], TOKEN);
+  b.ok(lote && lote.ok !== false, "os dois certificados foram emitidos (PDF)", lote && lote.mensagem);
+  const env = enviarNova(e13.protocolo);
+  b.ok(env && env.ok !== false, "a bolsa do Bruno foi enviada pela Gestão de bolsas", env && env.mensagem);
+  const o1 = amb.outbox.length, s1 = saidas().length;
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(/^CONCLUIDO\/JA_ENVIADO/.test(est(p13.ID_PEDIDO)), "Bruno (enviado): saiu de Emitidos", est(p13.ID_PEDIDO));
+  b.ok(/^EMITIDO\//.test(est(p14.ID_PEDIDO)), "Carla (emitida, não enviada): continua em Emitidos", est(p14.ID_PEDIDO));
+  const em = g.voucherPedidosEmitidos(TOKEN);
+  b.ok(em.ok && !em.itens.some(x => x.id === p13.ID_PEDIDO) && em.itens.some(x => x.id === p14.ID_PEDIDO), "a aba 2 mostra só a Carla");
+  b.igual(amb.outbox.length - o1 + saidas().length - s1, 0, "a varredura não enviou nada");
   b.fluxo("certificado ainda pendente (não aprovado) não tira ninguém");
   const p6 = pedido("J6", "24843803483", "ZENAIDE EXEMPLO", "zenaide@exemplo.com", { periodo: per });
   emite("24843803483", "ZENAIDE EXEMPLO", null, per, false);
