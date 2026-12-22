@@ -16,7 +16,8 @@ aba.getRange(5, 1, 1, 8).setValues([["carla", hash, "Carla", "carla@sindeducacao
 const ADM = b.logar(g, "wanderson");
 const BEN = b.logar(g, "carla");
 const SEM = b.logar(g, "rogerio");
-const dias = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+/* 21/12/2026: data LOCAL (toISOString é UTC e, das 21h à meia-noite de Brasília, já é o dia seguinte — a reserva passava da antecedência) */
+const dias = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const sol = (cpf, n, sufixo, ini, fim, suite) => g.solicitarReservaParqueChina({
   nomeSolicitante: n, cpf, telefone: "(27) 99999-12" + sufixo, email: "x" + sufixo + "@exemplo.com",
   chaleSolicitado: suite || "QUALQUER_DISPONIVEL", dataEntrada: dias(ini), dataSaida: dias(fim),
