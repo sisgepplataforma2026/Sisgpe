@@ -83,6 +83,21 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(rl.ok && pend.indexOf(p1.ID_PEDIDO) === -1 && pend.indexOf(p2.ID_PEDIDO) === -1 && pend.indexOf(p3.ID_PEDIDO) > -1, "Relação: emitidos fora dos pendentes, o Pedro continua", pend.join(","));
   b.ok(g.voucherJaEmitidosDoCpf("11144477735", TOKEN).itens.some(x => x.protocolo === e1.protocolo), "o certificado continua na Gestão de bolsas");
   b.igual(amb.outbox.length - o0 + saidas().length - s0, 0, "nenhum e-mail saiu");
+  b.fluxo("CPF com zero na frente: a planilha guarda como NÚMERO (caso real de 22/12/2026, BOLSA-2026-000217)");
+  const p8 = pedido("J8", "01234567890", "RAFAEL EXEMPLO ZERO", "rafael@exemplo.com", { periodo: per });
+  const e8 = emite("01234567890", "RAFAEL EXEMPLO ZERO", null, per);
+  b.ok(e8 && e8.ok, "certificado do CPF 012… gerado", e8 && e8.mensagem);
+  const shS = ss.getSheetByName(g.VOUCHER_ABA_SOLICITACOES), vS = shS.getDataRange().getValues();
+  const cC = vS[0].indexOf("CPF_SOLICITANTE"), cP = vS[0].indexOf("NUMERO_PROTOCOLO");
+  const lin = vS.findIndex(l => String(l[cP]) === e8.protocolo);
+  shS.getRange(lin + 1, cC + 1).setValue(1234567890);   // como a produção guarda: número, sem o zero
+  b.igual(String(shS.getRange(lin + 1, cC + 1).getValue()), "1234567890", "na planilha o CPF ficou com 10 dígitos, como em produção");
+  b.ok(!/CONCLUIDO/.test(est(p8.ID_PEDIDO)), "antes de abrir a Entrada, o pedido está aberto", est(p8.ID_PEDIDO));
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(new RegExp("^CONCLUIDO/JA_EMITIDO/" + e8.protocolo + "$").test(est(p8.ID_PEDIDO)), "abrir a Entrada tira o pedido, com o protocolo", est(p8.ID_PEDIDO));
+  const rl8 = g.voucherPedidosRelacao("", TOKEN);
+  b.ok(rl8.ok && !(rl8.itens || []).some(x => x.id === p8.ID_PEDIDO && x.pendente), "Lista nominal: fora dos pendentes");
+  b.igual(amb.outbox.length - o0 + saidas().length - s0, 0, "nenhum e-mail saiu");
   b.fluxo("e-mail que chega DEPOIS do certificado (\"não recebi\") fica, para resposta");
   SIM.datarAgora();
   const p7 = pedido("J7", "11144477735", "ANDERSON EXEMPLO FERREIRA", "anderson@exemplo.com", { periodo: per });

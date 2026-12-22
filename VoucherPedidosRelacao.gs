@@ -58,7 +58,7 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
         var cab = t[0].map(function (c) { return String(c || "").trim(); });
         var ic = function (n) { return cab.indexOf(n); };
         for (var l = 1; l < t.length; l++) {
-          var cpfE = String(t[l][ic("CPF_SOLICITANTE")] || "").replace(/\D/g, "");
+          var cpfE = vpfpCpf11_(t[l][ic("CPF_SOLICITANTE")]);   // número na planilha: CPF com zero na frente (22/12/2026)
           if (cpfE.length !== 11) continue;
           var st = String(t[l][ic("STATUS_SOLICITACAO")] || "").toUpperCase();
           if (!/EMIT/.test(st)) continue;
@@ -82,7 +82,7 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       var d = vpeJson_(r.DADOS_JSON, {}), c = d.campos || {};
       var v = function (k) { return c[k] ? String(c[k].valor || "") : ""; };
       var ext = d.extracao || {};
-      var cpf = v("cpf").replace(/\D/g, "");
+      var cpf = vpfpCpf11_(v("cpf"));
       var ultimo = Math.max(r.RECEBIDO_EM ? new Date(r.RECEBIDO_EM).getTime() : 0, r.DECIDIDO_EM ? new Date(r.DECIDIDO_EM).getTime() : 0);
       it.pendente = e !== VPE_ESTADOS.CONCLUIDO && e !== VPE_ESTADOS.EMITIDO;
       it.diasParado = ultimo ? Math.floor((agora - ultimo) / DIA) : 0;

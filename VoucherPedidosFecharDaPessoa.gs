@@ -18,13 +18,21 @@
 var VPFP_ABERTOS = ["PRONTO", "FALTA_DOC", "NAO_ENCONTRADO", "PRECISA_VOCE", "AGUARDANDO"];
 var VPFP_ACAO = "ATENDIDO_JUNTO";
 
+/* CPF com 11 dígitos. A planilha de bolsas guarda CPF_SOLICITANTE como NÚMERO (ver Voucher.gs, formatarCpfVoucher_):
+   CPF que começa com zero chega com 9 ou 10 dígitos. 22/12/2026: o certificado BOLSA-2026-000217 (CPF 074…) não tirava o
+   pedido da Entrada por isso. */
+function vpfpCpf11_(x) {
+  var d = String(x == null ? "" : x).replace(/\D/g, "");
+  return (d.length >= 9 && d.length < 11) ? ("00000000000" + d).slice(-11) : d;
+}
+
 function vpfpPessoa_(r) {
   var d = vpeJson_(r.DADOS_JSON, {}) || {}, c = d.campos || {};
   function v(k) { return c[k] ? String(c[k].valor || "").trim() : ""; }
   var tipo = (v("tipoBeneficiario") || "TITULAR").toUpperCase();
   var nome = vpeNorm_(v("nome"));
   return {
-    cpf: v("cpf").replace(/\D/g, ""),
+    cpf: vpfpCpf11_(v("cpf")),
     email: String(r.REMETENTE_EMAIL || "").trim().toLowerCase(),
     nome: nome,
     benef: tipo === "TITULAR" ? nome : vpeNorm_(v("nomeBeneficiario")),
@@ -130,7 +138,7 @@ function vpfpFecharJaEmitidos_(sessao) {
   for (var l = 1; l < tudo.length; l++) {
     var st = String(tudo[l][iSt] || "").trim().toUpperCase();
     if (!VPFP_STATUS_EMITIDO.test(st) || /CANCEL|EXCLU|REPROV|LIXEIRA/.test(st)) continue;
-    var cpf = String(tudo[l][iCpf] || "").replace(/\D/g, "");
+    var cpf = vpfpCpf11_(tudo[l][iCpf]);
     if (cpf.length !== 11) continue;
     (porCpf[cpf] = porCpf[cpf] || []).push({
       benef: String((iBen > -1 && tudo[l][iBen]) || (iSol > -1 && tudo[l][iSol]) || ""),
