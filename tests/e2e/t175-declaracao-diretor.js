@@ -77,7 +77,7 @@ b.fluxo("DECLARAÇÕES · Data passada AVISA, não bloqueia");
 /* Decisão do usuário em 15/09/2026: regularizar liberação já ocorrida é caso
    real; recusar empurraria a pessoa para fora do sistema. */
 const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
-const retro = { diretorId: dir.id, escolaId: "ESC-UVV", periodo: "", dataLiberacao: ontem.toISOString().slice(0, 10) };
+const retro = { diretorId: dir.id, escolaId: "ESC-UVV", periodo: "", dataLiberacao: (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(ontem) };   // 22/12/2026: data local (UTC já é o dia seguinte depois das 21h)
 const previaRetro = g.declPreviaDeclaracaoDiretor(retro, TOKEN);
 b.ok(previaRetro.ok, "a prévia monta mesmo com data passada");
 b.ok((previaRetro.avisos || []).some(a => /já passou/i.test(a)), "mas avisa que a data já passou",

@@ -352,7 +352,8 @@ b.ok(vinculoDeps.length > 0 && vinculoDeps.every(f => !/ - (ANA|BRUNO|CLARA) - /
    semestre do que a mesma pessoa mandou no semestre passado — mesma pessoa,
    mesmo tipo, mesmo CPF, nomes praticamente iguais. */
 b.passo("cada arquivo leva a data no nome");
-const hojeISO = new Date().toISOString().slice(0, 10);
+/* 22/12/2026: data LOCAL (toISOString é UTC: das 21h à meia-noite de Brasília já é o dia seguinte) */
+const hojeISO = (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date());
 const todosDocs = (amb.driveFiles || []).filter(f => /^Voucher - /.test(f.name));
 b.ok(todosDocs.length > 0, "há documentos no Drive para conferir",
   todosDocs.length + " arquivo(s)");
