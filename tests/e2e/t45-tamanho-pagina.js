@@ -63,7 +63,9 @@ const RAIZ = path.resolve(__dirname, "../..");
    dependentes no pedido por e-mail (a página passou 7,7 KB). Não é limite do Apps Script (ver acima). */
 /* 18/12/2026: 3,78 → 3,80 MB, com o "PODE" do usuário, para caber o padrão único de nível/série em toda tela de voucher
    (a página passou 4,9 KB). Não é limite do Apps Script: o pacote enxuto está em 7,9 MB de 9,87 MB. */
-const TETO = Math.round(3.80 * 1024 * 1024);
+/* 24/12/2026: 3,80 → 3,82 MB, com o "Pode implementar" do usuário, para caber a caixinha de arquivar em cada pedido (a página
+   passou 8,1 KB). Não é limite do Apps Script: o pacote enxuto está em 7,98 MB de 9,87 MB. */
+const TETO = Math.round(3.82 * 1024 * 1024);
 const ATENCAO = Math.round(2.7 * 1024 * 1024);
 
 /* Se um dia o carregamento sob demanda entrar, o índice cai para a ordem de
