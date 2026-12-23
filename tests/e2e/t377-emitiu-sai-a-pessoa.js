@@ -71,7 +71,9 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const p6 = abre("R6", "11144477735", "RODRIGO EXEMPLO COIMBRA", "rodrigo@uvv.exemplo");
   g.voucherPedidosConcluirEnviados(TOKEN);
   b.igual(por(p6.ID_PEDIDO).ESTADO, "CONCLUIDO", "saiu, sem ninguém abrir");
-  b.ok(por(p4.ID_PEDIDO).ESTADO !== "CONCLUIDO", "o da filha continua");
+  /* 22/12/2026, 20h51: "Se o nome da pessoa estiver no gestão de bolsa, ele não deve nem aparecer" — o Rodrigo tem bolsa neste
+     semestre, então o pedido dele para a filha também sai na varredura (a fechadura do envio, acima, não olha a Gestão). */
+  b.ok(/^CONCLUIDO$/.test(por(p4.ID_PEDIDO).ESTADO) && por(p4.ID_PEDIDO).ACAO === "JA_EMITIDO", "o da filha também sai (a pessoa está na Gestão de bolsas)", por(p4.ID_PEDIDO).ESTADO + "/" + por(p4.ID_PEDIDO).ACAO);
   b.ok(por(p5.ID_PEDIDO).ESTADO !== "CONCLUIDO", "a outra pessoa continua");
   b.resumo();
   process.exit(process.exitCode || 0);

@@ -50,11 +50,14 @@ const CPF_NAO = "39053344705";      // na base, NÃO filiada
 const CPF_FORA = "15350946056";     // fora da base
 const CPF_CAIO = "86288366757";     // filiado (enteado)
 const CPF_DANI = "71428793860";     // filiada (filho 26)
+const CPF_ELI = "35791357915";      // filiada — 22/12/2026: o contracheque antigo era da Ana, que já tem a bolsa de 2027/1 (o pedido de
+                                    // 2026/2 dela sairia da Entrada sozinho: a pessoa está na Gestão de bolsas)
 shA.appendRow([CPF_ANA, "ANA MARIA SOUZA", "SIM", "ana@exemplo.com", "27999990001", "COLEGIO ALFA"]);
 shA.appendRow([CPF_BIA, "BEATRIZ LIMA COSTA", "SIM", "bia@exemplo.com", "27999990002", "ESCOLA BETA"]);
 shA.appendRow([CPF_NAO, "NAIR NOGUEIRA", "NAO", "nair@exemplo.com", "27999990003", "ESCOLA GAMA"]);
 shA.appendRow([CPF_CAIO, "CAIO PEREIRA DIAS", "SIM", "caio@exemplo.com", "27999990004", "ESCOLA DELTA"]);
 shA.appendRow([CPF_DANI, "DANIELA ROCHA", "SIM", "dani@exemplo.com", "27999990005", "ESCOLA EPSILON"]);
+shA.appendRow([CPF_ELI, "ELISA MARTINS PRADO", "SIM", "elisa@exemplo.com", "27999990006", "COLEGIO ALFA"]);
 
 const SIM = require("./vpe-simulador").instalar(g, amb);
 const { tocadas, chamadasIA, EXTRACOES, novaThread, responder, CC, RG, base } = SIM;
@@ -93,9 +96,9 @@ const thBia = novaThread("Bolsa de estudos", "bia@exemplo.com",
   "Olá, gostaria do certificado de bolsa para Enfermagem 2027/1. Meu CPF é 529.982.247-25. CASO:BIA",
   [jpg("identidade.jpg")]);
 
-EXTRACOES.VELHO = base({ titular: { nome: "Ana Maria Souza", cpf: CPF_ANA },
+EXTRACOES.VELHO = base({ titular: { nome: "Elisa Martins Prado", cpf: CPF_ELI },
   periodo: "2026/2", curso: "Letras",
-  anexos: [CC("ANA MARIA SOUZA", CPF_ANA, b.mes(-3), "COLEGIO ALFA LTDA"), RG(2, "ANA MARIA SOUZA", CPF_ANA)] });
+  anexos: [CC("ELISA MARTINS PRADO", CPF_ELI, b.mes(-3), "COLEGIO ALFA LTDA"), RG(2, "ELISA MARTINS PRADO", CPF_ELI)] });
 
 EXTRACOES.NAIR = base({ titular: { nome: "Nair Nogueira", cpf: CPF_NAO },
   anexos: [CC("NAIR NOGUEIRA", CPF_NAO, b.mes(-1), "ESCOLA GAMA"), RG(2, "NAIR NOGUEIRA", CPF_NAO)] });
@@ -386,7 +389,7 @@ b.igual(chamadasIA[chamadasIA.length - 1].anexos, 2, "a releitura juntou os anex
 b.fluxo("PEDIDOS POR E-MAIL · 5. Contracheque antigo, duplicidade e não associado");
 
 b.passo("12. Contracheque de julho: você decide, com justificativa");
-const thVelho = novaThread("voucher 2026/2", "ana@exemplo.com", "Voucher de Letras 2026/2. CASO:VELHO",
+const thVelho = novaThread("voucher 2026/2", "elisa@exemplo.com", "Voucher de Letras 2026/2. CASO:VELHO",
   [pdf("cc-julho.pdf"), pdf("rg.pdf")]);
 ler();
 b.igual(pedidoDa(thVelho).ESTADO, "FALTA_DOC", "contracheque de 3 meses atrás → falta documento");
@@ -406,9 +409,9 @@ b.ok(/Documentos e filiação conferidos por /.test(lVelho.OBSERVACOES), "e quem
 
 b.passo("13. Mesmo semestre de novo: a trava de duplicidade do Voucher vale aqui também");
 SIM.datarAgora();   // 21/12/2026: este e-mail chega DEPOIS do certificado (o de antes sai sozinho da Entrada)
-const thDup = novaThread("voucher de novo", "ana@exemplo.com", "Outro voucher 2026/2. CASO:VELHO2",
+const thDup = novaThread("voucher de novo", "elisa@exemplo.com", "Outro voucher 2026/2. CASO:VELHO2",
   [pdf("cc.pdf"), pdf("rg.pdf")]);
-EXTRACOES.VELHO2 = Object.assign({}, EXTRACOES.VELHO, { anexos: [CC("ANA MARIA SOUZA", CPF_ANA, b.mes(0), "COLEGIO ALFA"), RG(2, "ANA MARIA SOUZA", CPF_ANA)] });
+EXTRACOES.VELHO2 = Object.assign({}, EXTRACOES.VELHO, { anexos: [CC("ELISA MARTINS PRADO", CPF_ELI, b.mes(0), "COLEGIO ALFA"), RG(2, "ELISA MARTINS PRADO", CPF_ELI)] });
 ler();
 /* 22/12/2026: a bolsa de 2026/2 já está na Gestão de bolsas → o pedido repetido sai da Entrada na leitura, e nem chega a
    ser validado (a trava de duplicidade continua valendo para quem tentar). */
