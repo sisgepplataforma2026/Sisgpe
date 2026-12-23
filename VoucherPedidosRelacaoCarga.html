@@ -1,0 +1,35 @@
+<!-- Entrada: chave Cartões | Lista nominal (21/12/2026). A lista (VoucherPedidosRelacaoUI) vem do servidor quando a Entrada aparece. -->
+<script>
+(function () {
+  function E(id) { return document.getElementById(id); }
+  var pronto = false, fila = [];
+  function carregarTela(feito) {
+    if (pronto) { feito(); return; } fila.push(feito); if (fila.length > 1) return;
+    google.script.run.withSuccessHandler(function (html) {
+      var box = document.createElement("div"); box.innerHTML = String(html || "");
+      var scripts = Array.prototype.slice.call(box.querySelectorAll("script"));
+      scripts.forEach(function (s) { s.parentNode.removeChild(s); });
+      while (box.firstChild) document.body.appendChild(box.firstChild);
+      scripts.forEach(function (s) { (0, window.eval)(s.text || s.textContent); });
+      pronto = true; if (window.VPR) VPR.ligar(); fila.splice(0).forEach(function (f) { f(); });
+    }).withFailureHandler(function (e) { fila = []; if (typeof toast === "function") toast("Não abriu a lista nominal: " + (e && e.message || e), "error", 6000); })
+      .voucherPedidosRelacaoTela(typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : "");
+  }
+  function iniciar() {
+    var ac = document.querySelector("#vpeSecao .vpe-acoes"); if (!ac || E("vprChave")) return;
+    var c = document.createElement("span"); c.id = "vprChave"; c.className = "vpr-chave";
+    c.innerHTML = "<button type='button' data-vpr-modo='cartoes' class='on'>▦ Cartões</button><button type='button' data-vpr-modo='lista'>☰ Lista nominal</button>";
+    ac.insertBefore(c, ac.firstChild);
+    c.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-vpr-modo]"); if (!b) return;
+      carregarTela(function () { VPR.modo(b.getAttribute("data-vpr-modo")); });
+    });
+    var m = "cartoes"; try { m = localStorage.getItem("vprModo") || "cartoes"; } catch (e) {}
+    var ir = function () { carregarTela(function () { VPR.modo(m); }); };
+    if (!("IntersectionObserver" in window)) return;
+    var ob = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { ob.disconnect(); ir(); } });
+    ob.observe(E("vpeSecao"));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
+})();
+</script>

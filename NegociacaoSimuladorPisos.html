@@ -1,0 +1,394 @@
+<div id="negPisoPagina" style="min-height:100%;background:#f0f4f8;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#0f172a;">
+  <div class="of-modulo-header">
+    <div>
+      <div class="of-modulo-header-title">🧮 Simulador de Novos Pisos Salariais</div>
+      <div class="of-modulo-header-sub">Negociação Coletiva — simulação de pisos para a assembleia</div>
+    </div>
+    <div class="of-modulo-header-badge">SindEducação-ES</div>
+  </div>
+<div id="negPiso" class="of-card">
+<!--
+  Simulador de Novos Pisos Salariais (27–30/11/2026). Backend: NegociacaoPisos.gs (função pública única, negpisoApi).
+  A tela NÃO guarda piso nenhum em HTML: os 35 enquadramentos vêm do servidor. O cálculo aqui é uma cópia idêntica
+  de negpiso_calcular_ (NegociacaoPisos.gs) — o teste t313 prova que as duas dão o mesmo resultado.
+  É SIMULAÇÃO PARA NEGOCIAÇÃO COLETIVA: o valor vigente da CCT é a base de comparação e nunca é alterado.
+-->
+<style>
+#negPiso .np-aviso{background:#fff7dd;border:1px solid #f0c843;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700;color:#6b5200;line-height:1.5;margin-bottom:10px}
+#negPiso .np-ctl{display:grid;grid-template-columns:1fr 1fr 210px 210px;gap:20px;align-items:end;margin-bottom:14px}
+#negPiso .np-f{min-width:0}
+#negPiso .np-lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:6px}
+#negPiso .np-lbl input{width:64px;height:28px;border:1.5px solid #cbd5e1;border-radius:8px;text-align:right;font-weight:800;color:#001f4d;padding:0 8px;font-family:inherit}
+#negPiso input[type=range]{width:100%;accent-color:#1565C0}
+#negPiso .np-in{width:100%;height:38px;border:1.5px solid #cbd5e1;border-radius:9px;padding:0 10px;font-size:14px;font-weight:700;font-family:inherit;box-sizing:border-box}
+#negPiso .np-acc{text-align:right}#negPiso .np-acc b{display:block;font-size:30px;font-weight:900;color:#059669;line-height:1.1}
+#negPiso .np-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:12px 0}
+#negPiso .np-bar .np-f{min-width:130px}
+#negPiso select,#negPiso .np-bar input[type=text]{height:34px;border:1.5px solid #cbd5e1;border-radius:8px;padding:0 10px;font-size:12.5px;font-family:inherit;background:#fff;box-sizing:border-box;max-width:100%}
+#negPiso .np-tab{width:100%;border-collapse:collapse}
+#negPiso .np-tab th{background:#001f4d;color:#fff;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;text-align:left;padding:10px 9px}
+#negPiso .np-tab th.num,#negPiso .np-tab td.num{text-align:right;white-space:nowrap}
+#negPiso .np-tab td{color:#0f172a;padding:8px 9px;font-size:12.5px;border-bottom:1px solid #e9edf4;vertical-align:middle}
+#negPiso .np-tab tr.np-g td{background:#eef3ff;color:#1565C0;font-weight:800;font-size:11px;letter-spacing:.03em}
+#negPiso .np-tab tr.np-g input{width:104px;font-size:12px;padding:0 8px;box-sizing:border-box;height:26px;border:1.5px solid #bcd3f5;border-radius:7px;text-align:right;font-weight:700;margin-left:8px;font-family:inherit}
+#negPiso .np-tab tr.np-red td{background:#fff1f1}
+#negPiso .np-tab tr.np-d2 td{background:#fbf8ec;font-size:12px;color:#5b4300}
+#negPiso .np-tag{display:inline-block;background:#e8f0fe;color:#1565C0;font-weight:800;font-size:9.5px;padding:1px 6px;border-radius:99px;margin-right:6px}
+#negPiso .np-chk{display:inline-block;background:#fff3d6;color:#92400e;font-weight:800;font-size:9.5px;padding:1px 7px;border-radius:99px;margin-left:5px}
+#negPiso .np-min{display:inline-block;background:#e0f2fe;color:#075985;font-weight:800;font-size:9.5px;padding:1px 7px;border-radius:99px;margin-left:5px}
+#negPiso .np-seg{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+#negPiso .np-orig{display:block;color:#94a3b8;font-size:10.5px;font-weight:600}
+#negPiso .np-aj{white-space:nowrap}
+#negPiso .np-aj input{width:58px;height:28px;border:1.5px solid #cbd5e1;border-radius:7px;text-align:right;font-size:12px;font-family:inherit;margin-right:4px}
+#negPiso .np-aj input.np-val{width:104px}
+#negPiso .np-up{color:#059669;font-weight:800}#negPiso .np-dn{color:#dc2626;font-weight:800}#negPiso .np-zero{color:#64748b;font-weight:700}
+#negPiso .np-cmp{margin-top:14px;border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:none}
+#negPiso .np-rodape{font-size:11.5px;color:#64748b;line-height:1.6;margin-top:10px}
+@media (max-width:760px){
+ #negPiso .np-ctl{grid-template-columns:1fr;gap:14px}
+ #negPiso .np-acc{text-align:left}
+ #negPiso .np-tab thead{display:none}
+ #negPiso .np-tab,#negPiso .np-tab tbody{display:block;width:100%}
+ #negPiso .np-tab tr.np-l{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;background:#fff;border:1px solid #e8edf4;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+ #negPiso .np-tab tr.np-l td{display:block;border:0;padding:0;text-align:left!important}
+ #negPiso .np-tab tr.np-l td:first-child{grid-column:1/3;font-weight:700}
+ #negPiso .np-tab tr.np-l td.np-aj{grid-column:1/3}
+ #negPiso .np-tab tr.np-l td[data-l]::before{content:attr(data-l);display:block;font-size:9px;font-weight:800;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em}
+ #negPiso .np-tab tr.np-l td:first-child::before{display:none}
+ #negPiso .np-tab tr.np-g,#negPiso .np-tab tr.np-d2{display:block;border-radius:10px;margin:6px 0}
+ #negPiso .np-tab tr.np-g td,#negPiso .np-tab tr.np-d2 td{display:block;border:0}
+ #negPiso .np-tab tr.np-red{background:#fff1f1}
+}
+</style>
+  <div class="of-card-head">
+    <div class="of-card-head-l">
+      <div class="of-card-ico">🧮</div>
+      <div>
+        <div class="of-card-title">Simulação para a assembleia</div>
+        <div class="of-card-sub" id="negpSub">Simulação para negociação coletiva — não altera a CCT nem salário algum</div>
+      </div>
+    </div>
+  </div>
+  <div class="of-card-body">
+    <div class="np-aviso" id="negpAviso">SIMULAÇÃO PARA NEGOCIAÇÃO COLETIVA — o valor vigente da CCT é a base de comparação. Carregando a base…</div>
+
+    <div class="np-ctl">
+      <div class="np-f"><div class="np-lbl"><span>INPC estimado (%)</span><input type="text" id="negpInpcN" inputmode="decimal" placeholder="0,0"></div><input type="range" id="negpInpcR" min="0" max="15" step="0.1" value="0"></div>
+      <div class="np-f"><div class="np-lbl"><span>Ganho real pretendido (%)</span><input type="text" id="negpGanhoN" inputmode="decimal" placeholder="0,0"></div><input type="range" id="negpGanhoR" min="0" max="20" step="0.1" value="0"></div>
+      <div class="np-f"><div class="np-lbl"><span>Piso mínimo reivindicado (R$)</span></div><input type="text" class="np-in" id="negpPisoMin" inputmode="decimal" placeholder="sem piso mínimo"></div>
+      <div class="np-f np-acc"><div class="np-lbl" style="justify-content:flex-end"><span>Reajuste geral acumulado</span></div><b id="negpGeral">0,00 %</b></div>
+    </div>
+
+    <div class="np-bar">
+      <div class="np-f"><div class="np-lbl"><span>Cenário</span></div><select id="negpCenarioSel"><option value="">— novo / em edição —</option></select></div>
+      <div class="np-f"><div class="np-lbl"><span>Nome para salvar</span></div><input type="text" id="negpNome" placeholder="Ex.: Proposta inicial" maxlength="80"></div>
+      <button type="button" class="btn btn-navy btn-sm" id="negpSalvar">💾 Salvar cenário</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="negpExcluir">🗑 Excluir</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="negpComparar">⚖ Comparar</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="negpImprimir">🖨 Imprimir</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="negpCsv">⬇ CSV</button>
+    </div>
+    <div class="np-bar">
+      <div class="np-f"><div class="np-lbl"><span>Grupo (alínea)</span></div><select id="negpFGrupo"><option value="">Todos</option></select></div>
+      <div class="np-f"><div class="np-lbl"><span>Segmento</span></div><select id="negpFSeg"><option value="">Todos</option></select></div>
+      <div class="np-f"><div class="np-lbl"><span>Função</span></div><input type="text" id="negpFBusca" placeholder="🔎 buscar função"></div>
+      <div class="np-f"><div class="np-lbl"><span>Ordenar</span></div><select id="negpOrdem"><option value="">Ordem da CCT</option><option value="menor">Menor piso primeiro</option><option value="maior">Maior piso primeiro</option><option value="aumento">Maior aumento %</option></select></div>
+    </div>
+
+    <div class="np-cmp" id="negpCmp"></div>
+
+    <div style="overflow-x:auto">
+      <table class="np-tab">
+        <thead><tr><th>Função e enquadramento</th><th>Jornada</th><th class="num">Piso vigente</th><th>Ajuste da linha (% ou R$)</th><th class="num">Piso proposto</th><th class="num">Aumento R$</th><th class="num">Aumento %</th></tr></thead>
+        <tbody id="negpCorpo"><tr><td colspan="7"><div class="of-table-empty">Carregando…</div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="np-rodape" id="negpRodape"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var S = { base:null, cenarios:[], inpc:"", ganho:"", pisoMin:"", grupos:{}, linhas:{}, cenarioId:"" };
+  function el(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function token(){ var t=(typeof SISGEP_TOKEN_SESSAO!=="undefined")?SISGEP_TOKEN_SESSAO:""; return (typeof t==="string")?t:""; }
+  function aviso(m,t){ if(typeof window.toast==="function") return window.toast(m,t||"erro",5000); console.warn("[Simulador]",m); }
+  function api(acao,dados,ok,falha){
+    google.script.run.withSuccessHandler(function(r){ ok(r); })
+      .withFailureHandler(function(e){ if(falha) falha(e); else aviso((e&&e.message)||"Falha na chamada.","erro"); })
+      .negpisoApi(acao,dados||{},token());
+  }
+
+  /* ── números (a mesma regra do servidor) ── */
+  function num(v){
+    if(typeof v==="number") return isFinite(v)?v:null;
+    var s=String(v==null?"":v).replace(/[R$\s%]/g,""); if(!s) return null;
+    if(s.indexOf(",")>-1) s=s.replace(/\./g,"").replace(",",".");
+    var n=parseFloat(s); return isFinite(n)?n:null;
+  }
+  function cent(v){ return Math.round((Number(v)+1e-9)*100); }
+  function reais(c){ return Math.round(c)/100; }
+  function brl(v){ return "R$ "+Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function pct(v){ return Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" %"; }
+  function sinal(v,f){ return (v>0?"+ ":(v<0?"− ":""))+f(Math.abs(v)); }
+
+  /* CÓPIA de negpiso_calcular_ (NegociacaoPisos.gs). Mexeu aqui, mexa lá — o t313 compara as duas. */
+  function calcular(p){
+    p=p||{};
+    var inpc=num(p.inpc)||0, ganho=num(p.ganhoReal)||0, pisoMin=num(p.pisoMinimo)||0;
+    var geral=((1+inpc/100)*(1+ganho/100)-1)*100, grupos=p.grupos||{}, aj=p.linhas||{};
+    var pisoMinC=pisoMin>0?cent(pisoMin):0;
+    var linhas=S.base.linhas.map(function(b){
+      var vigC=cent(b.valor), propC, origem, a=aj[b.id]||{};
+      var vl=num(a.valor), pl=num(a.pct), pg=num(grupos[b.grupo]);
+      if(vl!==null){ propC=cent(vl); origem="linha-valor"; }
+      else if(pl!==null){ propC=cent(b.valor*(1+pl/100)); origem="linha-pct"; }
+      else if(pg!==null){ propC=cent(b.valor*(1+pg/100)); origem="grupo"; }
+      else { propC=cent(b.valor*(1+geral/100)); origem="geral"; }
+      var sobe=false, abaixo=false;
+      if(pisoMinC>0 && propC<pisoMinC){
+        if(origem==="grupo"||origem==="geral"){ propC=pisoMinC; sobe=true; } else abaixo=true;
+      }
+      var dif=propC-vigC;
+      return { id:b.id, grupo:b.grupo, vigente:reais(vigC), proposto:reais(propC), aumentoReais:reais(dif),
+        aumentoPct:Math.round((propC/vigC-1)*10000)/100, origem:origem, subiuAoMinimo:sobe, abaixoDoMinimo:abaixo, reducao:propC<vigC };
+    });
+    var G=S.base.gratificacaoD2, grat=[];
+    linhas.forEach(function(l){
+      if(l.grupo!==G.grupo) return;
+      var gv=cent(l.vigente*G.percentual/100), gp=cent(l.proposto*G.percentual/100);
+      grat.push({ id:l.id, percentual:G.percentual, vigente:reais(gv), proposta:reais(gp),
+        totalVigente:reais(cent(l.vigente)+gv), totalProposto:reais(cent(l.proposto)+gp) });
+    });
+    return { geralPct:Math.round(geral*100)/100, linhas:linhas, gratificacaoD2:grat };
+  }
+  function params(){ return { inpc:S.inpc, ganhoReal:S.ganho, pisoMinimo:S.pisoMin, grupos:S.grupos, linhas:S.linhas }; }
+  window.negpisoCalcular = calcular;   /* só para o teste comparar com o servidor */
+
+  var ORIGEM={ "geral":"reajuste geral","grupo":"ajuste do grupo","linha-pct":"% da linha","linha-valor":"valor da linha" };
+
+  /* ── desenho da tabela (refeito ao filtrar/ordenar; ao digitar só os valores são atualizados) ── */
+  function linhasFiltradas(){
+    var g=el("negpFGrupo").value, sg=el("negpFSeg").value, b=String(el("negpFBusca").value||"").toLowerCase();
+    return S.base.linhas.filter(function(l){
+      if(g && l.grupo!==g) return false;
+      if(sg && l.segmento!==sg) return false;
+      if(b && (l.funcao+" "+l.segmento+" "+l.id).toLowerCase().indexOf(b)<0) return false;
+      return true;
+    });
+  }
+  function desenhar(){
+    var res=calcular(params()), por={}; res.linhas.forEach(function(l){ por[l.id]=l; });
+    var lista=linhasFiltradas(), ordem=el("negpOrdem").value;
+    if(ordem==="menor") lista=lista.slice().sort(function(a,b){ return a.valor-b.valor; });
+    else if(ordem==="maior") lista=lista.slice().sort(function(a,b){ return b.valor-a.valor; });
+    else if(ordem==="aumento") lista=lista.slice().sort(function(a,b){ return por[b.id].aumentoPct-por[a.id].aumentoPct; });
+    var h="", ultimo="", rotuloGrupo={}; S.base.grupos.forEach(function(g){ rotuloGrupo[g.id]=g.rotulo; });
+    lista.forEach(function(l,i){
+      if(!ordem && l.grupo!==ultimo){
+        if(ultimo==="D" && lista.some(function(x){ return x.grupo==="D"; })) h+=d2Linha();
+        ultimo=l.grupo;
+        h+='<tr class="np-g"><td colspan="7">'+esc(l.grupo)+' · '+esc(rotuloGrupo[l.grupo]||"")+' <input type="text" data-g="'+esc(l.grupo)+'" inputmode="decimal" placeholder="% grupo" value="'+esc(S.grupos[l.grupo]==null?"":S.grupos[l.grupo])+'" title="Percentual para o grupo inteiro (vale se a linha não tiver ajuste próprio)"></td></tr>';
+      }
+      var a=S.linhas[l.id]||{};
+      h+='<tr class="np-l" data-id="'+esc(l.id)+'"><td><span class="np-tag">'+esc(l.id)+'</span>'+esc(l.funcao)
+        +(l.conferir?'<span class="np-chk" title="'+esc(l.conferir)+'">conferir</span>':'')
+        +'<span class="np-seg">'+esc(l.segmento)+(l.obs?' · '+esc(l.obs):'')+'</span></td>'
+        +'<td data-l="Jornada">'+esc(l.jornada)+'</td>'
+        +'<td class="num" data-l="Piso vigente">'+brl(l.valor)+'</td>'
+        +'<td class="np-aj" data-l="Ajuste da linha"><input type="text" data-k="pct" inputmode="decimal" placeholder="%" value="'+esc(a.pct==null?"":a.pct)+'"><input type="text" class="np-val" data-k="valor" inputmode="decimal" placeholder="R$ proposto" value="'+esc(a.valor==null?"":a.valor)+'"></td>'
+        +'<td class="num np-prop" data-l="Piso proposto"></td><td class="num np-dr" data-l="Aumento R$"></td><td class="num np-dp" data-l="Aumento %"></td></tr>';
+    });
+    if(!ordem && ultimo==="D") h+=d2Linha();
+    el("negpCorpo").innerHTML = h || '<tr><td colspan="7"><div class="of-table-empty">Nenhum enquadramento com este filtro.</div></td></tr>';
+    atualizar();
+  }
+  function d2Linha(){ return '<tr class="np-d2" id="negpD2"><td colspan="7"></td></tr>'; }
+
+  /* só os números — não recria os campos, para quem está digitando não perder o cursor */
+  function atualizar(){
+    var res=calcular(params()), por={}; res.linhas.forEach(function(l){ por[l.id]=l; });
+    el("negpGeral").textContent = pct(res.geralPct);
+    Array.prototype.forEach.call(document.querySelectorAll("#negpCorpo tr.np-l"),function(tr){
+      var r=por[tr.getAttribute("data-id")]; if(!r) return;
+      var cls = r.reducao?"np-dn":(r.aumentoReais>0?"np-up":"np-zero");
+      tr.classList.toggle("np-red", r.reducao);
+      tr.querySelector(".np-prop").innerHTML='<b class="'+(r.reducao?"np-dn":"")+'">'+brl(r.proposto)+'</b><span class="np-orig">'+esc(ORIGEM[r.origem])+'</span>'
+        +(r.subiuAoMinimo?'<span class="np-min">sobe ao piso mínimo</span>':'')
+        +(r.abaixoDoMinimo?'<span class="np-chk">⚠ abaixo do piso mínimo</span>':'')
+        +(r.reducao?'<span class="np-chk" style="background:#fee2e2;color:#991b1b">⚠ redução</span>':'');
+      tr.querySelector(".np-dr").innerHTML='<span class="'+cls+'">'+sinal(r.aumentoReais,brl)+'</span>';
+      tr.querySelector(".np-dp").innerHTML='<span class="'+cls+'">'+sinal(r.aumentoPct,pct)+'</span>';
+    });
+    var d2=el("negpD2");
+    if(d2){
+      var G=S.base.gratificacaoD2;
+      d2.firstChild.innerHTML='<b>Coordenador Chefe de Turno (alínea D2)</b> — gratificação mínima de '+G.percentual+'% sobre o piso de Coordenador de Turno, à parte do piso: '
+        + res.gratificacaoD2.map(function(g){ return '<span class="np-tag">'+esc(g.id)+'</span>'+brl(g.vigente)+' → <b>'+brl(g.proposta)+'</b> (total '+brl(g.totalProposto)+')'; }).join(' &nbsp; ');
+    }
+    var abaixo=res.linhas.filter(function(l){ return l.reducao; }).length;
+    el("negpRodape").innerHTML = '35 enquadramentos · '+(abaixo?'<b class="np-dn">'+abaixo+' com redução</b> · ':'')
+      +'Prioridade: ajuste da linha → ajuste do grupo → reajuste geral (INPC × ganho real). O piso mínimo só completa as linhas calculadas por grupo ou geral. '
+      +'<b>Jornada reduzida:</b> o parágrafo único da cláusula permite salário proporcional nas ocupações técnico-administrativas, mas não diz quais — o simulador NÃO aplica proporcionalidade; confira caso a caso.';
+  }
+
+  /* ── cenários ── */
+  function carregarCenarios(depois){
+    api("listar",{},function(r){
+      S.cenarios = (r&&r.ok&&r.cenarios)||[];
+      var sel=el("negpCenarioSel"), atual=S.cenarioId;
+      sel.innerHTML='<option value="">— novo / em edição —</option>'+S.cenarios.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>'; }).join("");
+      sel.value=atual;
+      if(depois) depois();
+    });
+  }
+  function aplicarCenario(c){
+    S.cenarioId=c?c.id:"";
+    S.inpc=c&&c.inpc!==""?String(c.inpc).replace(".",","):""; S.ganho=c&&c.ganhoReal!==""?String(c.ganhoReal).replace(".",","):"";
+    S.pisoMin=c&&c.pisoMinimo!==""?String(c.pisoMinimo).replace(".",","):"";
+    S.grupos=c?JSON.parse(JSON.stringify(c.grupos||{})):{}; S.linhas=c?JSON.parse(JSON.stringify(c.linhas||{})):{};
+    el("negpNome").value=c?c.nome:"";
+    sincronizarControles(); desenhar();
+    el("negpSub").textContent = c ? ("Cenário \""+c.nome+"\" · CCT "+c.cctRegistro+(c.atualizadoPor?(" · salvo por "+c.atualizadoPor.split("@")[0]+" em "+c.atualizadoEm):"")) : "Simulação para negociação coletiva — não altera a CCT nem salário algum";
+  }
+  function sincronizarControles(){
+    el("negpInpcN").value=S.inpc; el("negpGanhoN").value=S.ganho; el("negpPisoMin").value=S.pisoMin;
+    el("negpInpcR").value=num(S.inpc)||0; el("negpGanhoR").value=num(S.ganho)||0;
+  }
+  function salvar(sobrescrever){
+    var nome=String(el("negpNome").value||"").trim();
+    if(!nome){ aviso("Dê um nome ao cenário (por exemplo, Proposta inicial).","warn"); return; }
+    api("salvar",{ nome:nome, inpc:S.inpc, ganhoReal:S.ganho, pisoMinimo:S.pisoMin, grupos:S.grupos, linhas:S.linhas, sobrescrever:!!sobrescrever },function(r){
+      if(r&&r.jaExiste){ if(window.confirm("Já existe um cenário chamado \""+nome+"\". Sobrescrever com os valores desta tela?")) salvar(true); return; }
+      if(!r||!r.ok){ aviso((r&&r.mensagem)||"Não consegui salvar.","erro"); return; }
+      S.cenarioId=r.resultado.id; aviso("✅ Cenário \""+nome+"\" salvo.","ok");
+      carregarCenarios(function(){ el("negpCenarioSel").value=S.cenarioId; });
+    });
+  }
+  function excluir(){
+    var c=S.cenarios.filter(function(x){ return x.id===S.cenarioId; })[0];
+    if(!c){ aviso("Escolha um cenário salvo para excluir.","warn"); return; }
+    if(!window.confirm("Excluir o cenário \""+c.nome+"\"? Ele sai da lista (o registro fica guardado na planilha).")) return;
+    api("excluir",{id:c.id},function(r){
+      if(!r||!r.ok){ aviso((r&&r.mensagem)||"Não consegui excluir.","erro"); return; }
+      S.cenarioId=""; aviso("Cenário excluído.","ok"); carregarCenarios(function(){ aplicarCenario(null); });
+    });
+  }
+
+  /* ── comparar ── */
+  function comparar(){
+    var box=el("negpCmp");
+    if(box.style.display==="block"){ box.style.display="none"; return; }
+    var op='<option value="__atual">Em edição (esta tela)</option>'+S.cenarios.map(function(c){ return '<option value="'+esc(c.id)+'">'+esc(c.nome)+'</option>'; }).join("");
+    box.innerHTML='<div class="np-bar" style="margin-top:0"><div class="np-f"><div class="np-lbl"><span>Cenário 1</span></div><select id="negpC1">'+op+'</select></div><div class="np-f"><div class="np-lbl"><span>Cenário 2</span></div><select id="negpC2">'+op+'</select></div></div><div id="negpCmpTab"></div>';
+    box.style.display="block";
+    var c1=el("negpC1"), c2=el("negpC2");
+    c2.value = S.cenarios.length ? S.cenarios[0].id : "__atual";
+    c1.onchange=c2.onchange=desenharComparacao; desenharComparacao();
+  }
+  function paramsDe(id){
+    if(id==="__atual") return params();
+    var c=S.cenarios.filter(function(x){ return x.id===id; })[0]; if(!c) return params();
+    return { inpc:c.inpc, ganhoReal:c.ganhoReal, pisoMinimo:c.pisoMinimo, grupos:c.grupos, linhas:c.linhas };
+  }
+  function nomeDe(id){ if(id==="__atual") return "Em edição"; var c=S.cenarios.filter(function(x){ return x.id===id; })[0]; return c?c.nome:"—"; }
+  function desenharComparacao(){
+    var i1=el("negpC1").value, i2=el("negpC2").value, r1=calcular(paramsDe(i1)), r2=calcular(paramsDe(i2)), h='';
+    h+='<table class="np-tab"><thead><tr><th>Função e enquadramento</th><th class="num">Vigente (CCT)</th><th class="num">'+esc(nomeDe(i1))+'</th><th class="num">'+esc(nomeDe(i2))+'</th><th class="num">Diferença entre os dois</th></tr></thead><tbody>';
+    S.base.linhas.forEach(function(l,i){
+      var a=r1.linhas[i], b=r2.linhas[i], d=reais(cent(b.proposto)-cent(a.proposto));
+      h+='<tr><td><span class="np-tag">'+esc(l.id)+'</span>'+esc(l.funcao)+'<span class="np-seg">'+esc(l.segmento)+'</span></td><td class="num">'+brl(l.valor)+'</td><td class="num">'+brl(a.proposto)+'</td><td class="num">'+brl(b.proposto)+'</td><td class="num '+(d<0?"np-dn":(d>0?"np-up":"np-zero"))+'">'+sinal(d,brl)+'</td></tr>';
+    });
+    el("negpCmpTab").innerHTML=h+'</tbody></table>';
+  }
+
+  /* ── imprimir e exportar (só as linhas que estão na tela) ── */
+  function cabecalhoTexto(){
+    var nome=String(el("negpNome").value||"").trim()||"Cenário em edição", C=S.base.cct;
+    return { nome:nome, c:C, linha:"INPC "+(S.inpc||"0")+"% · ganho real "+(S.ganho||"0")+"% · reajuste geral acumulado "+pct(calcular(params()).geralPct)+(num(S.pisoMin)?(" · piso mínimo "+brl(num(S.pisoMin))):"") };
+  }
+  function linhasParaSaida(){
+    var res=calcular(params()), por={}; res.linhas.forEach(function(l){ por[l.id]=l; });
+    return linhasFiltradas().map(function(l){ return { b:l, r:por[l.id] }; });
+  }
+  function imprimir(){
+    var k=cabecalhoTexto(), saida=linhasParaSaida(), g=calcular(params()).gratificacaoD2;
+    var h='<!doctype html><meta charset="utf-8"><title>Simulação de pisos</title><style>body{font-family:Arial,sans-serif;color:#0f172a;margin:18px;font-size:11px}h1{font-size:16px;margin:0 0 2px}.s{color:#92400e;font-weight:800;font-size:11px;letter-spacing:.04em}.m{color:#475569;margin:3px 0 10px}table{width:100%;border-collapse:collapse}th{background:#001f4d;color:#fff;text-align:left;padding:5px 6px;font-size:9.5px;text-transform:uppercase}td{border-bottom:1px solid #d9dee8;padding:4px 6px;vertical-align:top}.n{text-align:right;white-space:nowrap}.r{background:#fff1f1}.d{color:#b91c1c;font-weight:700}small{color:#64748b}</style>'
+      +'<div class="s">SIMULAÇÃO PARA NEGOCIAÇÃO COLETIVA — NÃO É VALOR DA CCT</div><h1>'+esc(k.nome)+'</h1>'
+      +'<div class="m">'+esc(k.linha)+'<br>Base de comparação: '+esc(k.c.versao)+' · registro MTE '+esc(k.c.registro)+' ('+esc(k.c.registradaEm)+') · '+esc(k.c.clausula)+' · pisos a partir de '+esc(k.c.pisosValemDe)+'<br>Impresso em '+esc(new Date().toLocaleString("pt-BR"))+'</div>'
+      +'<table><thead><tr><th>Enq.</th><th>Função / segmento</th><th>Jornada</th><th class="n">Piso vigente</th><th class="n">Piso proposto</th><th class="n">Aumento R$</th><th class="n">Aumento %</th></tr></thead><tbody>'
+      +saida.map(function(x){ return '<tr class="'+(x.r.reducao?'r':'')+'"><td>'+esc(x.b.id)+'</td><td>'+esc(x.b.funcao)+'<br><small>'+esc(x.b.segmento)+(x.b.conferir?' · conferir jornada':'')+'</small></td><td>'+esc(x.b.jornada)+'</td><td class="n">'+brl(x.b.valor)+'</td><td class="n"><b>'+brl(x.r.proposto)+'</b></td><td class="n '+(x.r.reducao?'d':'')+'">'+sinal(x.r.aumentoReais,brl)+'</td><td class="n '+(x.r.reducao?'d':'')+'">'+sinal(x.r.aumentoPct,pct)+(x.r.reducao?' (redução)':'')+'</td></tr>'; }).join("")
+      +'</tbody></table>'
+      +(saida.some(function(x){ return x.b.grupo==="D"; })?'<p><b>Coordenador Chefe de Turno (D2):</b> gratificação mínima de '+S.base.gratificacaoD2.percentual+'% sobre os pisos D, à parte: '+g.map(function(x){ return esc(x.id)+' '+brl(x.proposta); }).join(' · ')+'</p>':'')
+      +'<p><small>Simulação para negociação coletiva. Jornada reduzida: sem proporcionalidade automática (parágrafo único da cláusula) — conferir caso a caso.</small></p>';
+    var f=document.createElement("iframe"); f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
+    f.onload=function(){ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ aviso("O navegador bloqueou a impressão: "+(e.message||""),"erro"); } setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },60000); };
+    f.srcdoc=h;
+  }
+  function csvTexto(){
+    var k=cabecalhoTexto(), q=function(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; };
+    var linhas=[["SIMULAÇÃO PARA NEGOCIAÇÃO COLETIVA — NÃO É VALOR DA CCT"],[k.nome],[k.linha],["Base: "+k.c.versao+" · registro "+k.c.registro+" ("+k.c.registradaEm+")"],[],
+      ["Enquadramento","Função","Segmento","Jornada","Piso vigente","Piso proposto","Aumento R$","Aumento %","Origem do ajuste","Observação"]];
+    var nf=function(v){ return Number(v).toFixed(2).replace(".",","); };
+    linhasParaSaida().forEach(function(x){
+      linhas.push([x.b.id,x.b.funcao,x.b.segmento,x.b.jornada,nf(x.b.valor),nf(x.r.proposto),nf(x.r.aumentoReais),nf(x.r.aumentoPct),ORIGEM[x.r.origem],
+        [x.r.reducao?"REDUÇÃO":"",x.r.subiuAoMinimo?"sobe ao piso mínimo":"",x.r.abaixoDoMinimo?"abaixo do piso mínimo":"",x.b.conferir?"conferir: "+x.b.conferir:""].filter(Boolean).join("; ")]);
+    });
+    return linhas.map(function(l){ return l.map(q).join(";"); }).join("\r\n");
+  }
+  function baixarCsv(){
+    var blob=new Blob(["﻿"+csvTexto()],{type:"text/csv;charset=utf-8;"}), url=URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download="simulacao-pisos-"+(String(el("negpNome").value||"cenario").trim().replace(/[^\w\-]+/g,"_"))+".csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  }
+  window.negpisoCsvTexto = csvTexto;   /* só para o teste */
+
+  /* ── ligações ── */
+  function ligar(){
+    function aoDigitarPct(idN,idR,chave){
+      el(idN).oninput=function(){ S[chave]=this.value; el(idR).value=num(this.value)||0; atualizar(); };
+      el(idR).oninput=function(){ S[chave]=String(this.value).replace(".",","); el(idN).value=(Number(this.value)===0?"":S[chave]); atualizar(); };
+    }
+    aoDigitarPct("negpInpcN","negpInpcR","inpc"); aoDigitarPct("negpGanhoN","negpGanhoR","ganho");
+    el("negpPisoMin").oninput=function(){ S.pisoMin=this.value; atualizar(); };
+    el("negpCorpo").oninput=function(ev){
+      var t=ev.target; if(!t||!t.getAttribute) return;
+      var g=t.getAttribute("data-g"), k=t.getAttribute("data-k");
+      if(g){ if(String(t.value).trim()==="") delete S.grupos[g]; else S.grupos[g]=t.value; atualizar(); return; }
+      if(k){
+        var tr=t.closest("tr"), id=tr.getAttribute("data-id"), o=S.linhas[id]||{};
+        if(k==="valor"){ o.valor=t.value; delete o.pct; tr.querySelector('[data-k="pct"]').value=""; }
+        else { o.pct=t.value; delete o.valor; tr.querySelector('[data-k="valor"]').value=""; }
+        ["pct","valor"].forEach(function(x){ if(o[x]!==undefined && String(o[x]).trim()==="") delete o[x]; });
+        if(Object.keys(o).length) S.linhas[id]=o; else delete S.linhas[id];
+        atualizar();
+      }
+    };
+    ["negpFGrupo","negpFSeg","negpOrdem"].forEach(function(id){ el(id).onchange=desenhar; });
+    el("negpFBusca").oninput=desenhar;
+    el("negpCenarioSel").onchange=function(){ var c=S.cenarios.filter(function(x){ return x.id===el("negpCenarioSel").value; })[0]; aplicarCenario(c||null); };
+    el("negpSalvar").onclick=function(){ salvar(false); };
+    el("negpExcluir").onclick=excluir; el("negpComparar").onclick=comparar;
+    el("negpImprimir").onclick=imprimir; el("negpCsv").onclick=baixarCsv;
+  }
+  var ligado=false;
+  window.negpisoIniciar=function(){
+    if(!el("negPiso")) return;
+    if(!ligado){ ligar(); ligado=true; }
+    api("base",{},function(r){
+      if(!r||!r.ok){ el("negpAviso").textContent="Não consegui carregar os pisos da CCT."+((r&&r.mensagem)?(" "+r.mensagem):""); return; }
+      S.base=r;
+      var C=r.cct;
+      el("negpAviso").innerHTML="<b>SIMULAÇÃO PARA NEGOCIAÇÃO COLETIVA</b> — não altera a CCT nem salário algum. Base de comparação: "+esc(C.versao)+" · registro MTE "+esc(C.registro)+" ("+esc(C.registradaEm)+") · "+esc(C.clausula)+" · pisos a partir de "+esc(C.pisosValemDe)+".";
+      el("negpFGrupo").innerHTML='<option value="">Todos</option>'+r.grupos.map(function(g){ return '<option value="'+esc(g.id)+'">'+esc(g.id)+' · '+esc(g.rotulo.length>46?g.rotulo.slice(0,44)+"…":g.rotulo)+'</option>'; }).join("");
+      var segs={}; r.linhas.forEach(function(l){ segs[l.segmento]=1; });
+      el("negpFSeg").innerHTML='<option value="">Todos</option>'+Object.keys(segs).map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join("");
+      desenhar(); carregarCenarios();
+    });
+  };
+})();
+</script>

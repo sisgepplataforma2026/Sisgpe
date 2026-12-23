@@ -19,7 +19,7 @@ const dom = require("./dom");
 if (!dom.jsdomDisponivel()) {
   b.fluxo("VOUCHER · Bloco de beneficiários");
   b.naoTestavel("bloco de beneficiários", "jsdom não instalado");
-  b.resumo(); process.exit(0);
+  b.resumo(); process.exit(process.exitCode || 0);
 }
 
 const { g } = b.subir({});
@@ -105,6 +105,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   b.igual(cards().length, 0, "o bloco veio limpo do atendimento anterior");
 
   el("certNvCpf").value = CPF;
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   el("certNvNome").value = "PAI DE FAMILIA";
   t.escolher("#certNvModalidade", "GRADUACAO");
   t.escolher("#certNvArea", "HUMANAS");
@@ -123,6 +124,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   t.clicar("#certBtnNova");
   await t.assentar(40);
   el("certNvCpf").value = CPF;
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   el("certNvNome").value = "PAI DE FAMILIA";
   t.escolher("#certNvQuem", "FILHO_1");
   el("certNvBeneficiario").value = "ANA MARIA";
@@ -172,6 +174,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   t.clicar("#certBtnNova");
   await t.assentar(40);
   el("certNvCpf").value = CPF;
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   el("certNvNome").value = "PAI DE FAMILIA";
   t.escolher("#certNvQuem", "FILHO_1");
   el("certNvBeneficiario").value = "ANA MARIA";
@@ -229,12 +232,12 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   [["ANA CLARA", "FILHO", "1", "ENSINO_FUNDAMENTAL", "Fundamental", "COLEGIO SAO JOSE", 100],
    ["BRENO LUIS", "FILHO", "2", "GRADUACAO", "Engenharia", "MULTIVIX", 60]
   ].forEach(function (d) {
-    g.voucherCriarSolicitacao({
+    g.voucherCriarSolicitacao({ situacaoSindical: "ASSOCIADO",
       cpf: CPF_FAM, nome: "MAE DA FAMILIA", email: "mae@exemplo.com",
       escola: "COLEGIO ONDE TRABALHA", instituicao: d[5],
       tipoBeneficiario: d[1], beneficiario: d[0], ordemFilho: d[2],
       modalidade: d[3], curso: d[4], percentual: d[6],
-      regime: "SEMESTRAL", periodo: "2020/1", aprovar: true
+      regime: "SEMESTRAL", periodo: "2026/1", aprovar: true
     }, TOKEN);
   });
 
@@ -246,6 +249,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   b.igual(el("certNvRenov").style.display, "none", "a faixa começa escondida");
 
   t.digitar("#certNvCpf", CPF_FAM);
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   await t.assentar(500);
   b.ok(el("certNvRenov").style.display !== "none", "a faixa apareceu");
   b.ok(/Encontrei 2/.test(el("certNvRenovTit").textContent),
@@ -263,8 +267,8 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   b.passo("12. O botão oferece o período CORRENTE, calculado da data");
   const hoje = new Date();
   const semAtual = (hoje.getMonth() + 1) <= 6 ? "1" : "2";
-  b.ok(el("certNvRenovarBtn").textContent.indexOf(hoje.getFullYear() + "/" + semAtual) > -1,
-    "o botão diz o período em que vai renovar", el("certNvRenovarBtn").textContent);
+  b.ok(el("certNvRenovarBtn").textContent.indexOf("2026/2") > -1,
+    "o botão diz o período em que vai renovar (o seguinte ao último, 2026/1 → 2026/2)", el("certNvRenovarBtn").textContent);
 
   b.passo("12b. A regra do semestre vale nos DOIS lados do ano");
   /* SEM ISTO A ASSERÇÃO ANTERIOR NÃO PROVA NADA HOJE. Estamos em agosto, que
@@ -289,24 +293,17 @@ function campo(card, classe) { return card.querySelector("." + classe); }
     t.digitar("#certNvCpf", "11144477735");
     await t.assentar(400);
     t.digitar("#certNvCpf", CPF_FAM);
+    t.escolher("#certNvSituacao", "ASSOCIADO");
     await t.assentar(500);
   }
 
+  /* 11/12/2026 (usuário): o botão aponta para o semestre SEGUINTE ao último do beneficiário, não para o de hoje — o relógio não importa mais. */
+  b.ok(/2026\/2/.test(el("certNvRenovarBtn").textContent),
+    "renovar oferece o semestre seguinte ao último (2026/1 → 2026/2), em qualquer data", el("certNvRenovarBtn").textContent);
   trocarRelogio(2031, 3, 10);
   await redesenharFaixa();
-  b.ok(/2031\/1/.test(el("certNvRenovarBtn").textContent),
-    "março de 2031 oferece 2031/1", el("certNvRenovarBtn").textContent);
-
-  trocarRelogio(2032, 9, 10);
-  await redesenharFaixa();
-  b.ok(/2032\/2/.test(el("certNvRenovarBtn").textContent),
-    "setembro de 2032 oferece 2032/2", el("certNvRenovarBtn").textContent);
-
-  trocarRelogio(2033, 2, 20);
-  await redesenharFaixa();
-  b.ok(/2033\/1/.test(el("certNvRenovarBtn").textContent),
-    "e fevereiro conta como 1º semestre, não como fim do ano anterior",
-    el("certNvRenovarBtn").textContent);
+  b.ok(/2026\/2/.test(el("certNvRenovarBtn").textContent),
+    "e mudar o relógio não muda a sugestão", el("certNvRenovarBtn").textContent);
 
   win.Date = DateReal;
   await redesenharFaixa();
@@ -325,8 +322,8 @@ function campo(card, classe) { return card.querySelector("." + classe); }
     "e o curso DELE, que é diferente do da irmã");
 
   b.passo("14. O período já veio preenchido — ninguém digita duas vezes");
-  b.igual(el("certNvPeriodoAno").value, String(hoje.getFullYear()), "o ano corrente");
-  b.igual(el("certNvPeriodoSem").value, semAtual, "e o semestre corrente");
+  b.igual(el("certNvPeriodoAno").value, "2026", "o ano seguinte ao último");
+  b.igual(el("certNvPeriodoSem").value, "2", "e o semestre seguinte ao último (2026/1 → 2026/2)");
 
   b.passo("15. A faixa some depois de usada");
   b.igual(el("certNvRenov").style.display, "none",
@@ -338,6 +335,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   t.clicar("#certBtnNova");
   await t.assentar(40);
   t.digitar("#certNvCpf", CPF_FAM);
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   await t.assentar(500);
   const caixas = doc.querySelectorAll("#certNvRenovLista .js-renov");
   caixas[1].checked = false;
@@ -352,6 +350,7 @@ function campo(card, classe) { return card.querySelector("." + classe); }
   t.clicar("#certBtnNova");
   await t.assentar(40);
   t.digitar("#certNvCpf", CPF_FAM);
+  t.escolher("#certNvSituacao", "ASSOCIADO");
   await t.assentar(500);
   b.ok(el("certNvRenov").style.display !== "none", "a faixa está aberta");
   t.clicar("#certNvRenovarNao");
@@ -372,5 +371,5 @@ function campo(card, classe) { return card.querySelector("." + classe); }
     "e a lista foi esvaziada, não só escondida");
 
   b.resumo();
-  process.exit(0);
+  process.exit(process.exitCode || 0);
 })();
