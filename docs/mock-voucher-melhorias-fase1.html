@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 34px 40px;background:#eef1f6;font-family:"Helvetica Neue",Arial,sans-serif;color:#0f172a;width:1600px}
+.cap{font-size:15px;font-weight:700;letter-spacing:.08em;color:#475569;text-transform:uppercase;margin:0 0 12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,31,77,.08);padding:20px 24px;margin-bottom:18px}
+.hero{background:linear-gradient(135deg,#001f4d,#002f6c);color:#fff;border-radius:14px;padding:16px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.hero h2{margin:0;font-size:20px}.hero p{margin:4px 0 0;font-size:13px;color:#c7d2fe}
+.btn{display:inline-block;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;margin-left:6px}
+.btn.navy{background:#001f4d;color:#fff;border-color:#001f4d}.btn.green{background:#0f8a5f;color:#fff;border-color:#0f8a5f}.btn.blue{border-color:#1565C0;color:#1565C0}
+.k{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:4px 0 14px}
+.k div{border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase}
+.k b{display:block;font-size:24px;color:#0f172a;margin-top:2px}.k .novo{border:2px solid #1565C0;background:#eff6ff}
+.new{display:inline-block;background:#1565C0;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
+.acoes{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:#001f4d;color:#fff;text-align:left;padding:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+td{padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.nome{font-weight:800;font-size:14px}.sub{color:#64748b;font-size:12px}
+.chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:2px 4px 0 0}
+.auto{background:#eff6ff;color:#1565C0;border:1px dashed #1565C0}.falta{background:#fef3c7;color:#92400e}.ok{background:#dcfce7;color:#166534}.lem{background:#fee2e2;color:#991b1b}
+.origem{font-size:11px;color:#1565C0}
+.nota{background:#fff;border-radius:14px;padding:16px 22px;font-size:14px;line-height:1.55}
+.modal{border:2px solid #001f4d;border-radius:14px;background:#fff;padding:18px 22px}
+.modal h3{margin:0 0 4px;font-size:17px;color:#001f4d}
+.pess{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13px;display:grid;grid-template-columns:24px 260px 1fr;gap:10px}
+.pess .txt{background:#f8fafc;border-radius:8px;padding:8px 10px;color:#334155;white-space:pre-line}
+.cols{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+</style></head><body>
+<p class="cap">Proposta (fase 1) — Entrada · Lista nominal, depois das melhorias. Nomes inventados.</p>
+<div class="hero"><div><h2>Pedidos de voucher por e-mail</h2><p>Semestres abertos: 2026/2 e 2027/1 · Última leitura: 21/01 09:06 · leitura automática a cada 15 min</p></div>
+<div><span class="btn">▦ Cartões</span><span class="btn navy">☰ Lista nominal</span><span class="btn">Arquivar antigos</span><span class="btn">↻ Ler agora</span></div></div>
+<div class="cols">
+<div class="card">
+ <div class="k">
+  <div>Pendentes<b>148</b></div><div>Prontos<b>61</b></div><div>Falta documento<b>79</b></div>
+  <div class="novo">Pedido feito <span class="new">novo</span><b>52</b></div>
+  <div class="novo">Lembrar (5 dias) <span class="new">novo</span><b>9</b></div>
+  <div>Precisa de você<b>18</b></div><div>Não associado<b>12</b></div><div>Na Gestão<b>74</b></div>
+ </div>
+ <div class="acoes"><span class="btn green">✔ Aprovar e enviar os prontos (61)</span><span class="btn navy">✉ Pedir o que falta (79) <span class="new">novo</span></span><span class="btn blue">🔔 Lembrar (9)</span></div>
+ <table>
+  <tr><th>Associado (titular)</th><th>Beneficiário</th><th>Escola · Curso · Semestre</th><th>O que falta pedir à pessoa</th><th>Pedido</th></tr>
+  <tr><td><div class="nome">MARINA EXEMPLO SOARES</div><div class="sub">074.***.***-12 · associada ✓</div><span class="chip auto">CPF achado pelo nome na base</span></td>
+   <td>ALICE EXEMPLO SOARES<div class="sub">1º filho · Ens. Fundamental · 4º ano</div></td>
+   <td>Colégio Exemplo Alfa <span class="origem">· do cadastro de associados</span><div class="sub">Colégio Exemplo Beta · 4º ano</div><span class="chip auto">2027/1 · o semestre corrente</span></td>
+   <td><span class="chip ok">Tudo conferido</span><div class="sub">Contracheque de 10/2026 vale: o e-mail chegou em 18/11 <span class="new">novo</span></div></td>
+   <td>18/11<div class="sub">há 64 dias</div></td></tr>
+  <tr><td><div class="nome">ROBERTO EXEMPLO LIMA</div><div class="sub">161.***.***-36 · associado ✓</div></td>
+   <td>o próprio (titular)</td>
+   <td>Faculdade Exemplo Gama <span class="origem">· do cadastro de associados</span><div class="sub">— curso —</div></td>
+   <td><span class="chip falta">RG ou CNH</span><span class="chip falta">Nome do curso</span><div class="sub">Pedido feito em 21/01 09:10 · aguardando resposta</div></td>
+   <td>02/12<div class="sub">há 50 dias</div></td></tr>
+  <tr><td><div class="nome">PATRÍCIA EXEMPLO ROCHA</div><div class="sub">052.***.***-90 · associada ✓</div></td>
+   <td>JOÃO EXEMPLO ROCHA<div class="sub">2º filho · Ens. Médio · 1ª série</div></td>
+   <td>Escola Exemplo Delta <span class="origem">· do cadastro</span><div class="sub">Colégio Exemplo Épsilon · 2027</div></td>
+   <td><span class="chip falta">Documento do filho</span><span class="chip lem">sem resposta há 5 dias — lembrar</span></td>
+   <td>09/12<div class="sub">há 43 dias</div></td></tr>
+ </table>
+</div>
+<div class="modal">
+ <h3>✉ Pedir o que falta — 79 pessoas</h3>
+ <div class="sub" style="margin-bottom:8px">Um e-mail por pessoa, respondendo no próprio e-mail dela, só com o que falta. Confira a lista; nada sai até você clicar.</div>
+ <div class="pess"><div>☑</div><div><b>ROBERTO EXEMPLO LIMA</b><div class="sub">robertoexemplo@…</div></div><div class="txt">Olá, Roberto! Para emitir o seu voucher de 2027/1, falta:
+• RG ou CNH
+• Nome do curso
+Basta responder este e-mail com o que falta.</div></div>
+ <div class="pess"><div>☑</div><div><b>PATRÍCIA EXEMPLO ROCHA</b><div class="sub">patriciaexemplo@…</div></div><div class="txt">Olá, Patrícia! Para o voucher do João (2027), falta:
+• Documento do filho (RG, certidão de nascimento ou CNH)</div></div>
+ <div class="sub" style="margin:6px 0 12px">… mais 77 · o texto de cada um pode ser editado antes</div>
+ <div><span class="btn">☐ Conferi a lista</span><span class="btn navy">Enviar os 79 marcados</span></div>
+</div>
+</div>
+<div class="nota"><b>O que muda:</b> o sistema <b>preenche o que já sabe</b> — escola do titular pelo cadastro de associados, semestre corrente e CPF pelo nome ou e-mail —, sempre com a origem à vista (azul tracejado) e editável. O contracheque vale pela <b>data em que o e-mail chegou</b>. <b>Pedir o que falta</b> vira um lote conferido: um texto por pessoa, só com o que falta, respondendo no e-mail dela. Quem não responde em 5 dias aparece em <b>Lembrar</b>. Novos contadores: <b>Pedido feito</b> e <b>Lembrar</b>. <b>Na Gestão</b> conta quem saiu porque a bolsa já existe.<br>
+<b>Não muda:</b> nada sai sozinho (o "Conferi a lista" continua obrigatório), Cartões e Lista nominal, aprovar e enviar os prontos, texto do não associado e do recesso, Arquivar antigos. Os números são ilustrativos.</div>
+</body></html>
