@@ -7316,3 +7316,8 @@ Emitidos sai quando a bolsa consta enviada no Voucher_Historico. Estimativa com 
 Falta no ar: abrir a Entrada e conferir que o Anderson (e os outros 27) sumiram e continuam na Gestão de bolsas.
 Em aberto, sem mexer (REGRA -3): o mesmo erro do zero na trava das 3 bolsas (voucherContarAtivosDoAssociado_) e em
 voucherJaEmitidosDoCpf, voucherPeriodoDependentesNaJanela_, voucherMemoriaAssociado, voucherEditarSolicitacao, voucherRelatorioDuplicidades.
+**Atualizado em 22/12/2026, 22h (c9dd4d2, publicado):** o cruzamento passou a ser pela PESSOA ("se o nome da pessoa estiver no
+gestão de bolsa, ele não deve nem aparecer"): CPF, e-mail e nome (titular ou beneficiário, 3+ palavras ou igual), bolsa do mesmo
+semestre ou posterior (a renovação continua aparecendo). "Emitidos, aguardando envio": a bolsa gerada fica só na Gestão de bolsas
+(1 h de folga para o envio pela janela do pedido). Estimativa com a planilha das 20h: 74 dos 222 saem. Falta no ar: abrir a Entrada
+e conferir; atenção ao pedido de 2º filho no mesmo semestre (sai também — o e-mail continua na Caixa).
