@@ -7321,3 +7321,9 @@ gestão de bolsa, ele não deve nem aparecer"): CPF, e-mail e nome (titular ou b
 semestre ou posterior (a renovação continua aparecendo). "Emitidos, aguardando envio": a bolsa gerada fica só na Gestão de bolsas
 (1 h de folga para o envio pela janela do pedido). Estimativa com a planilha das 20h: 74 dos 222 saem. Falta no ar: abrir a Entrada
 e conferir; atenção ao pedido de 2º filho no mesmo semestre (sai também — o e-mail continua na Caixa).
+
+### Voucher por e-mail — pacote de 28/12/2026 (produção em 1154040)
+**Conferido na planilha de produção (12h37, leitura automática):** saíram 10 pedidos de quem já tem bolsa (caso Josiana Napoleao, BOLSA-2026-000310) e
+voltaram 4 da Multivix que tinham saído pela bolsa de outra pessoa (mesmo e-mail do RH).
+**NÃO TESTADO NO AR:** filtros e ordem no cabeçalho da Lista nominal; instituição de ensino = escola do titular; "Baixar todos" os anexos (.zip);
+nome do beneficiário depois de "para" e semestre sem ano, lidos sem IA; "outros e-mails da pessoa" só do semestre corrente (a partir de 01/10/2026).
