@@ -7327,3 +7327,15 @@ e conferir; atenção ao pedido de 2º filho no mesmo semestre (sai também — 
 voltaram 4 da Multivix que tinham saído pela bolsa de outra pessoa (mesmo e-mail do RH).
 **NÃO TESTADO NO AR:** filtros e ordem no cabeçalho da Lista nominal; instituição de ensino = escola do titular; "Baixar todos" os anexos (.zip);
 nome do beneficiário depois de "para" e semestre sem ano, lidos sem IA; "outros e-mails da pessoa" só do semestre corrente (a partir de 01/10/2026).
+
+### Voucher por e-mail — fotos e PDFs do iPhone e documentos mandados depois (28/12/2026) — NÃO TESTADO NO AR
+Usuário (caso John Campos): "Mas não vejo, não aparece" → "Pode ajustar". (A) O leitor só copiava anexo separado; o iPhone manda foto e PDF
+dentro do texto. leitorAnexosDaMensagem_ (leitor) traz os dois, sem logo de assinatura; leitorRecuperarEmbutidos_ relê uma vez os e-mails do
+semestre (propriedade EMBUTIDOS_CURSOR; resultado em "embutidos" na aba Status da ponte). (B) VoucherPedidosMesmaPessoa.gs (novo): relê o pedido
+com o que foi recuperado e junta os anexos de outros e-mails da mesma pessoa que não viraram pedido ("21/12 · foto.jpeg"). Funções vivas alteradas
+com autorização: leitorCopiarConversa_, caixaApiMsg_ (conversa aberta), anexo (API da Caixa), leitorCiclo; voucherPedidosLerCaixaAgendado,
+vpeBlobAnexo_, voucherPedidosAnexosZip (1 linha cada). t397.
+**Depende da Secretaria:** a Caixa de E-mails ao vivo usa a versão implantada do App da Web do leitor; só mostra esses anexos depois de
+Implantar › Gerenciar implantações › ✏️ › Nova versão, na conta da Secretaria (o clasp push não muda a versão implantada). O pedido de voucher não depende disso.
+**Achado, SEM mexer (aguarda decisão):** vpeLerCaixa_ olha só as 200 conversas mais recentes da ponte. Das 632, 212 conversas desde 01/10 nunca
+viraram pedido na tela (176 remetentes: 85 já têm bolsa, 10 já têm outro pedido, 79 sem nada no SISGEP — podem ter sido atendidos por fora).

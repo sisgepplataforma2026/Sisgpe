@@ -1477,6 +1477,7 @@ function voucherPedidosLerCaixaAgendado() {
   try { vpeLerCaixa_({}); } catch (e) { Logger.log("voucherPedidosLerCaixaAgendado: " + e.message); }
   try { vpfpFecharJaEmitidos_(null); } catch (e2) { Logger.log("vpfpFecharJaEmitidos_: " + e2.message); }   // 21/12/2026: emitido sai da Entrada
   vpmrReconferirAntigos_();   // 28/12/2026: instituição de ensino = escola do titular, nos que já estavam parados
+  try { vppsSincronizar_(); } catch (e3) { Logger.log("vppsSincronizar_: " + e3.message); }   // 28/12/2026: fotos do iPhone e documentos mandados depois, em outro e-mail
 }
 
 /** Rodar UMA vez, pelo editor do Apps Script.
@@ -1928,7 +1929,7 @@ function voucherPedidosAnexosZip(id, tokenSessao) {
     infos.forEach(function (info) {
       var nome = String(info.nome || "anexo").replace(/[\\\/:*?"<>|\r\n]+/g, " ").trim() || "anexo", b = null;
       try {
-        var a = ent[info.msg] && (ent[info.msg].getAttachments({ includeInlineImages: false, includeAttachments: true }) || [])[info.pos];
+        var a = info.fora ? vppsBlob_(info) : ent[info.msg] && (ent[info.msg].getAttachments({ includeInlineImages: false, includeAttachments: true }) || [])[info.pos];
         var bytes = a ? a.getBytes() : [];
         if (bytes.length) { total += bytes.length; b = { bytes: bytes, tipo: a.getContentType() || "application/octet-stream" }; }
       } catch (eA) { b = null; }
@@ -1970,6 +1971,7 @@ function voucherPedidosAnexo(id, indice, tokenSessao) {
 }
 
 function vpeBlobAnexo_(reg, info) {
+  if (info.fora) return vppsBlob_(info);   // 28/12/2026: anexo de outro e-mail da mesma pessoa
   var th = vpeFonteConversa_(reg.THREAD_ID);
   if (!th) return null;
   var entrantes = vpeEntrantes_(th, vpeEnderecosNossos_());
