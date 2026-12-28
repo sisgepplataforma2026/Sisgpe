@@ -885,7 +885,7 @@ var VPE = (function () {
     estado.marcadosEmi = estado.marcadosEmi || {};
     var vis = emitidosVisiveis();
     if (!vis.length) {
-      el("vpeEmiLista").innerHTML = "<div class='vpe-vazio' style='margin-top:8px;'>" +
+      el("vpeEmiLista").innerHTML = "<div class='vpe-vazio' style='margin-top:8px;padding:22px;text-align:center;font-size:13px;color:var(--g500,#64748b);background:var(--surface,#fff);border-radius:12px;'>" +
         ((estado.emitidos || []).length ? "Nada com esses filtros." : "Nenhum voucher emitido aguardando envio.") + "</div>";
     } else {
       el("vpeEmiLista").innerHTML = vis.map(function (i) {
