@@ -1434,7 +1434,7 @@ function vpeLerCaixa_(opcoes) {
         Logger.log("vpeLerCaixa_ thread " + th.getId() + ": " + e.message);
       }
     }
-    r.retirados = vpeLimparForaDaPonte_(sh, todas);
+    r.retirados = opcoes.soThread ? 0 : vpeLimparForaDaPonte_(sh, todas);   // 28/12/2026: lendo UM e-mail só, os outros pedidos não são "fora da ponte"
     PropertiesService.getScriptProperties().setProperty("VOUCHER_PEDIDOS_ULTIMA_LEITURA", new Date().toISOString());
   } finally {
     lock.releaseLock();

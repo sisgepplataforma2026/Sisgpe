@@ -49,5 +49,14 @@ const por = {}; g.vpeLinhas_().forEach(r => { por[r.THREAD_ID] = r; });
 b.ok(!g.vplsConversas_(g.vpeFonteConversas_(), por, g.vpeEnderecosNossos_(), {}).some(x => x.getId() === t[2].id), "fica só no pedido onde já está");
 b.fluxo("os outros caminhos não mudam");
 b.igual(g.vplsConversas_([1, 2, 3, 4, 5], {}, [], { max: 4 }).length, 4, "com 'max' é como era");
+b.fluxo("mudar UM e-mail para Voucher na Caixa não apaga os outros pedidos abertos");
+const abertos = () => g.vpeLinhas_().filter(r => r.REMETENTE_EMAIL && r.ESTADO !== "IGNORADO").length, n0 = abertos();
+const cx = S.novaThread("foto", "caixa@gmail.com", "segue CASO:A", [S.jpg("rg.jpg")]);
+S.ciclo();
+b.ok(!pedidoDa(cx), "está só na Caixa");
+const mv = g.vpeLinhas_(S.aba("Caixa")).find(r => r.THREAD_ID === cx.id);
+g.vpeGravar_({ THREAD_ID: mv.THREAD_ID, ULTIMA_MENSAGEM_ID: mv.ULTIMA_MENSAGEM_ID, CAIXA: "SECRETARIA", ATUALIZADO_EM: new Date(), MENSAGENS_JSON: mv.MENSAGENS_JSON, ANEXOS_JSON: mv.ANEXOS_JSON }, shE);
+g.vpeLerCaixa_({ soThread: cx.id, forcarVoucher: true, maxProcessar: 1 });   // a chamada da Caixa (CaixaSecretaria.gs)
+b.igual(abertos(), n0 + 1, "os outros continuam e o novo entrou");
 b.igual(amb.outbox.length, saiu0, "nenhum e-mail saiu");
 b.resumo(); process.exit(0);
