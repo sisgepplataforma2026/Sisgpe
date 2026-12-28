@@ -1363,7 +1363,7 @@ function vpeLerCaixa_(opcoes) {
     if (!vpePonteId_()) { r.semPonte = true; return r; }
     if (!opcoes.soThread && typeof voucherHistoricoConfirmarSaidas_ === "function") voucherHistoricoConfirmarSaidas_();
     var todas = opcoes.soThread ? [vpeFonteConversa_(opcoes.soThread)].filter(Boolean) : vpeFonteConversas_();
-    var threads = todas.slice(0, opcoes.max || 200);
+    var threads = vplsConversas_(todas, porThread, nossos, opcoes);   // 28/12/2026: sem o limite de 200 (VoucherPedidosSemLimite.gs)
 
     for (var i = 0; i < threads.length; i++) {
       if (Date.now() - inicio > limiteMs) { r.interrompido = true; break; }

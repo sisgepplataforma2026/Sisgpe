@@ -7337,5 +7337,13 @@ com autorização: leitorCopiarConversa_, caixaApiMsg_ (conversa aberta), anexo 
 vpeBlobAnexo_, voucherPedidosAnexosZip (1 linha cada). t397.
 **Depende da Secretaria:** a Caixa de E-mails ao vivo usa a versão implantada do App da Web do leitor; só mostra esses anexos depois de
 Implantar › Gerenciar implantações › ✏️ › Nova versão, na conta da Secretaria (o clasp push não muda a versão implantada). O pedido de voucher não depende disso.
-**Achado, SEM mexer (aguarda decisão):** vpeLerCaixa_ olha só as 200 conversas mais recentes da ponte. Das 632, 212 conversas desde 01/10 nunca
-viraram pedido na tela (176 remetentes: 85 já têm bolsa, 10 já têm outro pedido, 79 sem nada no SISGEP — podem ter sido atendidos por fora).
+**Conferido na planilha em 28/12/2026 (14h):** 64 anexos recuperados pelo leitor nas duas primeiras rodadas (faltavam 628 conversas antigas); documentos de
+outro e-mail já no pedido (Géssica Souza, Murilo, Cristiane). John Campos: bolsa BOLSA-2026-000321 emitida às 13h17, os dois pedidos saíram sozinhos.
+
+### Voucher por e-mail — sem o limite de 200 conversas (28/12/2026) — NÃO TESTADO NO AR
+vpeLerCaixa_ olhava só as 200 conversas mais recentes da ponte (632): 212 desde 01/10 nunca viraram pedido (176 remetentes: 85 já com bolsa, 10 com
+outro pedido, ~78 sem nada no SISGEP — podem ter sido atendidos por fora) e 4 pedidos nunca viram a resposta da pessoa. Usuário: "sim" para tirar o
+limite. VoucherPedidosSemLimite.gs (novo) + 1 linha em vpeLerCaixa_: 8 antigas por leitura (cerca de 7 h até a última), da mais nova para a mais antiga,
+só do semestre. t398. Falta no ar: a Entrada receber esses pedidos e quem já tem bolsa sair sozinho.
+**RISCO GRAVE achado em 28/12/2026 (reproduzido no emulador):** mudar um e-mail para "Voucher" na Caixa chama vpeLerCaixa_({soThread}), que no fim roda
+vpeLimparForaDaPonte_ com UMA conversa só e apaga (IGNORADO, sem dados) todos os outros pedidos abertos sem protocolo. Correção de 1 linha pedida ao usuário.

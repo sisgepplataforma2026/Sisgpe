@@ -14,6 +14,7 @@
 // Vários pedidos abertos da mesma pessoa: entra no mais recente (VoucherPedidosJuntar.gs já empresta aos outros o que é do titular).
 // Não envia, não emite, não move e-mail. Teste: tests/e2e/t397-anexos-iphone-e-mesma-pessoa.js
 // ============================================================================
+var VPPS_COMECO = Date.now();   // começo da execução: se a leitura da caixa já usou o tempo (o Google corta em 6 min), junta na próxima
 var VPPS_MAX = 6, VPPS_LIMITE_MS = 60000, VPPS_ANEXOS_MAX = 12;   // lê até 12 anexos do pedido juntado (o normal, por conversa, é 6)
 var VPPS_TIPOS_CAIXA = ["OUTRO", "FILIACAO", "FINANCEIRO", "VOUCHER"];
 var VPPS_PESSOAL = /@(gmail|googlemail|icloud|me|mac|hotmail|outlook|live|msn|yahoo|ymail|uol|bol|terra|ig|globo|globomail|proton|protonmail)\./i;
@@ -136,6 +137,7 @@ function vppsJuntar_(reg, falta, buscar, sh) {
 function vppsSincronizar_(opcoes) {
   opcoes = opcoes || {};
   var r = { revistos: 0, juntados: 0, faltam: 0 }, inicio = Date.now(), lock = LockService.getScriptLock();
+  if (Date.now() - VPPS_COMECO > 230000) { r.semTempo = true; return r; }
   if (!lock.tryLock(5000)) { r.ocupado = true; return r; }
   try {
     if (!vpePonteId_()) return r;
