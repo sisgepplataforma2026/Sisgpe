@@ -76,11 +76,11 @@ b.igual(D(A).extracao.anexos.length, 1, "a extração guardada do 1º continua s
 
 b.fluxo("outro filho, outra pessoa: não mistura");
 const C = ler("C", MARINA, 15, 1);
-b.igual(val(C, "instituicao"), "", "a Ana não ganha a escola do Eduardo");
+b.igual(val(C, "instituicao"), "ESCOLA ALFA", "a Ana não ganha a escola do Eduardo: fica a escola onde a mãe trabalha (28/12/2026)");
 b.ok(/Documento do\(a\) filho\(a\) não anexado/.test(pend(C)), "nem a certidão dele", pend(C));
 b.ok(!/RG ou CNH/.test(pend(C)), "mas a CNH da mãe (titular) vale", pend(C));
 const Dd = ler("D", "Otavio <otavio@exemplo.com>", 15, 1);
-b.igual(val(Dd, "instituicao"), "", "outra pessoa com filho de mesmo nome: nada junta");
+b.igual(val(Dd, "instituicao"), "ESCOLA BETA", "outra pessoa com filho de mesmo nome: nada junta (a escola é a do próprio Otavio)");
 b.ok(/RG ou CNH/.test(pend(Dd)), "nem a CNH da Marina", pend(Dd));
 
 b.fluxo("titular ou dependente");
