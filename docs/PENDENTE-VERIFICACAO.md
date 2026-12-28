@@ -7331,7 +7331,7 @@ nome do beneficiário depois de "para" e semestre sem ano, lidos sem IA; "outros
 ### Voucher por e-mail — fotos e PDFs do iPhone e documentos mandados depois (28/12/2026) — NÃO TESTADO NO AR
 Usuário (caso John Campos): "Mas não vejo, não aparece" → "Pode ajustar". (A) O leitor só copiava anexo separado; o iPhone manda foto e PDF
 dentro do texto. leitorAnexosDaMensagem_ (leitor) traz os dois, sem logo de assinatura; leitorRecuperarEmbutidos_ relê uma vez os e-mails do
-semestre (propriedade EMBUTIDOS_CURSOR; resultado em "embutidos" na aba Status da ponte). (B) VoucherPedidosMesmaPessoa.gs (novo): relê o pedido
+semestre (propriedade EMBUTIDOS_CURSOR_2; resultado em "embutidos" na aba Status da ponte). (B) VoucherPedidosMesmaPessoa.gs (novo): relê o pedido
 com o que foi recuperado e junta os anexos de outros e-mails da mesma pessoa que não viraram pedido ("21/12 · foto.jpeg"). Funções vivas alteradas
 com autorização: leitorCopiarConversa_, caixaApiMsg_ (conversa aberta), anexo (API da Caixa), leitorCiclo; voucherPedidosLerCaixaAgendado,
 vpeBlobAnexo_, voucherPedidosAnexosZip (1 linha cada). t397.

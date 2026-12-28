@@ -21,7 +21,7 @@ shA.appendRow([CPF_R1, "RITA EXEMPLO UM", "SIM", "r1@exemplo.com", "27999990002"
 shA.appendRow([CPF_R2, "RAUL EXEMPLO DOIS", "SIM", "r2@exemplo.com", "27999990003", "COLEGIO ALFA"]);
 const SIM = require("./vpe-simulador").instalar(g, amb), { EXTRACOES, novaThread, responder, CC, RG, base, dentro, pdf } = SIM;
 const L = SIM.leitor, PL = L.PropertiesService.getScriptProperties();
-PL.setProperty("EMBUTIDOS_CURSOR", "FEITO");   // a recuperação é testada à parte
+PL.setProperty("EMBUTIDOS_CURSOR_2", "FEITO");   // a recuperação é testada à parte
 const linha = (aba, th) => g.vpeLinhas_(SIM.aba(aba)).find(r => r.THREAD_ID === th.id);
 const anexosDe = (aba, th) => JSON.parse(linha(aba, th).ANEXOS_JSON);
 const pedidoDa = th => g.vpeLinhas_().find(r => r.THREAD_ID === th.id);
@@ -61,14 +61,14 @@ const tAlheio = novaThread("Relação nominal", "escola@colegio.com.br", "Segue.
 SIM.ciclo();
 const ra = linha("Caixa", tAlheio); ra.ANEXOS_JSON = "[]"; L.leitorGravar_(SIM.aba("Caixa"), ra);
 const antesE = linha("Entrada", t1);
-PL.deleteProperty("EMBUTIDOS_CURSOR");
+PL.deleteProperty("EMBUTIDOS_CURSOR_2");
 const rec = L.leitorRecuperarEmbutidos_();
 b.igual(rec.recuperados, 2, "dois recuperados", JSON.stringify(rec));
 const depoisE = linha("Entrada", t1);
 b.igual(JSON.stringify(JSON.parse(depoisE.ANEXOS_JSON)[0]), JSON.stringify(soSeparado[0]), "o que já estava copiado não mudou");
 b.ok(String(depoisE.ATUALIZADO_EM) === String(antesE.ATUALIZADO_EM) && depoisE.MENSAGENS_JSON === antesE.MENSAGENS_JSON, "data e texto iguais");
 b.igual(linha("Caixa", tAlheio).ANEXOS_JSON, "[]", "e-mail de quem não pediu voucher não é mexido");
-b.igual(PL.getProperty("EMBUTIDOS_CURSOR"), "FEITO", "marcou como feito"); b.igual(L.leitorRecuperarEmbutidos_(), null, "e nunca mais roda");
+b.igual(PL.getProperty("EMBUTIDOS_CURSOR_2"), "FEITO", "marcou como feito"); b.igual(L.leitorRecuperarEmbutidos_(), null, "e nunca mais roda");
 
 b.fluxo("o pedido é relido com o que foi recuperado");
 const envios0 = amb.outbox.length;
