@@ -17,6 +17,9 @@
 var VPOE_DIAS_ENTRADA = 60;
 var VPOE_MAX_CONVERSAS = 10;
 var VPOE_ANEXO_MAX_BYTES = 4500000;
+/* Abertura de cada semestre (usuário, 23/12/2026: "só tem que buscar o e-mail do semestre corrente; não tem que buscar o e-mail antigo"; 2027/1 = 1º de outubro/2026).
+   Semestre sem data aqui = sem corte (como era). */
+var VPOE_INICIO_SEMESTRE = { "2027/1": "2026-10-01" };
 var VPOE_COMO = { IDENTIDADE: "Documento de identidade", FILHO: "Documento do(a) filho(a)", VINCULO: "Contracheque / vínculo", OUTRO: "Outro documento" };
 
 function vpoeRotuloDoSemestre_(periodo) {
@@ -38,14 +41,15 @@ function voucherPedidosOutrosEmails(idPedido, tokenSessao) {
     var periodo = c.periodo ? String(c.periodo.valor || "").trim() : "";
     var rotulo = vpoeRotuloDoSemestre_(periodo);
     var onde = "(in:inbox newer_than:" + VPOE_DIAS_ENTRADA + "d" + (rotulo ? " OR label:" + rotulo : "") + ")";
-    var q = "(from:" + email + " OR to:" + email + ") " + onde;
+    var inicio = VPOE_INICIO_SEMESTRE[periodo] || "";
+    var q = "(from:" + email + " OR to:" + email + ") " + onde + (inicio ? " after:" + inicio.replace(/-/g, "/") : "");
     var threads = cxgApi_("buscar", { q: q, ini: 0, max: VPOE_MAX_CONVERSAS, cheio: true }) || [];
     var meuThread = String(reg.THREAD_ID || "").replace(/^S:/, "");
     var out = [];
     threads.forEach(function (t) {
       var tid = String(t.id || "").replace(/^S:/, "");
       if (tid === meuThread) return;
-      var msgs = (t.msgs || []);
+      var msgs = (t.msgs || []).filter(function (m) { return !inicio || String(m.data || "").slice(0, 10) >= inicio; });
       var deles = msgs.filter(function (m) { return !vpoeNossoEndereco_(m.de); });
       if (!deles.length) return;
       var anexos = [];

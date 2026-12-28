@@ -56,6 +56,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const minhaThread = String(ped.THREAD_ID).replace(/^S:/, "");
   respostaBuscar = [
     { id: minhaThread, msgs: [{ id: "m0", de: "cris@exemplo.com", assunto: "o próprio pedido", data: "2026-12-22T15:12:00Z", anexos: [{ nome: "x.pdf", tipo: "application/pdf", tamanho: 100 }] }] },
+    { id: "T-MAR", msgs: [{ id: "m9", de: "cris@exemplo.com", assunto: "e-mail antigo de março", data: "2026-03-19T14:29:00Z", anexos: [{ nome: "velho.pdf", tipo: "application/pdf", tamanho: 100 }] }] },
     { id: "T-NOV", msgs: [
       { id: "m1", de: "Cris <cris@exemplo.com>", assunto: "Voucher - bolsa de estudo", data: "2026-11-09T12:00:00Z",
         anexos: [{ nome: "cf1.jpg", tipo: "image/jpeg", tamanho: 200000 }, { nome: "2.jpg", tipo: "image/jpeg", tamanho: 300000 }, { nome: "contr.pdf", tipo: "application/pdf", tamanho: 9000000 }] },
@@ -67,6 +68,8 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   b.ok(r.ok && r.ligada, "responde", r.mensagem);
   b.ok(/from:cris@exemplo\.com/.test(consultas[0]) && /label:CERTIFICADO-2027-1/.test(consultas[0]) && /in:inbox newer_than:60d/.test(consultas[0]), "consulta: o endereço dela, a pasta do semestre e a caixa de entrada de 60 dias", consultas[0]);
   b.ok(!/2026-2/.test(consultas[0]), "a pasta do semestre vizinho (2026-2) NÃO entra");
+  b.ok(/after:2026\/10\/01/.test(consultas[0]), "a consulta só pede e-mail a partir de 01/10/2026 (abertura de 2027/1)", consultas[0]);
+  b.ok(!r.conversas.some(x => x.id === "T-MAR"), "e-mail de março (antes do semestre) NÃO aparece");
   b.igual(r.conversas.length, 1, "a própria conversa do pedido não conta como 'outra'");
   const c = r.conversas[0];
   b.ok(c.id === "T-NOV" && c.anexos.length === 3, "traz só os anexos de quem escreveu de fora (não os da secretaria)", c.anexos.map(a => a.nome).join());

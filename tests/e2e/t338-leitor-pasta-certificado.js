@@ -65,4 +65,18 @@ SIM.ciclo();
 L.GmailApp.search = gs;
 b.ok(naPonte(thNovo), "o pedido da caixa de entrada foi copiado mesmo assim");
 
+b.passo("6. Só o e-mail do semestre corrente (23/12/2026: a partir de 01/10/2026; março não entra)");
+const thMar = novaThread("Voucher", "eva@exemplo.com", "Quero o voucher. CASO:EVA", [pdf("c.pdf")]);
+EXTRACOES.EVA = base({});
+thMar.etiquetas.push(ROT); thMar.arquivada = true;
+thMar.msgs[0].getDate = () => new Date(2026, 2, 19, 14, 29);
+SIM.ciclo();
+b.ok(!naPonte(thMar), "conversa só com e-mail de março (antes de 01/10/2026) não vira pedido");
+const thNov = novaThread("Voucher", "fabi@exemplo.com", "Quero o voucher. CASO:FABI", [pdf("c.pdf")]);
+EXTRACOES.FABI = base({});
+thNov.etiquetas.push(ROT); thNov.arquivada = true;
+thNov.msgs[0].getDate = () => new Date(2026, 10, 9, 12, 0);
+SIM.ciclo();
+b.ok(naPonte(thNov), "e-mail de 09/11/2026 (dentro do semestre) entra normalmente");
+
 b.resumo();

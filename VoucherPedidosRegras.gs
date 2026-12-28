@@ -106,6 +106,8 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
   /* Ensino básico (creche ao médio) é sempre de dependente: quem trabalha não está no 7º ano. */
   if (!tipoBen && /CRECHE|EDUCACAO_INFANTIL|ENSINO_FUNDAMENTAL|ENSINO_MEDIO/.test(curso.modalidade)) tipoBen = "FILHO";
   if (tipoBen && tipoBen !== "TITULAR" && !nomeBen) nomeBen = vprNomeSoltoNoCorpo_(t);
+  var nomeDePara = false;
+  if (tipoBen && tipoBen !== "TITULAR" && !nomeBen) { nomeBen = vprNomeParaDe_(t); nomeDePara = !!nomeBen; }   /* 23/12/2026: "bolsa para NOME" */
   var periodo = vpePeriodo_(t);
   if (!periodo) {
     var ano = tn.match(/\b(?:ANO LETIVO|LETIVO|ANO|PARA|EM|MATRICULA|REMATRICULA)\s*(?:DE\s*)?(20\d{2})\b/) ||
@@ -117,6 +119,7 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
       periodo = ab[0] || "";
     }
   }
+  if (!periodo) periodo = vprPeriodoPorSemestre_(tn, abertos);   /* 23/12/2026: "iniciará no segundo semestre" */
   var ordem = tn.match(/\b(1|2|3|PRIMEIR|SEGUND|TERCEIR)[OA]?\s*(?:O\s*)?FILH/);
   var ordemFilho = !ordem ? "" : ({ PRIMEIR: "1", SEGUND: "2", TERCEIR: "3" }[ordem[1]] || ordem[1]);
 
@@ -124,6 +127,7 @@ function vpeRegrasExtrair_(texto, lista, abertos, blocos) {
   if (docsId.length) achados.push(docsId[0].tipo);
   if (cc) achados.push("contracheque" + (cc.competencia ? " " + cc.competencia : ""));
   if (certs.length) achados.push("certidão");
+  if (nomeDePara) achados.push("nome do beneficiário lido de \"para …\"");
   var ileg = anexos.filter(function (a) { return !a.legivel; }).length;
 
   return {
