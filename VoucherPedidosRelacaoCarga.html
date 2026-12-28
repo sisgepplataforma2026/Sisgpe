@@ -24,7 +24,7 @@
       var b = ev.target.closest && ev.target.closest("[data-vpr-modo]"); if (!b) return;
       carregarTela(function () { VPR.modo(b.getAttribute("data-vpr-modo")); });
     });
-    var m = "cartoes"; try { m = localStorage.getItem("vprModo") || "cartoes"; } catch (e) {}
+    var m = "lista"; try { m = localStorage.getItem("vprModo") || "lista"; } catch (e) {}   /* 28/12/2026: a Lista nominal é a tela da Entrada */
     var ir = function () { carregarTela(function () { VPR.modo(m); }); };
     if (!("IntersectionObserver" in window)) return;
     var ob = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { ob.disconnect(); ir(); } });

@@ -122,26 +122,31 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
 
   if (!dom.jsdomDisponivel()) { b.naoTestavel("a tela", "jsdom não instalado"); b.resumo(); process.exit(0); }
   b.fluxo("a tela: Entrada com a chave Cartões | Lista nominal (21/12/2026), filtros, lote só com \"Conferi a lista\"");
-  const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html", "VoucherPedidosRelacaoUI.html"], { token: TOKEN });
+  const t = dom.montar(g, ["Scripts_Certificado.html", "VoucherPedidosEmailUI.html", "VoucherPedidosRelacaoUI.html", "VoucherPedidosArquivarMarcadosUI.html"], { token: TOKEN });
   const doc = t.doc, win = t.win;
   await t.assentar(100);
   b.ok(!doc.getElementById("vpeAbaRelacao"), "não há mais a aba Relação nominal separada");
   b.ok(doc.getElementById("vprSec").parentNode === doc.getElementById("vpeSecao"), "a lista mora dentro da Entrada, logo abaixo do topo");
   win.VPR.modo("cartoes"); await t.assentar(300);
   const vis = id => doc.getElementById(id).style.display !== "none";
-  b.ok(vis("vpeCorpo") && !vis("vprTab") && !vis("vprK") && vis("vprBtAprovar") && vis("vprSec"), "Cartões: os cartões de sempre + a barra de lote em cima");
+  b.ok(vis("vpeCorpo") && !vis("vprTab") && !vis("vprK") && vis("vprSec"), "Cartões: os cartões de sempre (a barra de lote só aparece com marcados — desenho de 28/12/2026)");
   if (process.env.VPR_HTML_C) require("fs").writeFileSync(process.env.VPR_HTML_C, "<!doctype html>" + doc.documentElement.outerHTML);
   win.VPR.modo("lista"); await t.assentar(300);
   b.ok(doc.getElementById("vprSec").style.display === "block" && !vis("vpeCorpo") && vis("vprTab") && vis("vprK"), "Lista nominal: contadores, filtros e a tabela no lugar dos cartões");
   b.ok(/^\d+$/.test(doc.getElementById("vpeAbaBadge").textContent) && doc.getElementById("vpeAbaBadge").title === "pessoas com pedido pendente", "o vermelho da aba conta pessoas", doc.getElementById("vpeAbaBadge").textContent);
   const tab = doc.getElementById("vprTab").textContent;
   b.ok(/BEATRIZ LIMA/.test(tab) && /FABIO DIAS/.test(tab) && !/ANA MARIA SOUZA/.test(tab), "abre em Pendentes: Beatriz e Fábio, sem a Ana (já enviada — nem o pedido velho dela, cruzado com os emitidos)");
-  b.igual(doc.getElementById("vprPer").value, "ABERTOS", "e só nos semestres em aberto (os passados ficam fora por padrão)");
+  b.igual(doc.getElementById("vprPer").value, "2027/1", "e só no semestre corrente (o mais recente em aberto; os passados ficam fora por padrão — 28/12/2026)");
   b.ok(/Nome diferente da certidão: SARA KETH FARIAS/.test(tab) && /Sindicalizando/.test(tab), "mostra o nome da certidão e o Sindicalizando");
   doc.getElementById("vprSit").value = ""; doc.getElementById("vprSit").dispatchEvent(new win.Event("change")); await t.assentar(50);
   b.ok(/ANA MARIA SOUZA/.test(doc.getElementById("vprTab").textContent), "em Todas, aparece a Ana com o protocolo");
   if (process.env.VPR_HTML) require("fs").writeFileSync(process.env.VPR_HTML, "<!doctype html>" + doc.documentElement.outerHTML);
-  b.ok(/Aprovar e enviar os prontos \(1\)/.test(doc.getElementById("vprBtAprovar").textContent), "o lote conta 1 pessoa pronta (a Beatriz)", doc.getElementById("vprBtAprovar").textContent);
+  b.ok(doc.getElementById("vprAcoes").style.display === "none", "sem ninguém marcado, a barra de ações (aprovar/pedir/lembrar) não aparece");
+  doc.getElementById("vprBusca").value = "beatriz"; doc.getElementById("vprBusca").dispatchEvent(new win.Event("input")); await t.assentar(250);
+  const cxB = [...doc.querySelectorAll("#vprTab tr")].find(tr => /BEATRIZ LIMA/.test(tr.textContent)).querySelector(".vpam-cx");
+  b.ok(!!cxB, "a linha da Beatriz tem a caixinha de marcar");
+  cxB.checked = true; cxB.dispatchEvent(new win.Event("change", { bubbles: true })); await t.assentar(120);
+  b.ok(doc.getElementById("vprAcoes").style.display === "flex" && /Aprovar e enviar os prontos \(1\)/.test(doc.getElementById("vprBtAprovar").textContent), "marcada a Beatriz, a barra aparece e conta 1 pessoa pronta", doc.getElementById("vprBtAprovar").textContent);
   t.clicar("#vprBtAprovar"); await t.assentar(50);
   const n0 = t.chamadas.filter(c => c.fn === "voucherPedidosLoteAprovarPessoa").length;
   t.clicar("#vprLOk"); await t.assentar(200);
