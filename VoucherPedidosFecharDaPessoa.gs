@@ -35,6 +35,8 @@ function vpfpPessoa_(r) {
     cpf: vpfpCpf11_(v("cpf")),
     email: String(r.REMETENTE_EMAIL || "").trim().toLowerCase(),
     nome: nome,
+    /* 28/12/2026: quem mandou — só quando é o mesmo nome (ou o pedido não tem nome): RH manda pedido de outra pessoa */
+    remetente: (function (q) { return q && (!nome || vpfpMesmoNome_(nome, q)) ? q : ""; })(vpeNorm_(r.REMETENTE_NOME)),
     benef: tipo === "TITULAR" ? nome : vpeNorm_(v("nomeBeneficiario")),
     dependente: tipo !== "TITULAR" && !!v("nomeBeneficiario"),
     periodo: v("periodo")
@@ -204,12 +206,52 @@ function vpfpNomeCasa_(a, b) {
    mandou (como titular OU como beneficiário da bolsa — a IA às vezes lê o filho como titular) e o nome do dependente pedido.
    Semestre: a bolsa do mesmo semestre ou de um POSTERIOR atende; pedido de um semestre DEPOIS do da bolsa (a renovação: tem
    2026/2 e pede 2027/1) continua aparecendo — essa bolsa ainda não foi gerada. */
+/* 28/12/2026 (usuário, caso Josiana Napoleao = JOSIANA NAPOLEÃO FERREIRA BEZERRA, BOLSA-2026-000310: "só deve aparecer os e-mails
+   dos solicitantes que não têm voucher ainda"): nome de 2 palavras vale quando aponta para UMA pessoa só — o 1º nome é o mesmo,
+   a outra palavra está no nome da bolsa, um titular só entre as bolsas e no máximo um na base de associados. Com CPF lido no pedido
+   diferente do da bolsa, só se o dependente também for o mesmo. */
+function vpfpNomeCurto_(o, B) {
+  var out = {};
+  [o.nome, o.remetente].forEach(function (nm) {
+    var w = String(nm || "").split(" ").filter(function (p, i, a) { return p.length > 2 && a.indexOf(p) === i; });
+    if (w.length !== 2) return;
+    function bate(t) { var x = String(t || "").split(" "); return x[0] === w[0] && x.indexOf(w[1]) > 0; }
+    var l = B.todas.filter(function (c) { return bate(c.titular); }), pess = {};
+    l.forEach(function (c) { pess[c.cpf || c.titular] = 1; });
+    if (Object.keys(pess).length !== 1) return;
+    if (!B.nomesBase) B.nomesBase = vpfpNomesDaBase_();
+    if (B.nomesBase.filter(bate).length > 1) return;
+    l.forEach(function (c) {
+      var ben2 = String(o.benef || "").split(" ").slice(0, 2).join(" ");
+      var mesmoBen = o.dependente && ben2.indexOf(" ") > 0 && c.benefNorm.indexOf(ben2) === 0;
+      if (o.cpf.length !== 11 || o.cpf === c.cpf || mesmoBen) out[c.protocolo] = 1;
+    });
+  });
+  return out;
+}
+function vpfpNomesDaBase_() {
+  var sh = SpreadsheetApp.openById(PLANILHA_ID).getSheetByName("Associados");
+  if (!sh || sh.getLastRow() < 2) return [];
+  var i = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (c) { return String(c || "").trim().toUpperCase(); }).indexOf("NOME");
+  return i === -1 ? [] : sh.getRange(2, i + 1, sh.getLastRow() - 1, 1).getValues().map(function (l) { return vpeNorm_(l[0]); });
+}
+/* O mesmo e-mail só vale se o pedido não é claramente de OUTRA pessoa: o RH que manda vários pedidos do próprio e-mail (Multivix,
+   28/12/2026) fazia o pedido de uma sair pela bolsa da outra. Um sobrenome em comum com o titular ou o beneficiário basta. */
+function vpfpEmailVale_(o, c) {
+  if (!o.email || c.email !== o.email) return false;
+  var w = String(o.nome || "").split(" ").filter(function (p) { return p.length > 2; });
+  if (w.length < 2) return true;
+  var x = (c.titular + " " + c.benefNorm).split(" ");
+  return w.slice(1).some(function (p) { return x.indexOf(p) > -1; });
+}
+
 function vpfpBolsasDaPessoa_(o, B, per, abertos) {
-  var nomes = [o.nome, o.benef].filter(function (x, k, a) { return x && a.indexOf(x) === k; });
+  var curto = vpfpNomeCurto_(o, B);
+  var nomes = [o.nome, o.benef, o.remetente].filter(function (x, k, a) { return x && a.indexOf(x) === k; });
   return B.todas.filter(function (c) {
     if (!vpfpSemestreAtende_(per, c.periodo, abertos)) return false;
     if (o.cpf.length === 11 && c.cpf === o.cpf) return true;
-    if (o.email && c.email === o.email) return true;
+    if (vpfpEmailVale_(o, c) || curto[c.protocolo]) return true;
     return nomes.some(function (n) { return vpfpNomeCasa_(n, c.titular) || vpfpNomeCasa_(n, c.benefNorm); });
   }).sort(function (x, y) {   // a do mesmo beneficiário primeiro (é o protocolo que vai para o histórico)
     return (vpfpNomeCasa_(o.benef, y.benefNorm) ? 1 : 0) - (vpfpNomeCasa_(o.benef, x.benefNorm) ? 1 : 0);
@@ -220,10 +262,21 @@ function vpfpFecharJaEmitidos_(sessao) {
   var todos = vpeLinhas_();
   var linhas = todos.filter(function (r) { return VPFP_ABERTOS.indexOf(String(r.ESTADO)) > -1; });
   var emitidos = todos.filter(function (r) { return String(r.ESTADO) === VPE_ESTADOS.EMITIDO; });
-  if (!linhas.length && !emitidos.length) return 0;
+  var suspeitos = todos.filter(function (r) { return String(r.ESTADO) === VPE_ESTADOS.CONCLUIDO && String(r.ACAO) === VPFP_ACAO_JA; });
+  if (!linhas.length && !emitidos.length && !suspeitos.length) return 0;
   var B = vpfpBolsasEmitidas_();
   if (!B.todas.length) return 0;
   var abertos = vpePeriodosAbertos_(), n = 0;
+  /* 28/12/2026: devolve à Entrada o que saiu só por ter o mesmo e-mail de outra pessoa (ver vpfpEmailVale_). Nada é enviado. */
+  suspeitos.forEach(function (r) {
+    var c = B.porProtocolo[String(r.PROTOCOLO || "").trim()], o = vpfpPessoa_(r);
+    if (!c || !o.email || c.email !== o.email || vpfpEmailVale_(o, c) || bolsasQueAtendem(r).length) return;
+    try {
+      r.ESTADO = VPE_ESTADOS.PRECISA_VOCE; r.ACAO = ""; r.PROTOCOLO = ""; r.DECIDIDO_POR = ""; r.DECIDIDO_EM = "";
+      vpeReavaliar_(r, {}, ""); vpeGravar_(r);
+      vpeAuditar_("REABERTO_OUTRA_PESSOA", r, "Voltou à Entrada: a bolsa " + c.protocolo + " é de outra pessoa que usou o mesmo e-mail.", sessao);
+    } catch (eR) { Logger.log("vpfp/reabrir: " + eR.message); }
+  });
   function fechar(r, acao, cert, texto) {
     r.ESTADO = VPE_ESTADOS.CONCLUIDO;
     r.ACAO = acao;

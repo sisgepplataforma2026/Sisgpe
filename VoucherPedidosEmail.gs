@@ -537,7 +537,10 @@ function vpeAvaliar_(ext, ctx) {
     areaRegra && VPE_AREAS.indexOf(areaRegra) > -1 ? areaRegra : (areaIA || areaMem),
     areaRegra ? "regra do sistema pelo nome do curso" : areaMem ? vmpOrigem_(memV) : "classificado pela IA pelo nome do curso");
   var instMem = doMem("instituicao", ext.instituicao);
-  campo("instituicao", ext.instituicao || instMem, instMem ? vmpOrigem_(memV) : "escrito no e-mail");
+  /* 28/12/2026 (usuário): "tem que buscar a mesma escola do titular, salvo quando não for da mesma rede" — VoucherPedidosMesmaRede.gs */
+  var inst = vpmrInstituicao_(ext.instituicao || instMem, instMem ? vmpOrigem_(memV) : "escrito no e-mail",
+    campos.escola.valor, escolaInfo && escolaInfo.achada, ctx.buscarEscola);
+  campo("instituicao", inst.valor, inst.origem);
   /* 11/12/2026 (usuário): o e-mail da instituição digitado/lido no pedido tem que chegar à tela de envio do certificado. Vem do e-mail (IA) ou, na falta, do cadastro da instituição — com a origem à vista. */
   var emailInst = String(ext.emailInstituicao || "").trim(), emailInstOrigem = "escrito no e-mail";
   /* Memória: o e-mail da MESMA instituição no último voucher da pessoa vem antes do cadastro. */
@@ -564,7 +567,7 @@ function vpeAvaliar_(ext, ctx) {
     add("INTERNO", "Achei " + (cursosDuvida.length === 2 ? "dois" : cursosDuvida.length) + " cursos na conversa: " +
       cursosDuvida.slice(0, -1).join(", ") + " e " + cursosDuvida[cursosDuvida.length - 1] + " — escolha.");
   } else if (!curso) add("FALTA", "Nome do curso não informado.", "Nome do curso", "CURSO");
-  if (!ext.instituicao && !(ed && ed.instituicao) && !instMem) {
+  if (!inst.valor && !(ed && ed.instituicao)) {
     add("FALTA", "Instituição de ensino não informada.", "Nome da instituição de ensino", "INSTITUICAO");
   }
   if (curso && !modalidade) add("INTERNO", "Nível do curso não identificado — escolha antes de validar.");
@@ -1473,6 +1476,7 @@ function vpeLimparForaDaPonte_(sh, conversasNaPonte) {
 function voucherPedidosLerCaixaAgendado() {
   try { vpeLerCaixa_({}); } catch (e) { Logger.log("voucherPedidosLerCaixaAgendado: " + e.message); }
   try { vpfpFecharJaEmitidos_(null); } catch (e2) { Logger.log("vpfpFecharJaEmitidos_: " + e2.message); }   // 21/12/2026: emitido sai da Entrada
+  vpmrReconferirAntigos_();   // 28/12/2026: instituição de ensino = escola do titular, nos que já estavam parados
 }
 
 /** Rodar UMA vez, pelo editor do Apps Script.
@@ -1910,6 +1914,39 @@ function vpeRegistrarCorrecao_(reg, tipo, meta, textoEnviado, quem) {
     roboMemoriaRegistrar_({ tarefa: "voucher-texto", origem: "VOUCHER", chave: reg.ID_PEDIDO, remetente: reg.REMETENTE_EMAIL,
       assunto: reg.ASSUNTO, sugerido: String(meta.textoSugerido).trim().substring(0, 2000),
       decidido: String(textoEnviado).trim().substring(0, 2000), quem: quem });
+  }
+}
+
+/** 28/12/2026 (usuário: "baixar todos os anexos"): os anexos do pedido num arquivo .zip só. Só lê. */
+function voucherPedidosAnexosZip(id, tokenSessao) {
+  try {
+    var sessao = exigirModulo_(tokenSessao, "beneficios", false);
+    var reg = vpeExigirPedido_(id, sessao), infos = vpeJson_(reg.ANEXOS_JSON, []) || [];
+    if (!infos.length) return { ok: false, mensagem: "Este pedido não tem anexos." };
+    var th = vpeFonteConversa_(reg.THREAD_ID), ent = th ? vpeEntrantes_(th, vpeEnderecosNossos_()) : [];
+    var blobs = [], faltou = [], usados = {}, total = 0;
+    infos.forEach(function (info) {
+      var nome = String(info.nome || "anexo").replace(/[\\\/:*?"<>|\r\n]+/g, " ").trim() || "anexo", b = null;
+      try {
+        var a = ent[info.msg] && (ent[info.msg].getAttachments({ includeInlineImages: false, includeAttachments: true }) || [])[info.pos];
+        var bytes = a ? a.getBytes() : [];
+        if (bytes.length) { total += bytes.length; b = { bytes: bytes, tipo: a.getContentType() || "application/octet-stream" }; }
+      } catch (eA) { b = null; }
+      if (!b) { faltou.push(nome); return; }
+      if (total > 30 * 1024 * 1024) throw new Error("Os anexos somam mais de 30 MB — abra um a um pelo \"Ver\".");
+      /* nomes repetidos no mesmo e-mail: "Certidão.pdf", "Certidão (2).pdf" (o zip não aceita dois iguais) */
+      var final = nome, n = 1, p = nome.lastIndexOf(".");
+      while (usados[final.toLowerCase()]) { n++; final = p > 0 ? nome.slice(0, p) + " (" + n + ")" + nome.slice(p) : nome + " (" + n + ")"; }
+      usados[final.toLowerCase()] = 1;
+      blobs.push(Utilities.newBlob(b.bytes, b.tipo, final));
+    });
+    if (!blobs.length) return { ok: false, mensagem: "Os anexos não estão mais na caixa." };
+    var d = vpeJson_(reg.DADOS_JSON, {}) || {}, quem = (d.campos && d.campos.nome && d.campos.nome.valor) || reg.REMETENTE_NOME || reg.REMETENTE_EMAIL || "pedido";
+    var arq = "Anexos - " + String(quem).replace(/[^A-Za-zÀ-ÿ0-9 ._-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) + ".zip";
+    return { ok: true, nome: arq, quantos: blobs.length, faltou: faltou, base64: Utilities.base64Encode(Utilities.zip(blobs, arq).getBytes()),
+      mensagem: blobs.length + " anexo(s) baixado(s)." + (faltou.length ? " Não estão mais na caixa: " + faltou.join(", ") : "") };
+  } catch (e) {
+    return { ok: false, mensagem: e.message };
   }
 }
 

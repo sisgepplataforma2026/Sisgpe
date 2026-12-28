@@ -57,7 +57,7 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   t.clicar("#vpeMSind [data-arg='ASSOCIADO']"); await t.assentar(300);
   b.igual(doc.querySelector("#vpeMCampos [data-k='area']").value, "HUMANAS", "a regra do sistema põe Humanas (a IA tinha dito Saúde)");
   b.igual(doc.querySelector("#vpeMCampos [data-k='instituicao']").value, "COLEGIO ALFA LTDA", "sem instituição no e-mail: vem a escola onde o associado trabalha");
-  b.ok(/onde o associado trabalha/.test(doc.querySelector("#vpeMCampos [data-k='instituicao']").parentNode.textContent), "com a origem à vista");
+  b.ok(/a mesma escola do titular/.test(doc.querySelector("#vpeMCampos [data-k='instituicao']").parentNode.textContent), "com a origem à vista");
   b.ok(/própria associado|próprio associado/.test(doc.getElementById("vpeMBenTit").textContent), "titular: 'Bolsa para o próprio associado'", doc.getElementById("vpeMBenTit").textContent);
 
   b.fluxo("altera o percentual e NÃO escreve o motivo: salva assim mesmo");

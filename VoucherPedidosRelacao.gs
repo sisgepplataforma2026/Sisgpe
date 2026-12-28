@@ -91,6 +91,9 @@ function voucherPedidosRelacao(caixa, tokenSessao) {
       it.nomeBenef = v("nomeBeneficiario") || v("nome");
       it.tipoBenef = v("tipoBeneficiario") || "TITULAR";
       it.ordemFilho = v("ordemFilho");
+      it.filiado = !!(d.associado && d.associado.filiado !== false && d.associado.nome) || !!r.ASSOCIADO_CONFIRMADO_POR;
+      it.instituicao = v("instituicao");
+      it.instDoTitular = /^a mesma escola do titular$/.test((c.instituicao && c.instituicao.origem) || "");
       it.pedidoDocEm = /COMPLEMENTO/.test(String(r.ACAO || "")) && r.DECIDIDO_EM
         ? Utilities.formatDate(new Date(r.DECIDIDO_EM), "America/Sao_Paulo", "dd/MM") : "";
       it.pedidoDocTs = /COMPLEMENTO/.test(String(r.ACAO || "")) && r.DECIDIDO_EM ? new Date(r.DECIDIDO_EM).getTime() : 0;

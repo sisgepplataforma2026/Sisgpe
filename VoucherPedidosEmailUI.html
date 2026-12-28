@@ -1221,7 +1221,7 @@ var VPE = (function () {
       "<div class='vpe-vazio'>Conversa indisponível.</div>";
     var anexos = d.anexos || [];
     el("vpeMAnexosTit").textContent = "Anexos" + (anexos.length ? " (" + anexos.length + ")" : "");
-    el("vpeMAnexos").innerHTML = anexos.map(function (a) {
+    el("vpeMAnexos").innerHTML = (anexos.length > 1 ? "<button type='button' class='btn btn-outline' data-vpe='baixarTodos' style='align-self:flex-end'>⬇ Baixar todos (" + anexos.length + ")</button>" : "") + anexos.map(function (a) {
       return sisgepAnexoHtml(a, { attr: "data-vpe",
         etiqueta: a.classificacao || (a.lidoPelaIA ? "não identificado" : "não lido pela IA"),
         ruim: !a.classificacao || a.legivel === false, pessoa: a.nomePessoa, nota: a.legivel === false ? "ilegível" : "" });
@@ -1250,7 +1250,9 @@ var VPE = (function () {
     if (!concl && perOf && (!cPer || !String(cPer.valor || "").trim())) d.campos.periodo = { valor: perOf, origem: "semestre corrente — confira" };
     var cInst = d.campos.instituicao, cEsc = d.campos.escola;
     if (!concl && (!cInst || !String(cInst.valor || "").trim()) && cEsc && String(cEsc.valor || "").trim()) {
-      d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a escola onde o associado trabalha — confira" };
+      d.campos.instituicao = { valor: String(cEsc.valor).trim(), origem: "a mesma escola do titular" };
+    } else if (!concl && cInst && String(cInst.valor || "").trim() && !(cEsc && String(cEsc.valor || "").trim())) {
+      d.campos.escola = { valor: String(cInst.valor).trim(), origem: "sugerido: a instituição de ensino do pedido — confirme" };   /* 28/12/2026 */
     }
     CAMPOS.forEach(function (c) { htmlCampo[c[0]] = (function () {
       var chave = c[0], f = d.campos[chave] || { valor: "", origem: "" };
@@ -2007,6 +2009,21 @@ var VPE = (function () {
     });
   }
 
+  function baixarTodos() {
+    var b = document.querySelector("[data-vpe='baixarTodos']"), t = b && b.textContent;
+    if (!estado.atual || !b || b.disabled) return;
+    b.disabled = true; b.textContent = "⏳ Juntando…";
+    rodar("voucherPedidosAnexosZip", [estado.atual.item.id], function (r) {
+      b.disabled = false; b.textContent = t;
+      if (r.ok) {
+        var s = atob(r.base64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], { type: "application/zip" }));
+        a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+      }
+      aviso(r.mensagem, r.ok ? (r.faltou.length ? "warn" : "ok") : "err");
+    });
+  }
+
   function ligarGatilho() {
     var b = el("vpeBtnGatilho"); b.disabled = true;
     rodar("instalarGatilhoVoucherPedidosEmail", [], function (r) {
@@ -2023,7 +2040,7 @@ var VPE = (function () {
      inline: o HTML é redesenhado a cada carga, e o ouvinte delegado
      continua valendo para os botões que nascem depois. */
   var ACOES = { verPrevia: verPrevia, corrigir: corrigir, sind: escolherSind, verVoucher: verVoucher, lerAgora: lerAgora, arqAbrir: arqAbrir, aba: aba, fechar: fechar, filtrar: filtrar, abrir: abrir,
-                verAnexo: function (a) { verAnexo(Number(a)); }, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); var b = camposDaTela(), n = { tipo: "FILHO", origem: "" };
+                verAnexo: function (a) { verAnexo(Number(a)); }, baixarTodos: baixarTodos, enviarUm: function (p) { abrirEnvio(p, "emitidos"); }, emitirAutorizado: emitirAutorizado, depAdd: function () { depsMarcados(); var b = camposDaTela(), n = { tipo: "FILHO", origem: "" };
                   DEPF.forEach(function (f) { if (["modalidade", "instituicao", "emailInstituicao", "periodo", "regime"].indexOf(f[0]) > -1) n[f[0]] = b[f[3]] || ""; });
                   (estado.deps = estado.deps || []).push(n); depsDesenhar(false); },
                 depMem: function (k) { depsMarcados(); var m = estado.depsMem.splice(Number(k), 1)[0]; if (m) estado.deps.push(m); depsDesenhar(false); },

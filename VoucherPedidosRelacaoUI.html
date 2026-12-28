@@ -26,7 +26,18 @@
 #vprLote{position:fixed;inset:0;background:rgba(0,20,50,.45);display:none;align-items:center;justify-content:center;z-index:9000}
 #vprLote>div{background:#fff;border-radius:14px;width:min(720px,94vw);max-height:86vh;overflow:auto;padding:16px 18px}
 #vprLote h3{margin:0 0 4px}#vprLote .li{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:12.5px}
-@media print{body *{visibility:hidden}#vprSec,#vprSec *{visibility:visible}#vprSec{position:absolute;left:0;top:0}#vprSec .bar,#vprSec .k,#vprSec .noprint{display:none}}
+/* 28/12/2026 — filtros e ordem no cabeçalho (docs/mock-lista-nominal-filtros-cabecalho.png) */
+#vprSec th .cf{display:inline-block;margin-top:5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:7px;padding:2px 8px;font:600 11px inherit;font-family:inherit;text-transform:none;cursor:pointer;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vprSec th .cf.on{background:#C9A84C;border-color:#C9A84C;color:#001f4d}
+#vprSec th .co{float:right;background:none;border:0;color:#fff;cursor:pointer;font-size:12px;padding:0 2px;opacity:.85}#vprSec th .co.on{color:#f0c843;opacity:1}
+#vprChips{display:none;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;margin:6px 0;color:#0f172a}
+#vprChips button{background:#eef4ff;border:1.5px solid #1565C0;color:#1565C0;border-radius:99px;padding:3px 10px;font:700 12px inherit;font-family:inherit;cursor:pointer}
+#vprChips button.lk{background:none;border:0;padding:3px}
+#vprPop{display:none;position:fixed;z-index:8900;width:330px;max-width:94vw;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 32px rgba(0,31,77,.25);padding:13px;font-size:12.5px}
+#vprPop h4{margin:0 0 6px;font-size:13px;color:#001f4d}#vprPop .ls{max-height:46vh;overflow:auto}
+#vprPop label{display:flex;gap:7px;align-items:flex-start;padding:4px 2px;cursor:pointer}#vprPop label span{flex:1}#vprPop label i{font-style:normal;color:#64748b}
+#vprPop .g{font-weight:800;font-size:10.5px;color:#64748b;text-transform:uppercase;margin:8px 0 2px}#vprPop .pe{display:flex;justify-content:space-between;margin-top:8px}
+@media print{#vprSec th .cf,#vprSec th .co,#vprPop{display:none!important}body *{visibility:hidden}#vprSec,#vprSec *{visibility:visible}#vprSec{position:absolute;left:0;top:0}#vprSec .bar,#vprSec .k,#vprSec .noprint{display:none}}
 </style>
 <div id="vprSec">
   <div class="k" id="vprK"></div>
@@ -44,7 +55,9 @@
     <button type="button" class="btn btn-outline" id="vprBtCsv">⬇ Exportar planilha</button>
     <button type="button" class="btn btn-outline" id="vprBtImp">🖨 Imprimir</button>
   </div>
+  <div id="vprChips"></div>
   <div id="vprTab"></div>
+  <div id="vprPop"></div>
   <div class="med noprint" id="vprMed"></div>
 </div>
 <div id="vprLote"><div><h3 id="vprLTit"></h3><p id="vprLSub" style="font-size:12px;color:#64748b;margin:0 0 8px"></p>
@@ -78,10 +91,73 @@
     lista.forEach(function (i) { var k = i.pessoa || ("ID:" + i.id); if (!m[k]) { m[k] = []; ordem.push(k); } m[k].push(i); });
     return ordem.map(function (k) { return { k: k, its: m[k] }; });
   }
-  function visiveis() {
+  /* ── FILTROS E ORDEM NO CABEÇALHO (28/12/2026, desenho aprovado) ── */
+  var FALTAS = [["RG ou CNH do titular", /RG ou CNH\) não anexado/i], ["Nome do curso", /Nome do curso não informado|cursos na conversa/i], ["Comprovante de vínculo", /Comprovante de vínculo/i],
+    ["Instituição de ensino", /Instituição de ensino não informada/i], ["Documento do filho ou cônjuge", /Documento do\(a\)|Certidão de casamento/i], ["Contracheque não é o último", /^Contracheque de .*não é o último/i],
+    ["Semestre desejado", /^Semestre /i], ["Escola onde trabalha", /Escola onde trabalha|Escola não cadastrada/i], ["Nome do dependente", /Nome do\(a\) benefici/i], ["CPF", /CPF (não encontrado|diferente)/i]];
+  var COLS = { assoc: "Associado", benef: "Beneficiário", escola: "Escola", curso: "Curso · semestre", falta: "O que falta", pedido: "Pedido" };
+  var F = {}, ORD = { col: "", desc: false }, POP = "";
+  function nada(k) { return !F[k] || !Object.keys(F[k]).length; }
+  function emLista() { return E("vprTab").style.display !== "none"; }
+  function textoFaltas(i) { return i.pendente ? i.pendencias.filter(function (x) { return String(x).split("|")[0] !== "AVISO"; }).map(function (x) { return String(x).split("|").slice(1).join("|"); }) : []; }
+  /* os valores de um pedido em cada coluna (é por eles que se filtra e se conta) */
+  function vals(i, k) {
+    if (k === "assoc") return [i.estado === "NAO_ENCONTRADO" ? "Não associado" : i.filiado ? "Associado" : "Não encontrado (sem CPF)"];
+    if (k === "benef") return [{ TITULAR: "Titular", FILHO: "Filho(a)", ENTEADO: "Enteado(a)", CONJUGE: "Cônjuge" }[i.tipoBenef] || i.tipoBenef];
+    if (k === "escola") return [i.escola || "(sem escola)"];
+    if (k === "curso") return ["S:" + (i.periodo || "(sem semestre)"), "C:" + (i.curso || "(sem curso)")];
+    if (k === "falta") { var t = textoFaltas(i), o = FALTAS.filter(function (f) { return t.some(function (x) { return f[1].test(x); }); }).map(function (f) { return f[0]; }); if (t.length === 1) o.push("1:"); return o; }
+    var d = i.pendente ? i.diasParado || 0 : -1; return ["90", "30", "7"].filter(function (n) { return d > Number(n); });
+  }
+  function passaCol(i, k) {
+    if (nada(k)) return true;
+    var v = vals(i, k), m = Object.keys(F[k]);
+    if (k === "curso") return ["S:", "C:"].every(function (p) { var q = m.filter(function (x) { return x.indexOf(p) === 0; }); return !q.length || q.some(function (x) { return v.indexOf(x) > -1; }); });
+    if (k === "falta") { var it = m.filter(function (x) { return x !== "1:"; }); return (!F[k]["1:"] || v.indexOf("1:") > -1) && (!it.length || it.some(function (x) { return v.indexOf(x) > -1; })); }
+    return m.some(function (x) { return v.indexOf(x) > -1; });
+  }
+  function passaCab(i, menos) { return Object.keys(COLS).every(function (k) { return k === menos || passaCol(i, k); }); }
+  function rot(x) { return x === "1:" ? "falta só 1 item" : x.replace(/^[SC]:/, ""); }
+  function rotCol(k) { var m = Object.keys(F[k] || {}); return k === "pedido" ? "parado há mais de " + m[0] + " dias" : m.map(rot).join(", "); }
+  function cab(k, t) {
+    return "<th>" + t + (k === "falta" ? "" : "<button type='button' class='co" + (ORD.col === k ? " on" : "") + "' data-ord='" + k + "' title='Ordenar'>" + (ORD.col === k ? (ORD.desc ? "▼" : "▲") : "⇅") + "</button>") +
+      "<br><button type='button' class='cf" + (nada(k) ? "" : " on") + "' data-cf='" + k + "' title='Filtrar'>▾ " + esc(nada(k) ? "Todos" : k === "pedido" ? "Parado > " + Object.keys(F[k])[0] + " dias" : rotCol(k)) + "</button></th>";
+  }
+  function ordenar(ps) {
+    if (!ORD.col) return ps;
+    function ch(p) { var a = p.its[0]; return ORD.col === "assoc" ? a.nome : ORD.col === "benef" ? (a.tipoBenef === "TITULAR" ? "" : a.nomeBenef) : ORD.col === "escola" ? a.escola : ORD.col === "curso" ? a.curso + " " + a.periodo : Math.min.apply(null, p.its.map(function (i) { return i.recebidoTs || i.ultimoTs || 0; })); }
+    return ps.slice().sort(function (a, b) { var x = ch(a), y = ch(b), r = typeof x === "number" ? x - y : String(x || "").localeCompare(String(y || ""), "pt-BR"); return ORD.desc ? -r : r; });
+  }
+  function abrirPop(k, bt) {
+    if (POP === k) { fecharPop(); return; }
+    POP = k; var n = {}, vis = visiveis(k);
+    /* conta pessoas, como a tabela */
+    vis.forEach(function (i) { vals(i, k).forEach(function (v) { (n[v] = n[v] || {})[i.pessoa || i.id] = 1; }); });
+    Object.keys(F[k] || {}).forEach(function (v) { n[v] = n[v] || {}; });
+    var q = function (v) { return Object.keys(n[v] || {}).length; };
+    var lin = function (v, t, tipo) { return "<label><input type='" + (tipo || "checkbox") + "' name='vprPopR' value='" + esc(v) + "'" + (F[k] && F[k][v] ? " checked" : "") + "><span>" + esc(t) + "</span><i>" + q(v) + "</i></label>"; };
+    var az = function (a, b) { return a.localeCompare(b, "pt-BR"); }, ks = Object.keys(n), h;
+    if (k === "falta") h = FALTAS.map(function (f) { return f[0]; }).filter(function (v) { return n[v]; }).sort(function (a, b) { return q(b) - q(a); }).map(function (v) { return lin(v, v); }).join("") + "<hr style='border:0;border-top:1px solid #e2e8f0'>" + lin("1:", "Falta só 1 item (o mais fácil de resolver)");
+    else if (k === "pedido") h = ["7", "30", "90"].map(function (v) { return lin(v, "Parado há mais de " + v + " dias", "radio"); }).join("");
+    else if (k === "curso") h = [["S:", "Semestre"], ["C:", "Curso"]].map(function (g) { return "<div class='g'>" + g[1] + "</div>" + ks.filter(function (v) { return v.indexOf(g[0]) === 0; }).sort(az).map(function (v) { return lin(v, rot(v)); }).join(""); }).join("");
+    else h = ks.sort(az).map(function (v) { return lin(v, v); }).join("");
+    var P = E("vprPop"), r = bt.getBoundingClientRect();
+    P.innerHTML = "<h4>" + (k === "falta" ? "O que falta — mostrar só quem precisa de:" : COLS[k] + " — mostrar só:") + "</h4><div class='ls'>" + (h || "Nada nesta seleção.") + "</div><div class='pe'><button type='button' class='btn btn-outline' data-pop='limpar'>Limpar</button><button type='button' class='btn btn-navy' data-pop='aplicar'>Aplicar</button></div>";
+    P.style.display = "block"; P.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - P.offsetHeight - 8)) + "px"; P.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 340)) + "px";
+  }
+  function fecharPop() { POP = ""; E("vprPop").style.display = "none"; }
+  function desenharChips(mostra) {
+    var ks = Object.keys(COLS).filter(function (k) { return !nada(k); }), c = E("vprChips");
+    c.style.display = ks.length && emLista() ? "flex" : "none";
+    c.innerHTML = ks.length ? "Filtros do cabeçalho: " + ks.map(function (k) { return "<button type='button' data-tira='" + k + "'>" + COLS[k] + ": " + esc(rotCol(k)) + " ✕</button>"; }).join("") +
+      "<span>— " + mostra + " de " + pessoas(visiveis("*")).length + "</span><button type='button' class='lk' data-tira='*'>Limpar filtros</button>" : "";
+  }
+  /* menos: a coluna cujo filtro não conta (para as contagens da caixinha); "*" = sem nenhum filtro do cabeçalho */
+  function visiveis(menos) {
     var q = String(E("vprBusca").value || "").toLowerCase(), es = E("vprEsc").value, pe = E("vprPer").value, ab = S.abertos || [];
     return S.itens.filter(function (i) {
       if (!casa(i, S.filtro)) return false;
+      if (menos !== "*" && !passaCab(i, menos)) return false;
       if (es && i.escola !== es) return false;
       if (pe === "ABERTOS") { if (i.periodo && ab.indexOf(i.periodo) < 0) return false; }   // 17/12: semestres passados ficam fora por padrão
       else if (pe && i.periodo !== pe) return false;
@@ -91,9 +167,15 @@
   }
   function noPer(i) { var pe = E("vprPer").value, ab = S.abertos || []; return pe === "ABERTOS" ? (!i.periodo || ab.indexOf(i.periodo) > -1) : (!pe || i.periodo === pe); }
   function cont(f) { return pessoas(S.itens.filter(function (i) { return casa(i, f) && noPer(i); })).length; }
+  /* na Lista nominal, "Pedir o que falta" vale só para o que está filtrado (cabeçalho, busca e escola) */
+  function naLista(i) {
+    if (!emLista()) return true;
+    var q = String(E("vprBusca").value || "").toLowerCase(), es = E("vprEsc").value;
+    return passaCab(i) && (!es || i.escola === es) && (!q || (i.nome + " " + i.nomeBenef + " " + i.cpfMascarado + " " + i.escola + " " + i.remetente).toLowerCase().indexOf(q) > -1);
+  }
   function lotes() {
     var pr = pessoas(S.itens.filter(function (i) { return i.estado === "PRONTO" && !i.jaEmitido && noPer(i); }));
-    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && !i.jaAtendido && i.textoFalta && noPer(i); });
+    var fa = S.itens.filter(function (i) { return i.estado === "FALTA_DOC" && !i.jaAtendido && i.textoFalta && noPer(i) && naLista(i); });
     var le = S.itens.filter(function (i) { return i.estado === "AGUARDANDO" && !i.jaAtendido && i.pedidoDocTs && (Date.now() - i.pedidoDocTs) >= S.diasParado * 864e5 && i.textoFalta && noPer(i); });
     return { pr: pr, fa: fa, le: le };
   }
@@ -105,8 +187,9 @@
     E("vprBtAprovar").textContent = "✅ Aprovar e enviar os prontos (" + L.pr.length + ")";
     E("vprBtFalta").textContent = "📩 Pedir o que falta (" + L.fa.length + ")";
     E("vprBtLembrar").textContent = "🔔 Lembrar (" + L.le.length + ")";
-    var ps = pessoas(visiveis());
-    E("vprTab").innerHTML = ps.length ? "<table><tr><th>Associado (titular)</th><th>Beneficiário · situação</th><th>Escola</th><th>Curso · semestre</th><th>O que falta / observação</th><th>Pedido</th><th class='noprint'></th></tr>" +
+    var ps = ordenar(pessoas(visiveis())), tem = ps.length || Object.keys(COLS).some(function (k) { return !nada(k); });
+    fecharPop(); desenharChips(ps.length);
+    E("vprTab").innerHTML = tem ? "<table><tr>" + cab("assoc", "Associado (titular)") + cab("benef", "Beneficiário · situação") + cab("escola", "Escola") + cab("curso", "Curso · semestre") + cab("falta", "O que falta / observação") + cab("pedido", "Pedido") + "<th class='noprint'></th></tr>" +
       ps.map(function (p) {
         var a = p.its[0], maisAntigo = Math.max.apply(null, p.its.map(function (i) { return i.diasParado || 0; }));
         return "<tr><td><b>" + esc(a.nome) + "</b><small>" + esc(a.cpfMascarado || a.remetente) + (a.associadoNome ? " · associado(a) ✓" : a.estado === "NAO_ENCONTRADO" ? " · não está na base" : "") + "</small></td>" +
@@ -126,7 +209,7 @@
           "<td>" + esc(a.recebidoEm) + (p.its.length > 1 ? "<small>" + p.its.length + " pedidos</small>" : "") +
           (a.pendente && !a.jaAtendido && maisAntigo >= S.diasParado ? "<small class='parado'>parado há " + maisAntigo + " dias</small>" : a.pendente ? "<small>há " + maisAntigo + " dia(s)</small>" : "") + "</td>" +
           "<td class='noprint'><button type='button' class='btn btn-outline' data-abrir='" + esc(a.id) + "' style='padding:3px 8px'>Abrir</button></td></tr>";
-      }).join("") + "</table>" : "<p style='color:#64748b'>Nenhum pedido nesta seleção.</p>";
+      }).join("") + (ps.length ? "" : "<tr><td colspan='7' style='color:#64748b'>Nenhum pedido com esses filtros.</td></tr>") + "</table>" : "<p style='color:#64748b'>Nenhum pedido nesta seleção.</p>";
     var ac = S.acerto;
     E("vprMed").innerHTML = ac && ac.total ? "<b>🤖 Acerto do robô</b> — só mede por enquanto<i><u style='width:" + Math.round(100 * ac.semCorrecao / ac.total) + "%'></u></i>" +
       Math.round(100 * ac.semCorrecao / ac.total) + "% nos últimos " + ac.total + " aprovados (" + ac.semCorrecao + " como o robô sugeriu, " + (ac.total - ac.semCorrecao) +
@@ -161,7 +244,7 @@
     [E("vprK"), E("vprFiltros"), E("vprTab"), E("vprMed")].forEach(function (x) { if (x) x.style.display = lista ? "" : "none"; });
     if (E("vpeCorpo")) E("vpeCorpo").style.display = lista ? "none" : "";
     Array.prototype.forEach.call(document.querySelectorAll("[data-vpr-modo]"), function (b) { b.className = b.getAttribute("data-vpr-modo") === m ? "on" : ""; });
-    if (!S.carregado) carregar();
+    if (!S.carregado) carregar(); else desenhar();
   }
   function mostrar(sim) { modo(sim ? "lista" : "cartoes"); }
   /* LOTE */
@@ -170,7 +253,7 @@
     var lt = lotes(); L = { tipo: tipo };
     if (tipo === "APROVAR") { L.lista = lt.pr; E("vprLTit").textContent = "✅ Aprovar e enviar os prontos (" + lt.pr.length + " pessoas)";
       E("vprLSub").textContent = "Só entra quem está 100%: associado na base, documentos ok, sem voucher no semestre. Cada pessoa recebe o e-mail padrão com o PDF, da secretaria@ — família com vários filhos, num e-mail só. Desmarque quem quiser tirar.";
-      E("vprLLista").innerHTML = lt.pr.map(function (p, n) { var a = p.its[0]; return "<label class='li'><input type='checkbox' data-n='" + n + "' checked><b>" + esc(a.nome) + "</b><span>" + p.its.map(function (i) { return esc(i.tipoBenef === "TITULAR" ? "titular" : i.nomeBenef) + (i.percentual ? " " + i.percentual + "%" : ""); }).join(" · ") + "</span></label>"; }).join("");
+      E("vprLLista").innerHTML = lt.pr.map(function (p, n) { var a = p.its[0]; return "<label class='li'><input type='checkbox' data-n='" + n + "' checked><b>" + esc(a.nome) + "</b><span>" + p.its.map(function (i) { return esc(i.tipoBenef === "TITULAR" ? "titular" : i.nomeBenef) + (i.percentual ? " " + i.percentual + "%" : "") + (i.instDoTitular ? " — instituição: " + esc(i.instituicao) + " (a escola do titular; o e-mail não diz)" : ""); }).join(" · ") + "</span></label>"; }).join("");
       E("vprLOk").textContent = "Aprovar e enviar"; E("vprLInstW").style.display = "";
     } else { var l = tipo === "LEMBRAR" ? lt.le : lt.fa; L.lista = l;
       E("vprLTit").textContent = (tipo === "LEMBRAR" ? "🔔 Lembrar quem não respondeu há " + S.diasParado + "+ dias (" : "📩 Pedir o que falta (") + l.length + ")";
@@ -224,6 +307,20 @@
       var r = ev.target.closest("[data-reenv]");
       if (r) { r.disabled = true; run("voucherPedidosReenviarExistente", [r.getAttribute("data-reenv"), r.getAttribute("data-p")], function (x) { av(x.mensagem, x.ok ? "ok" : "err"); carregar(); }); }
     });
+    E("vprTab").addEventListener("click", function (ev) {
+      var f = ev.target.closest("[data-cf]"), o = ev.target.closest("[data-ord]");
+      if (f) { ev.stopPropagation(); abrirPop(f.getAttribute("data-cf"), f); }
+      if (o) { var k = o.getAttribute("data-ord"); if (ORD.col !== k) ORD = { col: k, desc: false }; else if (!ORD.desc) ORD.desc = true; else ORD = { col: "", desc: false }; desenhar(); }
+    });
+    E("vprPop").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-pop]"); if (!b) return;
+      F[POP] = {};
+      if (b.getAttribute("data-pop") === "aplicar") Array.prototype.forEach.call(E("vprPop").querySelectorAll("input"), function (x) { if (x.checked) F[POP][x.value] = 1; });
+      desenhar();
+    });
+    E("vprChips").addEventListener("click", function (ev) { var t = ev.target.closest("[data-tira]"); if (!t) return; var k = t.getAttribute("data-tira"); if (k === "*") F = {}; else F[k] = {}; desenhar(); });
+    document.addEventListener("click", function (ev) { if (POP && !ev.target.closest("#vprPop,[data-cf]")) fecharPop(); });
+    window.addEventListener("scroll", function (ev) { if (POP && !(ev.target.closest && ev.target.closest("#vprPop"))) fecharPop(); }, true);
     E("vprBtAprovar").addEventListener("click", function () { abrirLote("APROVAR"); });
     E("vprBtFalta").addEventListener("click", function () { abrirLote("FALTA"); });
     E("vprBtLembrar").addEventListener("click", function () { abrirLote("LEMBRAR"); });

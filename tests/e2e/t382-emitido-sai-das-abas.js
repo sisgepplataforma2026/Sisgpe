@@ -36,7 +36,7 @@ const SIM = require("./vpe-simulador").instalar(g, amb);
 function enviarNova(prot) { const bk = g.GmailApp.createDraft; g.GmailApp.createDraft = draftOrig; try { return g.voucherEnviarPorEmail(prot, {}, TOKEN); } finally { g.GmailApp.createDraft = bk; } }
 const { EXTRACOES, novaThread, CC, RG, base } = SIM;
 function pedido(caso, cpf, nome, email, extra) {
-  shA.appendRow([cpf, nome, "SIM", email, "27999990001", "COLEGIO ALFA"]);
+  if (cpf) shA.appendRow([cpf, nome, "SIM", email, "27999990001", "COLEGIO ALFA"]);   // sem CPF lido, a linha não pode entrar com o nome curto
   EXTRACOES[caso] = base(Object.assign({ titular: { nome: nome, cpf: cpf }, curso: "Marketing", area: "HUMANAS",
     anexos: [CC(nome, cpf, b.mes(-1), "COLEGIO ALFA LTDA"), RG(2, nome, cpf)] }, extra || {}));
   novaThread("Voucher", email, "Voucher Marketing 2027/1. CASO:" + caso, [SIM.pdf("cc.pdf"), SIM.jpg("rg.jpg")]);
@@ -130,11 +130,31 @@ const saidas = () => { const sh = g.vpePonteAba_("Saida"); const v = sh.getDataR
   const e15 = emite("46895727043", "JULIANA EXEMPLO MACHADO DUARTE", "MIGUEL EXEMPLO MACHADO CABELINO", per, true, "juliana@exemplo.com");
   const p15 = pedido("J15", "", "MIGUEL EXEMPLO MACHADO CABELINO", "secretaria.escola@exemplo.com", { periodo: per });
   const e16 = emite("23456789092", "ANA MARIA EXEMPLO SOUZA", null, per, true, "anamaria@exemplo.com");
+  shA.appendRow(["1", "ANA MARIA EXEMPLO SOUZA", "SIM", "k@b.com", "27", "X"]); shA.appendRow(["2", "ANA PAULA SOUZA", "SIM", "l@b.com", "27", "X"]);   // nome comum: várias na base
   const p16 = pedido("J16", "", "ANA SOUZA", "ana.outra@exemplo.com", { periodo: per });
   b.ok(e15.ok && e16.ok, "bolsas geradas", (e15.mensagem || "") + " " + (e16.mensagem || ""));
   g.voucherPedidosPainel("", TOKEN);
   b.ok(new RegExp("^CONCLUIDO/JA_EMITIDO/" + e15.protocolo + "$").test(est(p15.ID_PEDIDO)), "o nome do Miguel está na Gestão (como beneficiário): sai", est(p15.ID_PEDIDO));
   b.ok(!/CONCLUIDO/.test(est(p16.ID_PEDIDO)), "\"ANA SOUZA\" (2 palavras) não basta para dizer que é a Ana Maria: fica", est(p16.ID_PEDIDO));
+
+  b.fluxo("28/12/2026: nome curto que aponta para UMA pessoa (caso Josiana Napoleao) e o RH que manda pedido de várias pessoas");
+  shA.appendRow(["35791357915", "JOSIANA NAPOLEÃO FERREIRA BEZERRA", "SIM", "outro@exemplo.com", "27", "COLEGIO ALFA"]);
+  const e20 = emite("35791357915", "JOSIANA NAPOLEÃO FERREIRA BEZERRA", "CLARA NAPOLEÃO BEZERRA", per, true, "josi@casa.com");
+  const p20 = pedido("J20", "", "JOSIANA NAPOLEAO", "josiana@exemplo.com", { periodo: per });
+  const e21 = emite("71428793860", "UESLEI EXEMPLO MASCARELLO FERRARI", "MARIA LUISA FAVALESSA", per, true, "rh@multi.com");
+  const p21 = pedido("J21", "", "VITORIA SANTOS PRADO", "rh@multi.com", { periodo: per });
+  b.ok(e20.ok && e21.ok, "bolsas geradas", (e20.mensagem || "") + (e21.mensagem || ""));
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(/^CONCLUIDO\/JA_EMITIDO/.test(est(p20.ID_PEDIDO)), "Josiana Napoleao: sai", est(p20.ID_PEDIDO));
+  b.ok(!/CONCLUIDO/.test(est(p21.ID_PEDIDO)), "outra pessoa, pelo e-mail do mesmo RH: fica", est(p21.ID_PEDIDO));
+  { const r = g.vpeLinhas_().find(x => x.ID_PEDIDO === p21.ID_PEDIDO); r.ESTADO = "CONCLUIDO"; r.ACAO = "JA_EMITIDO"; r.PROTOCOLO = e21.protocolo; g.vpeGravar_(r); }
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(!/CONCLUIDO/.test(est(p21.ID_PEDIDO)), "a que tinha saído por engano volta à Entrada", est(p21.ID_PEDIDO));
+  shA.appendRow(["24843803483", "ANDREIA COSTA LIMA", "SIM", "a@b.com", "27", "X"]); shA.appendRow(["86288366757", "ANDREIA PAULA COSTA", "SIM", "c@b.com", "27", "X"]);
+  const e22 = emite("24843803483", "ANDREIA COSTA LIMA", null, per, true, "a@b.com");
+  const p22 = pedido("J22", "", "ANDREIA COSTA", "andreia@exemplo.com", { periodo: per });
+  g.voucherPedidosPainel("", TOKEN);
+  b.ok(e22.ok && !/CONCLUIDO/.test(est(p22.ID_PEDIDO)), "duas Andreias Costa na base: não adivinha, fica", est(p22.ID_PEDIDO));
 
   b.fluxo("\"Emitidos, aguardando envio\": bolsa gerada fica só na Gestão de bolsas (22/12/2026, 20h51) — enviada ou não");
   const e13 = emite("82176254090", "BRUNO EXEMPLO ENVIADO", null, per);
