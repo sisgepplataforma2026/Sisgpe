@@ -55,10 +55,13 @@ function instalar(g, amb, opcoes) {
   let seq = 0;
   const threads = [];
   const tocadas = [];          // qualquer markRead/arquivar/estrela vira registro aqui
-  function anexo(nomeOriginal, tipo) {
+  /* op.dentro: o arquivo vem DENTRO do texto (iPhone, assinatura) — como no Gmail, só aparece com includeInlineImages. op.kb: tamanho. */
+  function anexo(nomeOriginal, tipo, op) {
     let nome = nomeOriginal;
-    const bytes = Buffer.from("conteudo-" + nome);
+    op = op || {};
+    const bytes = op.kb ? Buffer.alloc(op.kb * 1024, "conteudo-" + nome) : Buffer.from("conteudo-" + nome);
     return {
+      dentro: !!op.dentro,
       getName: () => nome, getContentType: () => tipo,
       getBytes: () => bytes, getSize: () => bytes.length,
       copyBlob() { return this; }, setName(n) { nome = n; return this; }
@@ -74,7 +77,8 @@ function instalar(g, amb, opcoes) {
       getTo: () => para || "secretaria@sindeducacao.com", getCc: () => "",
       getSubject: () => th.assunto, getPlainBody: () => corpo, getBody: () => corpo,
       getDate: (function () { const q = seq, d = dataBase ? new Date(dataBase.getTime() + q * 1000) : new Date(2026, 9, 10, 9, q); return () => d; })(),
-      getAttachments: () => anexos || [],
+      getAttachments: o => (anexos || []).filter(a => !a.dentro || !o || o.includeInlineImages),
+      todosAnexos: anexos || [],
       getThread: () => th.obj,
       isUnread: () => true, isStarred: () => false,
       markRead: () => tocadas.push("markRead " + id),
@@ -157,7 +161,15 @@ function instalar(g, amb, opcoes) {
   leitor.Gmail = { Users: {
     Labels: { list: () => ({ labels: Object.keys(etiquetasCriadas).concat(Object.keys(pastasImportadas))
       .map(n => ({ name: n, id: "L:" + n })) }) },
-    Messages: { import: (rec, user, blob, op) => {
+    Messages: {
+      /* messages.get format=full: TODAS as partes com arquivo, inclusive as de dentro do texto. */
+      get: (user, id) => {
+        const m = leitor.GmailApp.getMessageById(id);
+        return { id, payload: { mimeType: "multipart/mixed", body: { size: 0 }, parts: [{ mimeType: "text/plain", filename: "", body: { size: 5 } }]
+          .concat(m.todosAnexos.map((a, i) => ({ mimeType: a.getContentType(), filename: a.getName(), body: { attachmentId: id + ":" + i, size: a.getSize() } }))) } };
+      },
+      Attachments: { get: (user, id, att) => ({ data: leitor.GmailApp.getMessageById(id).todosAnexos[+String(att).split(":")[1]].getBytes() }) },
+      import: (rec, user, blob, op) => {
       const texto = Buffer.from(rec.raw, "base64url").toString("utf8");
       const cab = n => ((texto.match(new RegExp("^" + n + ":\\s*(.*)$", "mi")) || [])[1] || "").trim();
       const nome = String(rec.labelIds[0]).replace(/^L:/, "");
@@ -238,7 +250,7 @@ function instalar(g, amb, opcoes) {
   }, o);
 
   return { threads, tocadas, chamadasIA, EXTRACOES, novaThread, responder, anexo, CC, RG, base, datarAgora,
-           pdf: n => anexo(n, "application/pdf"), jpg: n => anexo(n, "image/jpeg"),
+           pdf: n => anexo(n, "application/pdf"), jpg: n => anexo(n, "image/jpeg"), dentro: (n, tipo, kb) => anexo(n, tipo || "image/jpeg", { dentro: true, kb: kb || 200 }),
            leitor, ponte, consultas, tentativasSisgep, PONTE_ID, CONTA_SECRETARIA, estadoIA,
            chamadasIALeitor, estadoIALeitor, pasta, drivePendentes, importados,
            /** Um ciclo do leitor: copia o que chegou e envia o que está na fila. */
