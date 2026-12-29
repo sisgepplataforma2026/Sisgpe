@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px 28px 36px;background:#eef1f6;font-family:"Helvetica Neue",Arial,sans-serif;color:#0f172a;width:1500px}
+.cap{font-size:14px;font-weight:700;letter-spacing:.08em;color:#475569;text-transform:uppercase;margin:0 0 10px}
+.k{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:10px}
+.k div{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:700;color:#475569;text-transform:uppercase}.k b{display:block;font-size:22px;color:#0f172a}
+.k .on{border:2px solid #1565C0}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.inp{background:#fff;border:1px solid #cbd5e1;border-radius:9px;padding:8px 12px;font-size:13px;color:#64748b}
+.btn{border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff}
+.green{background:#0f8a5f;color:#fff;border-color:#0f8a5f}
+.chips{display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px}
+.chip{background:#eff6ff;border:1.5px solid #1565C0;color:#1565C0;border-radius:999px;padding:4px 10px;font-weight:700}
+.chip i{font-style:normal;margin-left:6px;opacity:.7}
+.lnk{color:#1565C0;font-weight:700}
+.wrap{position:relative;background:#fff;border-radius:12px;overflow:visible;min-height:580px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#001f4d;color:#fff;text-align:left;padding:9px 10px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;vertical-align:top}
+.f{display:inline-flex;align-items:center;gap:4px;margin-top:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:3px 8px;font-size:11px;text-transform:none;letter-spacing:0;font-weight:600}
+.f.ativo{background:#C9A84C;color:#001f4d;border-color:#C9A84C}
+.ord{float:right;opacity:.8;font-size:12px}
+td{padding:11px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.nome{font-weight:800}.sub{color:#64748b;font-size:12px}
+.tag{display:inline-block;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.red{color:#b91c1c;font-size:11px;font-weight:700}
+.pop{position:absolute;top:84px;left:870px;width:330px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 32px rgba(0,31,77,.25);padding:14px;font-size:13px;z-index:5}
+.pop h4{margin:0 0 8px;font-size:13px;color:#001f4d}.pop label{display:flex;justify-content:space-between;padding:5px 2px}
+.pop .n{color:#64748b}.pop hr{border:0;border-top:1px solid #e2e8f0;margin:8px 0}
+.nota{background:#fff;border-radius:12px;padding:14px 18px;font-size:14px;line-height:1.55;margin-top:14px}
+</style></head><body>
+<p class="cap">Desenho — Lista nominal com filtros no cabeçalho (o que já existe acima continua). Nomes inventados.</p>
+<div class="k"><div>Pendentes (pessoas)<b>119</b></div><div>Prontos<b>1</b></div><div class="on">Falta documento<b>84</b></div><div>Pedido feito<b>1</b></div><div>Precisa de você<b>17</b></div><div>Não associado<b>16</b></div><div>Sindicalizando<b>1</b></div><div>Emitido / enviado<b>135</b></div></div>
+<div class="bar"><span class="inp" style="width:280px">🔎 nome, CPF, escola…</span><span class="inp" style="width:190px">Pendentes ▾</span><span class="inp" style="width:240px">Escola: todas ▾</span><span class="inp" style="width:240px">Semestres em aberto (2026/2, 2027/1) ▾</span></div>
+<div class="bar"><span class="btn green">✅ Aprovar e enviar os prontos (1)</span><span class="btn">📤 Pedir o que falta (91)</span><span class="btn">🔔 Lembrar (0)</span></div>
+<div class="chips">Filtros do cabeçalho: <span class="chip">O que falta: RG ou CNH <i>✕</i></span><span class="chip">Pedido: parado há mais de 30 dias <i>✕</i></span><span class="sub">— 23 de 84</span><span class="lnk">Limpar filtros</span></div>
+<div class="wrap">
+<table>
+<tr>
+ <th style="width:18%">Associado (titular)<span class="ord">⇅</span><br><span class="f">▾ Todos</span></th>
+ <th style="width:15%">Beneficiário · situação<span class="ord">⇅</span><br><span class="f">▾ Titular, filho, cônjuge</span></th>
+ <th style="width:16%">Escola<span class="ord">⇅</span><br><span class="f">▾ Todas</span></th>
+ <th style="width:12%">Curso · semestre<span class="ord">⇅</span><br><span class="f">▾ Todos</span></th>
+ <th style="width:27%">O que falta / observação<br><span class="f ativo">▾ RG ou CNH (1)</span></th>
+ <th style="width:12%">Pedido<span class="ord">⇅ mais antigo</span><br><span class="f ativo">▾ Parado &gt; 30 dias</span></th>
+</tr>
+<tr><td><div class="nome">ROBERTA EXEMPLO PIRES</div><div class="sub">031.***.***-20 · associada ✓</div></td><td>o próprio (titular)<div><span class="tag">Falta documento</span></div></td><td>Colégio Exemplo Alfa</td><td>Pedagogia<div class="sub">2027/1</div></td><td>Documento de identidade (RG ou CNH) não anexado.</td><td>13/11 08:22<div class="red">parado há 45 dias</div></td></tr>
+<tr><td><div class="nome">MÁRCIO EXEMPLO TAVARES</div><div class="sub">161.***.***-36 · associado ✓</div></td><td>LÍVIA EXEMPLO TAVARES<div class="sub">1º filho</div><span class="tag">Falta documento</span></td><td>Escola Exemplo Beta</td><td>4º ano<div class="sub">2027</div></td><td>Documento de identidade (RG ou CNH) não anexado.</td><td>20/11 09:12<div class="red">parado há 38 dias</div></td></tr>
+</table>
+<div class="pop"><h4>O que falta — mostrar só quem precisa de:</h4>
+ <label><span>☑ <b>RG ou CNH do titular</b></span><span class="n">48</span></label>
+ <label><span>☐ Nome do curso</span><span class="n">33</span></label>
+ <label><span>☐ Comprovante de vínculo</span><span class="n">31</span></label>
+ <label><span>☐ Instituição de ensino</span><span class="n">25</span></label>
+ <label><span>☐ Documento do filho</span><span class="n">22</span></label>
+ <label><span>☐ Contracheque não é o último</span><span class="n">20</span></label>
+ <label><span>☐ Semestre desejado</span><span class="n">18</span></label>
+ <label><span>☐ Escola onde trabalha</span><span class="n">16</span></label>
+ <hr><label><span>☐ Falta só 1 item (o mais fácil de resolver)</span><span class="n">23</span></label>
+ <div style="margin-top:8px;display:flex;justify-content:space-between"><span class="lnk">Limpar</span><span class="btn" style="background:#001f4d;color:#fff;border-color:#001f4d">Aplicar</span></div>
+</div>
+</div>
+<div class="nota"><b>O que muda:</b> cada coluna da Lista nominal ganha um filtro (▾) e a ordenação (⇅). <b>Associado:</b> associado, não associado ou não encontrado. <b>Beneficiário:</b> titular, filho ou cônjuge. <b>Escola</b> e <b>Curso · semestre:</b> lista com a contagem de cada um. <b>O que falta:</b> marcar os itens, e "falta só 1 item". <b>Pedido:</b> parado há mais de 7, 30 ou 90 dias, e do mais antigo para o mais novo. Os filtros ligados aparecem como etiquetas acima da tabela, com ✕ e "Limpar filtros"; o "Pedir o que falta" e o "Imprimir" passam a valer só para o que está filtrado.<br>
+<b>Não muda:</b> os contadores, a busca, os seletores de situação, escola e semestre, os botões de lote, as caixinhas de arquivar e o "Abrir". Os números são ilustrativos.</div>
+</body></html>

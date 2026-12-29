@@ -1,0 +1,169 @@
+<!-- ═══ PAINEL DA ESCOLA (360) — só leitura. Arquivo novo (11/12/2026). ═══
+     Painel da aba "Painel da Escola" do Cadastro de Escolas. Lê o servidor por
+     escolaPainel360 (EscolasPainel360.gs). Não grava nada; Editar apenas aciona
+     o botão Editar que a lista já tem. -->
+<style>
+#blocoEscolas .p360-cab{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#blocoEscolas .p360-grade{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:900px){#blocoEscolas .p360-grade{grid-template-columns:1fr}}
+#blocoEscolas .p360-kv{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:13px}
+#blocoEscolas .p360-kv b{width:140px;flex:none;color:#64748b;font-size:10.5px;letter-spacing:.07em;font-weight:800;padding-top:2px}
+#blocoEscolas .p360-fonte{display:inline-block;margin-left:8px;font-size:10.5px;color:#64748b;font-weight:600}
+#blocoEscolas .p360-nc{background:#fff7ed;border:1.5px dashed #fdba74;color:#9a3412;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:600;line-height:1.5}
+#blocoEscolas .p360-ok{background:#ecfdf5;border:1.5px solid #6ee7b7;color:#065f46;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:600;margin-top:8px}
+#blocoEscolas .p360-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef2f7;font-size:12.5px}
+#blocoEscolas .p360-nota{margin-top:12px;font-size:11.5px;color:#64748b;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:9px 12px;line-height:1.5}
+#blocoEscolas .p360-volta{color:#1565C0;font-weight:700;cursor:pointer;text-decoration:none}
+#blocoEscolas .p360-vazio{padding:30px;text-align:center;color:#64748b;font-size:13px}
+</style>
+<div id="ceTabPainel" class="ce-painel">
+  <div id="p360Conteudo"><div class="p360-vazio">Na lista da Base de Escolas, clique em <b>🔎 Painel</b> na linha da escola.</div></div>
+</div>
+<script>
+(function(){
+"use strict";
+
+var ATUAL=null;
+
+function e(t){ return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function por(it,chaves){ for(var i=0;i<chaves.length;i++){ var v=it[chaves[i]]; if(v!==undefined&&v!==null&&String(v).trim()!=="") return String(v).trim(); } return ""; }
+function iniciais(n){ var p=String(n||"").trim().split(/\s+/).filter(function(x){return x.length>2;}); return ((p[0]||"?").charAt(0)+(p[1]||"").charAt(0)).toUpperCase(); }
+function nao(t){ return '<span style="color:#b45309;font-weight:700">'+e(t)+'</span>'; }
+function kv(k,v){ return '<div class="p360-kv"><b>'+e(k)+'</b><span>'+v+'</span></div>'; }
+function card(titulo,fonte,corpo){
+  return '<div class="ce-card" style="margin-bottom:14px"><div class="ce-card-head"><div class="ce-card-head-l"><div><div class="ce-card-title">'+titulo+'</div>'
+    +'<div class="ce-card-sub">'+(fonte?'<span class="p360-fonte">'+e(fonte)+'</span>':'')+'</div></div></div></div><div class="ce-card-body">'+corpo+'</div></div>';
+}
+function naoConferido(r){ return '<div class="p360-nc">Não conferido: '+e(r&&r.motivo||"não foi possível ler esta fonte.")+'</div>'; }
+function linha(rot,val){ return '<div class="p360-row"><span>'+e(rot)+'</span><b>'+e(val)+'</b></div>'; }
+function contagem(mapa){
+  var s=""; Object.keys(mapa||{}).forEach(function(k){ s+=linha(k,mapa[k]); }); return s;
+}
+
+function cabecalho(it,idx){
+  var nome=por(it,["NomeEscola","escola"]);
+  var sit=por(it,["Situacao","situacao"])||"ATIVA";
+  var ok=String(sit).toUpperCase()==="ATIVA";
+  var rede=por(it,["Rede"]);
+  var email=por(it,["Email","email"]);
+  return card_cab(nome,it,sit,ok,rede,email,idx);
+}
+function card_cab(nome,it,sit,ok,rede,email,idx){
+  var id=por(it,["EscolaID"]);
+  return '<div class="ce-card" style="margin-bottom:14px"><div class="ce-card-body"><div class="p360-cab">'
+    +'<div class="ce-avatar" style="width:54px;height:54px;font-size:19px">'+e(iniciais(nome))+'</div>'
+    +'<div style="flex:1"><div style="font-size:11px;color:#64748b;font-weight:700"><a class="p360-volta" id="p360Volta">‹ Voltar à Base</a>'+(id?' · EscolaID '+e(id):' · sem EscolaID')+'</div>'
+    +'<div style="font-size:21px;font-weight:800;color:#001f4d;margin:2px 0">'+e(nome||"—")+'</div>'
+    +'<span class="ce-badge '+(ok?'ce-badge-ok':'ce-badge-warn')+'">'+e(sit)+'</span>'
+    +(rede?' <span class="ce-badge ce-badge-navy">Rede: '+e(rede)+'</span>':'')+'</div>'
+    +'<div style="display:flex;gap:8px"><button type="button" class="ce-btn ce-btn-navy" id="p360Editar" data-idx="'+e(idx)+'">✏️ Editar</button>'
+    +(email?'<button type="button" class="ce-btn ce-btn-outline" id="p360Email" data-email="'+e(email)+'" data-nome="'+e(nome)+'">📧 E-mail</button>':'')
+    +'</div></div></div></div>';
+}
+
+function blocoCadastro(it){
+  var doc=por(it,["documentoMascarado"])||por(it,["CNPJ","cnpj"]);
+  var mun=por(it,["Municipio","municipio","Cidade"]);var uf=por(it,["UF","uf"]);
+  var end=[por(it,["Endereco"]),por(it,["Numero"]),por(it,["Complemento"]),por(it,["Bairro"])].filter(Boolean).join(", ");
+  var cep=por(it,["CEP"]);
+  var emails=por(it,["EmailsTodos"])||por(it,["Email","email"]);
+  var tel=por(it,["Telefone","telefone"]);var wa=por(it,["Whatsapp"]);
+  var resp=por(it,["Responsavel"]);var cargo=por(it,["CargoResponsavel"]);
+  var corpo=kv(it.documentoTipo==="CPF"?"CPF":"CNPJ",doc?e(doc):nao("não informado"))
+    +kv("MUNICÍPIO",mun?e(mun+(uf?" / "+uf:"")):nao("não informado"))
+    +kv("ENDEREÇO",end?e(end+(cep?" · CEP "+cep:"")):nao("não informado"))
+    +kv("E-MAILS",emails?e(emails):nao("não informado"))
+    +kv("TELEFONE",(tel||wa)?e([tel,wa].filter(Boolean).join(" · ")):nao("não informado"))
+    +kv("RESPONSÁVEL",resp?e(resp+(cargo?" · "+cargo:"")):nao("não informado"));
+  return card("🆔 Cadastro","Fonte: aba Escolas (a que você já edita)",corpo);
+}
+
+function blocoFalta(it){
+  var f=[];
+  if(!por(it,["CNPJ","cnpj"])) f.push("Sem CNPJ/CPF.");
+  if(!por(it,["Email","email"])) f.push("Sem e-mail principal.");
+  if(!por(it,["Telefone","telefone"])&&!por(it,["Whatsapp"])) f.push("Sem telefone.");
+  if(!por(it,["Responsavel"])) f.push("Sem responsável.");
+  if(!por(it,["EscolaID"])) f.push("Sem EscolaID.");
+  var corpo=f.length?f.map(function(x){return '<div class="p360-nc" style="margin-bottom:6px">'+e(x)+'</div>';}).join(""):'<div class="p360-ok">✓ Nada faltando nos campos conferidos.</div>';
+  return card("⚠️ O que falta","Conferência dos campos do cadastro",corpo);
+}
+
+function blocoOficios(r){
+  if(!r||!r.ok) return card("📜 Ofícios desta escola",r&&r.fonte,naoConferido(r));
+  var corpo=linha("Ofícios encontrados",r.total)+contagem(r.porTipo);
+  if(r.recentes&&r.recentes.length){
+    corpo+='<div style="margin-top:10px;font-size:10.5px;color:#64748b;font-weight:800;letter-spacing:.07em">MAIS RECENTES</div>';
+    r.recentes.forEach(function(o){ corpo+=linha((o.data||"—")+" · "+(o.tipo||"—")+(o.numero?" · Nº "+o.numero:""),o.status||"—"); });
+  }
+  corpo+='<div class="p360-nota">Só leitura. O painel <b>não emite nem reenvia</b>: para isso continua valendo o módulo de Ofícios, que não é tocado.</div>';
+  return card("📜 Ofícios desta escola",r.fonte,corpo);
+}
+function blocoCobranca(r){
+  if(!r||!r.ok) return card("💰 Cobrança",r&&r.fonte,naoConferido(r));
+  var corpo=linha("Linhas na Relação Nominal",r.total)+contagem(r.porStatus);
+  if(r.ultimaCompetencia) corpo+=linha("Última competência",r.ultimaCompetencia);
+  return card("💰 Cobrança",r.fonte,corpo);
+}
+function blocoAssociados(r){
+  if(!r||!r.ok) return card("👥 Associados",r&&r.fonte,naoConferido(r));
+  return card("👥 Associados",r.fonte,linha("Associados ligados a esta escola",r.total));
+}
+
+function desenhar(it,idx){
+  var alvo=document.getElementById("p360Conteudo"); if(!alvo) return;
+  alvo.innerHTML=cabecalho(it,idx)
+    +'<div class="p360-grade"><div>'+blocoCadastro(it)+'<div id="p360Oficios">'+card("📜 Ofícios desta escola","","Lendo…")+'</div></div>'
+    +'<div>'+blocoFalta(it)+'<div id="p360Cobranca">'+card("💰 Cobrança","","Lendo…")+'</div><div id="p360Assoc">'+card("👥 Associados","","Lendo…")+'</div></div></div>'
+    +'<div class="p360-nota"><b>Regra do painel:</b> cada bloco diz de onde vem o número. Fonte que não existe ou não foi conferida aparece como “não conferido” — nunca como 0. Tudo é leitura; nada é gravado.</div>';
+  document.getElementById("p360Volta").addEventListener("click",function(){ irParaAba("ceTabBase"); });
+  document.getElementById("p360Editar").addEventListener("click",function(){
+    var b=document.querySelector('#blocoEscolas .ce-btn-edit[data-idx="'+this.getAttribute("data-idx")+'"]');
+    if(b){ b.click(); } else { irParaAba("ceTabBase"); }
+  });
+  var bm=document.getElementById("p360Email");
+  if(bm) bm.addEventListener("click",function(){ window.open("mailto:"+this.getAttribute("data-email")+"?subject="+encodeURIComponent("SindEducação-ES - "+this.getAttribute("data-nome")),"_blank"); });
+
+  var ref=ATUAL=it;
+  if(typeof google==="undefined"||!google.script||!google.script.run){
+    var f={ok:false,motivo:"fora do Apps Script."};
+    document.getElementById("p360Oficios").innerHTML=blocoOficios(f);
+    document.getElementById("p360Cobranca").innerHTML=blocoCobranca(f);
+    document.getElementById("p360Assoc").innerHTML=blocoAssociados(f);
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(ATUAL!==ref) return;
+      r=r||{};
+      document.getElementById("p360Oficios").innerHTML=blocoOficios(r.oficios);
+      document.getElementById("p360Cobranca").innerHTML=blocoCobranca(r.cobranca);
+      document.getElementById("p360Assoc").innerHTML=blocoAssociados(r.associados);
+    })
+    .withFailureHandler(function(err){
+      if(ATUAL!==ref) return;
+      var f={ok:false,motivo:(err&&err.message)||"falha ao consultar o servidor."};
+      document.getElementById("p360Oficios").innerHTML=blocoOficios(f);
+      document.getElementById("p360Cobranca").innerHTML=blocoCobranca(f);
+      document.getElementById("p360Assoc").innerHTML=blocoAssociados(f);
+    })
+    .escolaPainel360(por(it,["CNPJ","cnpj"]),por(it,["EscolaID"]),SISGEP_TOKEN_SESSAO);
+}
+
+function irParaAba(id){
+  var b=document.querySelector('#blocoEscolas [data-tab="'+id+'"]');
+  if(b) b.click();
+}
+
+document.addEventListener("click",function(ev){
+  var btn=ev.target&&ev.target.closest?ev.target.closest(".ce-btn-painel"):null;
+  if(!btn) return;
+  ev.stopPropagation();
+  var it=null;
+  try{ it=JSON.parse(btn.getAttribute("data-painel")||"null"); }catch(x){ it=null; }
+  if(!it) return;
+  irParaAba("ceTabPainel");
+  desenhar(it,btn.getAttribute("data-idx"));
+});
+})();
+</script>

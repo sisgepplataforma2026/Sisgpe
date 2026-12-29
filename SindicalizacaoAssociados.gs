@@ -341,7 +341,8 @@ function sindAss_desfiliar_(cpf, usuario, tokenSessao) {
  * suspenso ao lado de "Executar" e rode manualmente. Confira o resultado
  * em "Execuções" (View → Execution log).
  */
-function gerarMatriculasEmLote() {
+function gerarMatriculasEmLote(t) {
+  exigirAdminOuSessao_(t, "config", "gerarMatriculasEmLote", true);
   var trava = travarSisgep_(30000);
   try {
     var aba = sindAss_aba_();

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 34px 40px;background:#eef1f6;font-family:"Helvetica Neue",Arial,sans-serif;color:#0f172a;width:1600px}
+.cap{font-size:15px;font-weight:700;letter-spacing:.08em;color:#475569;text-transform:uppercase;margin:0 0 12px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(0,31,77,.08);padding:20px 24px;margin-bottom:18px}
+.hero{background:linear-gradient(135deg,#001f4d,#002f6c);color:#fff;border-radius:14px;padding:16px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.hero h2{margin:0;font-size:20px}.hero p{margin:4px 0 0;font-size:13px;color:#c7d2fe}
+.btn{display:inline-block;border-radius:9px;padding:8px 14px;font-size:13px;font-weight:700;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;margin-left:6px}
+.btn.navy{background:#001f4d;color:#fff;border-color:#001f4d}.btn.blue{border-color:#1565C0;color:#1565C0}.btn.gold{background:#C9A84C;color:#001f4d;border-color:#C9A84C}
+.new{display:inline-block;background:#1565C0;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
+.abas{display:flex;gap:4px;margin-bottom:12px}.aba{padding:9px 16px;border-radius:10px 10px 0 0;font-weight:700;font-size:14px;background:#e2e8f0;color:#475569}.aba.on{background:#fff;color:#001f4d;box-shadow:0 -2px 0 #001f4d inset}
+.alerta{border:2px solid #d97706;background:#fffbeb;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:#001f4d;color:#fff;text-align:left;padding:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+td{padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.nome{font-weight:800;font-size:14px}.sub{color:#64748b;font-size:12px}
+.chip{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:2px 4px 0 0}
+.emi{background:#ede9fe;color:#5b21b6}.nao{background:#fef3c7;color:#92400e}.auto{background:#eff6ff;color:#1565C0;border:1px dashed #1565C0}.obr{background:#fee2e2;color:#991b1b}
+.doc{color:#1565C0;font-weight:700;font-size:12px}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
+.nota{background:#fff;border-radius:14px;padding:16px 22px;font-size:14px;line-height:1.55}
+.cx{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-top:10px;font-size:13px}
+.cx h4{margin:0 0 6px;font-size:14px;color:#001f4d}
+</style></head><body>
+<p class="cap">Proposta (fase 2) — Gestão de bolsas e Caixa de E-mails, depois das melhorias. Nomes inventados.</p>
+<div class="hero"><div><h2>Gestão de Bolsas</h2><p>Solicitações, validação, aprovação e emissão de certificados</p></div>
+<div><span class="btn">➕ Nova solicitação</span><span class="btn">＋ Incluir relação da escola</span><span class="btn gold">📤 Exportar CSV</span></div></div>
+<div class="cols">
+<div class="card">
+ <div class="abas"><div class="aba on">Solicitações (317)</div><div class="aba">🗑 Lixeira (23) <span class="new">novo</span></div></div>
+ <div class="alerta"><div><b>⚠ 10 bolsas de associados emitidas e ainda não enviadas</b> <span class="new">novo</span><div class="sub">A mais antiga é de 02/12. As 26 de atendimento presencial (papel) não entram nesta conta.</div></div><span class="btn navy">Ver e enviar</span></div>
+ <table>
+  <tr><th>Nº da bolsa</th><th>Funcionário</th><th>Instituição de ensino</th><th>Período</th><th>Situação</th><th>Ação</th></tr>
+  <tr><td>BOLSA-2026-000188<div class="sub">Solicitado: 02/12/2026</div></td>
+   <td><div class="nome">FERNANDA EXEMPLO DIAS</div><div class="sub">Dependente: LUCAS EXEMPLO DIAS · 1º filho</div><div class="doc">📎 Documentos (3): contracheque, RG, certidão <span class="new">novo</span></div></td>
+   <td>Colégio Exemplo Alfa<div class="sub">CNPJ e e-mail guardados · usado 24 vezes</div></td>
+   <td>2027</td><td><span class="chip emi">EMITIDO</span><div class="sub" style="color:#b45309">✉ Não enviado há 20 dias</div></td><td><span class="btn blue">Enviar</span></td></tr>
+  <tr><td>BOLSA-2026-000241<div class="sub">Solicitado: 10/12/2026</div></td>
+   <td><div class="nome">GUSTAVO EXEMPLO NUNES</div><div class="sub">o próprio (titular)</div><div class="doc">📎 Documentos (2): contracheque, CNH</div></td>
+   <td><span class="chip obr">Instituição obrigatória para emitir</span> <span class="new">novo</span><div class="sub">Sugestão: Faculdade Exemplo Gama — do pedido por e-mail</div></td>
+   <td>2027/1</td><td><span class="chip nao">APROVADO</span><div class="sub">aguardando emissão</div></td><td><span class="btn">Completar</span></td></tr>
+ </table>
+</div>
+<div class="card">
+ <div style="font-weight:800;color:#001f4d;font-size:15px">Caixa de E-mails · secretaria@</div>
+ <div class="cx"><h4>💬 Resposta a certificado <span class="new">novo card</span></h4>
+  <b>Re: Certificado de Bolsa de Estudo — CARLA EXEMPLO</b><div class="sub">"Boa tarde, o percentual saiu 70%, mas o curso é Pedagogia…"</div>
+  <div style="margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:8px" class="sub">Bolsa ao lado: BOLSA-2026-000205 · Pedagogia · 70% · enviada em 15/12</div>
+  <div style="margin-top:8px"><span class="btn">Editar a bolsa</span><span class="btn">Responder</span><span class="btn">Só agradecimento — resolver</span></div></div>
+ <div class="sub" style="margin-top:10px">Hoje estas respostas viram "ignorado" (31 até agora) e ninguém vê.</div>
+</div>
+</div>
+<div class="nota"><b>O que muda:</b> aba <b>Lixeira</b> com restaurar (quem excluiu, quando, motivo); aviso das <b>bolsas emitidas e não enviadas</b>, com "Ver e enviar" (o mesmo envio de hoje, em lote conferido); os <b>documentos do pedido ficam guardados com a bolsa</b> (pasta no Drive, link na linha); a <b>instituição de ensino passa a ser obrigatória</b> para emitir, sugerida pelo que o sistema já memorizou; e, na Caixa, as <b>respostas ao e-mail do certificado</b> ganham um card próprio, com a bolsa ao lado.<br>
+<b>Não muda:</b> a lista, os filtros, o cabeçalho refinado, Nova solicitação, Incluir relação da escola, os textos de envio aprovados e a logo do SindEducação. Nada é enviado sem clique.</div>
+</body></html>

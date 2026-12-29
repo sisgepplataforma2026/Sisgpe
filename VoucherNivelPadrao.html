@@ -1,0 +1,71 @@
+<script>
+/* Nível e série no mesmo padrão em toda tela de voucher (usuário, 18/12/2026): 6 níveis; médio 1ª–3ª série e
+   fundamental 1º–9º ano numa lista companheira do campo de curso; infantil e pré-vestibular sem série; Área só na graduação/pós. */
+var SISGEP_NIVEIS = [["EDUCACAO_INFANTIL", "Educação Infantil (creche)"], ["ENSINO_FUNDAMENTAL", "Ensino Fundamental"],
+  ["ENSINO_MEDIO", "Ensino Médio"], ["PRE_VESTIBULAR", "Pré-Vestibular"], ["GRADUACAO", "Graduação"], ["POS_GRADUACAO", "Pós-Graduação"]];
+var SISGEP_NIVEIS_ANTIGOS = [["CRECHE", "Creche"], ["TECNICO", "Técnico"], ["MESTRADO", "Mestrado"], ["DOUTORADO", "Doutorado"]];
+var SISGEP_SERIES = { ENSINO_MEDIO: ["1ª série", "2ª série", "3ª série"],
+  ENSINO_FUNDAMENTAL: ["1º ano", "2º ano", "3º ano", "4º ano", "5º ano", "6º ano", "7º ano", "8º ano", "9º ano"] };
+
+function sisgepNivelRotulo(v) {
+  var t = SISGEP_NIVEIS.concat(SISGEP_NIVEIS_ANTIGOS).filter(function (x) { return x[0] === String(v || "").toUpperCase(); })[0];
+  return t ? t[1] : String(v || "");
+}
+function sisgepNivelOpcoesHtml(primeira) {
+  function e(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  return "<option value=\"\">" + e(primeira === undefined ? "—" : primeira) + "</option>" +
+    SISGEP_NIVEIS.map(function (x) { return "<option value=\"" + x[0] + "\">" + e(x[1]) + "</option>"; }).join("") +
+    SISGEP_NIVEIS_ANTIGOS.map(function (x) { return "<option value=\"" + x[0] + "\" hidden>" + e(x[1]) + "</option>"; }).join("");
+}
+function sisgepSerieNorm(mod, v) {
+  var lista = SISGEP_SERIES[String(mod || "").toUpperCase()], t = String(v || "").trim();
+  if (!lista || !t) return t;
+  var m = t.match(/(\d{1,2})/), n = m ? Number(m[1]) : 0;
+  var ok = lista.length === 3 ? /s[ée]rie|m[ée]dio|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t) : /ano|fundamental|^\s*\d{1,2}\s*[ºª°o]?\s*$/i.test(t);
+  return n >= 1 && n <= lista.length && ok ? lista[n - 1] : t;
+}
+function sisgepCursoDoNivel(mod) {
+  mod = String(mod || "").toUpperCase();
+  return { rotulo: SISGEP_SERIES[mod] || mod === "EDUCACAO_INFANTIL" || mod === "CRECHE" ? "Série / ano" : "Curso",
+    curso: ["PRE_VESTIBULAR", "EDUCACAO_INFANTIL", "CRECHE"].indexOf(mod) === -1,
+    area: !mod || mod === "GRADUACAO" || mod === "POS_GRADUACAO", series: SISGEP_SERIES[mod] || null };
+}
+/* o = { boxCurso, rotulo, boxArea, preservar } — preservar: ao abrir registro gravado, não muda o valor */
+function sisgepAjustarCurso(mod, campo, o) {
+  if (!campo) return;
+  o = o || {};
+  var n = sisgepCursoDoNivel(mod);
+  function disparar(el) {
+    ["input", "change"].forEach(function (t) {
+      var ev; try { ev = new Event(t, { bubbles: true }); } catch (e1) { ev = document.createEvent("Event"); ev.initEvent(t, true, true); }
+      el.dispatchEvent(ev);
+    });
+  }
+  if (o.boxCurso) o.boxCurso.style.display = n.curso ? "" : "none";
+  if (o.rotulo) o.rotulo.textContent = n.rotulo;
+  if (o.boxArea) o.boxArea.style.display = n.area ? "" : "none";
+  /* sem série: o curso leva o nome do nível (a emissão exige o campo) */
+  var semSerie = { EDUCACAO_INFANTIL: "Educação Infantil", CRECHE: "Educação Infantil", PRE_VESTIBULAR: "Pré-Vestibular" }[String(mod || "").toUpperCase()] || "";
+  if (!n.curso && String(campo.value || "") !== semSerie && !o.preservar) { campo.value = semSerie; disparar(campo); }
+  var sel = campo.__sisgepSerie;
+  if (n.curso && n.series) {
+    var val = sisgepSerieNorm(mod, campo.value);
+    if (val && n.series.indexOf(val) === -1 && Object.keys(SISGEP_SERIES).some(function (k) { return SISGEP_SERIES[k].indexOf(val) > -1; })) val = "";
+    if (val !== String(campo.value || "") && !o.preservar) campo.value = val;
+    if (!sel) {
+      sel = document.createElement("select");
+      sel.className = String(campo.className || "").replace(/\bjs-[\w-]+/g, "").trim() + " sisgep-serie";
+      sel.addEventListener("change", function () { campo.value = sel.value; disparar(campo); });
+      campo.parentNode.insertBefore(sel, campo.nextSibling);
+      campo.__sisgepSerie = sel;
+    }
+    var ops = n.series.slice(); if (val && ops.indexOf(val) === -1) ops.unshift(val);
+    sel.innerHTML = "<option value=\"\">—</option>" + ops.map(function (x) { return "<option>" + x.replace(/</g, "&lt;") + "</option>"; }).join("");
+    sel.value = val; sel.disabled = !!campo.disabled; sel.style.display = "";
+    campo.style.display = "none";
+  } else {
+    if (sel) sel.style.display = "none";
+    campo.style.display = "";
+  }
+}
+</script>

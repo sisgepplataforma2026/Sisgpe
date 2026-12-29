@@ -307,7 +307,7 @@ function validarOTPEAssinarFicha(idFicha, otpInformado, ipCliente) {
 
     try {
       // Implementada no SindicalizacaoAdmin.gs (mesmo projeto):
-      registro.LINK_PDF = gerarPDFFichaSindicalizacao(registro.ID_FICHA);
+      registro.LINK_PDF = gerarPDFFichaSindicalizacao_(registro.ID_FICHA);
       gravarRegistroSindicalizacao_(registro);
     } catch (ePdf) {
       Logger.log('PDF pós-assinatura falhou (' + idFicha + '): ' + ePdf.message);

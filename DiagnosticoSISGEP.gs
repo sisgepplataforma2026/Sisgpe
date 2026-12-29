@@ -1,6 +1,6 @@
-function gerarDiagnosticoSISGEP() {
-  var PLANILHA_ID_DIAG = "1QPpsx19v4YzfskoYXK9WB89TClA7q8SWGSn55VZ040E";
-  var ss = SpreadsheetApp.openById(PLANILHA_ID_DIAG);
+function gerarDiagnosticoSISGEP(t) {
+  exigirAdminOuSessao_(t, "config", "Diagnostico", true);
+  var ss = planilhaSisgep_();
 
   var resultado = {
     geradoEm: new Date(),
@@ -59,13 +59,13 @@ function gerarDiagnosticoSISGEP() {
 
   var props = PropertiesService.getScriptProperties().getProperties();
   Object.keys(props).forEach(function(k) {
-    var nome = String(k || "").toUpperCase();
-    resultado.propriedades[k] =
-      nome.indexOf("KEY") >= 0 ||
-      nome.indexOf("TOKEN") >= 0 ||
-      nome.indexOf("SECRET") >= 0
-        ? "***OCULTO***"
-        : props[k];
+    var n = String(k || "").toUpperCase();
+    if (/^SESSAO_|[0-9A-F]{8}-[0-9A-F]{4}-|[A-Z0-9]{24,}$/.test(n)) {
+      resultado.ocultas = (resultado.ocultas || 0) + 1;
+      return;
+    }
+    resultado.propriedades[k] = /KEY|TOKEN|SECRET|SENHA|PASSWORD|HMAC|SALT|PRIVATE|CREDENCIAL/.test(n)
+      ? "***OCULTO***" : props[k];
   });
 
   Logger.log(JSON.stringify(resultado, null, 2));

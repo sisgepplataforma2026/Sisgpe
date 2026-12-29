@@ -1,0 +1,113 @@
+<!-- Caixa "Outros e-mails desta pessoa neste semestre" dentro do pedido (desenho aprovado em 23/12/2026).
+     Só ACRESCENTA: não altera nenhuma função da tela. Servidor: VoucherPedidosOutrosEmails.gs. -->
+<style>
+#vpoeBox{border:1.5px solid #a5b4fc;background:#eef2ff;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:12.5px;color:#334155}
+#vpoeBox .vpoe-t{font-weight:800;color:#001f4d}
+#vpoeBox .vpoe-s{font-size:11.5px;color:#64748b;margin-top:2px}
+#vpoeBox .vpoe-m{background:#fff;border:1px solid #c7d2fe;border-radius:10px;padding:10px 12px;margin-top:8px}
+#vpoeBox .vpoe-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px dashed #e2e8f0}
+#vpoeBox .vpoe-a:first-of-type{border-top:0}
+#vpoeBox button,#vpoeBox select{font:inherit;font-size:12px;border-radius:8px;padding:4px 10px;border:1px solid #001f4d;background:#fff;color:#001f4d;font-weight:700;cursor:pointer}
+#vpoeBox button.vpoe-usar{background:#001f4d;color:#fff}
+#vpoeBox .vpoe-ok{color:#166534;font-weight:700}
+.vpoe-conf{color:#166534;font-weight:700;margin-left:6px}
+</style>
+<script>
+(function () {
+  var ultimo = "", marcados = {};
+  function E(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function dia(iso) { var d = new Date(iso); return isNaN(d) ? "" : ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); }
+  function tok() { return typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : ""; }
+  function aviso(m, t) { if (typeof toast === "function") toast(m, t === "err" ? "error" : "success", 5000); }
+  function caixa() {
+    var b = E("vpoeBox"); if (b) return b;
+    var ref = E("vpeMAnexos"); if (!ref || !ref.parentNode) return null;
+    b = document.createElement("div"); b.id = "vpoeBox"; b.style.display = "none";
+    ref.parentNode.insertBefore(b, ref.nextSibling);
+    b.addEventListener("click", clique);
+    return b;
+  }
+  function rodar(nome, args, ok, falha) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { (falha || function () {})(e); });
+    r[nome].apply(r, args);
+  }
+  function buscar(id) {
+    var b = caixa(); if (!b) return;
+    ultimo = id; b.style.display = "none"; b.innerHTML = "";
+    rodar("voucherPedidosOutrosEmails", [id, tok()], function (r) {
+      if (E("vpeModal").getAttribute("data-pedido") !== id) return;
+      if (!r || !r.ok || !r.ligada || !(r.conversas || []).length) { b.style.display = "none"; return; }
+      desenhar(b, id, r);
+    }, function () { b.style.display = "none"; });
+  }
+  function desenhar(b, id, r) {
+    var h = "<div class='vpoe-t'>📧 Outros e-mails desta pessoa neste semestre (" + r.conversas.length + ")</div>" +
+      "<div class='vpoe-s'>Achados pelo mesmo endereço de quem mandou" + (r.periodo ? ", só do semestre " + esc(r.periodo) : "") + ". Abra, confira e marque o que vale para este pedido. Nada é enviado.</div>";
+    r.conversas.forEach(function (c, ci) {
+      h += "<div class='vpoe-m'><div><b>" + esc(dia(c.data)) + "</b> · " + esc(c.assunto || "(sem assunto)") + " · " + c.mensagens + " mensagem(ns)</div>";
+      if (!c.anexos.length) h += "<div class='vpoe-s'>sem anexos</div>";
+      c.anexos.forEach(function (a, ai) {
+        var k = c.id + "#" + a.msgId + "#" + a.pos, usado = marcados[id + "|" + k];
+        h += "<div class='vpoe-a'><span>📎 " + esc(a.nome) + " <span class='vpoe-s'>" + Math.round(a.tamanho / 1024) + " KB</span></span>" +
+          (a.grande ? "<span class='vpoe-s'>grande demais para abrir aqui</span>" : "<button type='button' data-vpoe='ver' data-c='" + ci + "' data-a='" + ai + "'>Ver</button>") +
+          (usado ? "<span class='vpoe-ok'>✓ usado como " + esc(usado) + "</span>"
+            : "<select data-vpoe-como='" + ci + "_" + ai + "'><option value='IDENTIDADE'>Identidade</option><option value='FILHO'>Documento do(a) filho(a)</option><option value='VINCULO'>Contracheque / vínculo</option><option value='OUTRO'>Outro</option></select>" +
+              "<button type='button' class='vpoe-usar' data-vpoe='usar' data-c='" + ci + "' data-a='" + ai + "'>Usar neste pedido</button>") + "</div>";
+      });
+      h += "</div>";
+    });
+    b.innerHTML = h; b.style.display = "";
+    b._dados = { id: id, conversas: r.conversas };
+  }
+  function marcarConferencia(como, data) {
+    var re = { IDENTIDADE: /identidade/i, FILHO: /filh/i, VINCULO: /v[ií]nculo|contracheque|carteira/i }[como];
+    if (!re) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#vpeMPend > *"), function (li) {
+      if (re.test(li.textContent) && !li.querySelector(".vpoe-conf")) {
+        var s = document.createElement("span"); s.className = "vpoe-conf"; s.textContent = "✓ conferido no e-mail de " + data; li.appendChild(s);
+      }
+    });
+  }
+  function clique(ev) {
+    var bt = ev.target.closest && ev.target.closest("[data-vpoe]"); if (!bt) return;
+    var b = E("vpoeBox"), d = b._dados; if (!d) return;
+    var c = d.conversas[Number(bt.getAttribute("data-c"))], a = c && c.anexos[Number(bt.getAttribute("data-a"))]; if (!a) return;
+    if (bt.getAttribute("data-vpoe") === "ver") {
+      bt.disabled = true; var t0 = bt.textContent; bt.textContent = "Abrindo…";
+      rodar("voucherPedidosOutroEmailAnexo", [a.msgId, a.pos, tok()], function (r) {
+        bt.disabled = false; bt.textContent = t0;
+        if (!r || !r.ok) { aviso((r && r.mensagem) || "Não consegui abrir.", "err"); return; }
+        var bin = atob(r.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        window.open(URL.createObjectURL(new Blob([arr], { type: r.tipo })), "_blank");
+      }, function (e) { bt.disabled = false; bt.textContent = t0; aviso("Não consegui abrir: " + (e && e.message || e), "err"); });
+    } else {
+      var sel = b.querySelector("[data-vpoe-como='" + bt.getAttribute("data-c") + "_" + bt.getAttribute("data-a") + "']");
+      var como = sel ? sel.value : "OUTRO", rot = sel ? sel.options[sel.selectedIndex].text : "Outro";
+      bt.disabled = true;
+      rodar("voucherPedidosUsarDeOutroEmail", [d.id, [{ como: como, nome: a.nome, data: a.data }], tok()], function (r) {
+        if (!r || !r.ok) { bt.disabled = false; aviso((r && r.mensagem) || "Não consegui registrar.", "err"); return; }
+        marcados[d.id + "|" + c.id + "#" + a.msgId + "#" + a.pos] = rot;
+        marcarConferencia(como, dia(a.data)); desenhar(b, d.id, { conversas: d.conversas, periodo: "" });
+        aviso("Registrado: " + rot + " conferido no e-mail de " + dia(a.data) + ".", "ok");
+      }, function (e) { bt.disabled = false; aviso("Não consegui registrar: " + (e && e.message || e), "err"); });
+    }
+  }
+  var agenda = null;
+  function checar() {
+    agenda = null;
+    var m = E("vpeModal"); if (!m || !m.classList.contains("aberto")) return;
+    var id = m.getAttribute("data-pedido"); if (!id) return;
+    var tit = E("vpeMTitulo");
+    if (tit && /^Carregando/i.test(tit.textContent)) { var bx = E("vpoeBox"); if (bx) bx.style.display = "none"; ultimo = ""; return; }
+    if (id !== ultimo || !E("vpoeBox")) buscar(id);
+  }
+  function ligar() {
+    var m = E("vpeModal"); if (!m) { setTimeout(ligar, 600); return; }
+    var alvo = E("vpeMAnexos") || m;
+    new MutationObserver(function () { if (!agenda) agenda = setTimeout(checar, 150); }).observe(m, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-pedido", "class"] });
+    new MutationObserver(function () { if (!m.classList.contains("aberto")) ultimo = ""; }).observe(m, { attributes: true, attributeFilter: ["class"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar); else ligar();
+})();
+</script>

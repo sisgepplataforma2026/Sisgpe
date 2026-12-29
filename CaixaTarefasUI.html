@@ -1,0 +1,226 @@
+<!-- CAIXA INTELIGENTE (02/12/2026; desenho aprovado: docs/mock-caixa-inteligente-integrada.png e mock-caixa-fila-guias-lote.png). Telas: "Minha fila de hoje" (cartões por tarefa),
+     lote de guias (ficha dos pedidos, soltar as guias baixadas, conferência do valor, resposta em lote) e o quadro "Entendi" do e-mail aberto. Servidor: CaixaTarefas.gs. Nada sai sem o clique. -->
+<style>
+#cxtFila .cxt-card, #cxtLote .cxt-in { box-sizing: border-box; }
+.cxt-ov { position: fixed; inset: 0; background: rgba(15,23,42,.52); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10003; backdrop-filter: blur(3px); }
+.cxt-ov.on { display: flex; }
+.cxt-box { width: min(1100px, 100%); max-height: 92vh; background: #fff; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,20,60,.28); overflow: hidden; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans', sans-serif; color: #0f172a; }
+.cxt-head { padding: 13px 18px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cxt-head b { font-size: 15px; color: #001f4d; } .cxt-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+.cxt-x { border: 1.5px solid #e2e8f0; background: #fff; border-radius: 999px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; color: #475569; }
+.cxt-body { padding: 14px 18px; overflow: auto; flex: 1; font-size: 12.5px; }
+.cxt-foot { padding: 11px 18px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cxt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.cxt-card { border: 1.5px solid #dbe4f5; border-radius: 12px; padding: 12px; background: #fff; }
+.cxt-card.guia { background: #f5f9ff; } .cxt-card.rev { background: #fffbeb; border-color: #fde68a; }
+.cxt-card .t { font-weight: 800; } .cxt-card b.n { display: block; font-size: 26px; color: #001f4d; line-height: 1.1; margin: 2px 0; }
+.cxt-card .s { font-size: 11px; color: #64748b; min-height: 28px; margin-bottom: 8px; }
+.cxt-b { display: inline-block; border: 0; border-radius: 18px; padding: 7px 14px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: #001f4d; color: #fff; }
+.cxt-b.o { background: #fff; color: #1565C0; border: 1.5px solid #bcd3f5; } .cxt-b.v { background: #0f8a5f; } .cxt-b:disabled { opacity: .45; cursor: default; }
+.cxt-rev { margin-top: 14px; border: 1px solid #fde68a; border-radius: 12px; overflow: hidden; }
+.cxt-rev .h { background: #fffbeb; padding: 8px 12px; font-weight: 800; color: #92400e; }
+.cxt-rev .it { padding: 9px 12px; border-top: 1px solid #f1f5f9; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cxt-rev .it .tx { flex: 1; min-width: 220px; } .cxt-pq { font-size: 11px; color: #64748b; }
+.cxt-in, .cxt-sel { border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 12px; background: #fff; }
+.cxt-tab { width: 100%; border-collapse: collapse; font-size: 11.5px; } .cxt-tab th { text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; padding: 6px; border-bottom: 1.5px solid #e2e8f0; }
+.cxt-tab td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.cxt-bd { display: inline-block; border-radius: 10px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; } .cxt-bd.w { background: #fef3c7; color: #92400e; } .cxt-bd.g { background: #dcfce7; color: #0f8a5f; } .cxt-bd.r { background: #fee2e2; color: #b91c1c; }
+.cxt-drop { border: 2.5px dashed #86efac; background: #f0fdf4; border-radius: 12px; padding: 16px; text-align: center; color: #166534; font-weight: 700; margin: 12px 0; cursor: pointer; }
+.cxt-drop.sobre { background: #dcfce7; border-color: #16a34a; }
+.cxt-nota { background: #eef3ff; border-radius: 10px; padding: 9px 12px; color: #001f4d; margin-top: 8px; font-size: 11.5px; }
+.cxt-ent { border: 2px solid #86efac; background: #f0fdf4; border-radius: 12px; padding: 10px 12px; margin: 8px 18px; font-size: 12.5px; }
+.cxt-ent b { color: #166534; } .cxt-ent table td { padding: 2px 10px 2px 0; } .cxt-ent .a { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+</style>
+
+<div class="cxt-ov" id="cxtFila"><div class="cxt-box" style="width:min(980px,100%)">
+  <div class="cxt-head"><div><b>📋 Minha fila de hoje</b><div class="cxt-sub" id="cxtFilaSub">Lendo os e-mails…</div></div><button type="button" class="cxt-x" data-cxt="fechar" data-arg="cxtFila">✕</button></div>
+  <div class="cxt-body" id="cxtFilaCorpo"></div>
+</div></div>
+
+<div class="cxt-ov" id="cxtLote"><div class="cxt-box">
+  <div class="cxt-head"><div><b>📄 Guias a emitir</b><div class="cxt-sub" id="cxtLoteSub"></div></div><button type="button" class="cxt-x" data-cxt="fechar" data-arg="cxtLote">✕</button></div>
+  <div class="cxt-body">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="cxt-pq">1) Veja a ficha de cada pedido e gere as guias no Condomob.</span><button type="button" class="cxt-b o" style="margin-left:auto" data-cxt="copiar">📋 Copiar tabela</button><button type="button" class="cxt-b o" data-cxt="lerAnexos">📎 Ler anexos que faltam</button></div>
+    <div id="cxtLoteTab"></div>
+    <div class="cxt-drop" id="cxtDrop" data-cxt="escolher">2) ⬇ Solte aqui as guias que você baixou do Condomob (todas de uma vez) — PDF ou imagem<input type="file" id="cxtArq" multiple accept="application/pdf,image/*" style="display:none"></div>
+    <div id="cxtConf"></div>
+  </div>
+  <div class="cxt-foot"><button type="button" class="cxt-b v" id="cxtEnviar" data-cxt="enviar" disabled>✉ Enviar respostas</button><span class="cxt-pq" id="cxtEnvInfo">Solte as guias para conferir e enviar.</span>
+    <span class="cxt-pq" style="margin-left:auto"><input type="checkbox" disabled> Enviar sozinho, com 30 min para cancelar — <b>ainda não disponível</b>; hoje nada sai sem o seu clique.</span></div>
+</div></div>
+
+<script>
+(function () {
+  var TAREFAS = { GUIA: "Pedidos de guia sindical", DUVIDA: "Dúvidas a responder", CONTA: "Contas a pagar", NOTA: "Notas fiscais", VOUCHER: "Vouchers", OFICIO: "Ofícios e filiação", JURIDICO: "Jurídico e entidades", EVENTO: "Eventos", AUTOMATICO: "Aviso ou propaganda", REVISAR: "Para revisar" };
+  var SUBS = { MENSALIDADE: "Mensalidade sindical", NEGOCIAL: "Taxa negocial", ASSISTENCIAL: "Taxa assistencial", OUTRA: "Guia" };
+  var estado = { linhas: [], guias: {}, textos: {}, abertoId: "" };
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function tk() { return (typeof SISGEP_TOKEN_SESSAO !== "undefined") ? SISGEP_TOKEN_SESSAO : ""; }
+  function aviso(m, t) { if (typeof toast === "function") toast(m, t || "info", 5000); }
+  function rodar(fn, args, ok) {
+    var r = google.script.run.withSuccessHandler(function (res) { ok(res || { ok: false, mensagem: "Sem resposta do servidor." }); }).withFailureHandler(function (e) { ok({ ok: false, mensagem: (e && e.message) || String(e) }); });
+    r[fn].apply(r, args.concat([tk()]));
+  }
+  function abrir(id) { el(id).classList.add("on"); }
+  function fechar(id) { el(id).classList.remove("on"); }
+  function opcoesTarefa(sel) { return Object.keys(TAREFAS).filter(function (k) { return k !== "AUTOMATICO" || sel === k; }).map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + TAREFAS[k] + "</option>"; }).join(""); }
+  function opcoesSub(sel) { return Object.keys(SUBS).map(function (k) { return "<option value='" + k + "'" + (k === sel ? " selected" : "") + ">" + SUBS[k] + "</option>"; }).join(""); }
+
+  /* ── Minha fila de hoje ── */
+  function abrirFila() {
+    abrir("cxtFila"); el("cxtFilaSub").textContent = "O robô está lendo os e-mails…"; el("cxtFilaCorpo").innerHTML = "<div class='cxt-pq'>⏳ Entendendo cada e-mail…</div>";
+    rodar("caixaTarefasFila", [], function (r) {
+      if (!r.ok) { el("cxtFilaCorpo").innerHTML = "<div class='cxt-pq'>🔒 " + esc(r.mensagem) + "</div>"; return; }
+      el("cxtFilaSub").textContent = r.total + " e-mail(s) a tratar" + (r.oculto ? " · " + r.oculto + " aviso(s) ou propaganda fora da fila" : "") + (r.aguardandoIA ? " · " + r.aguardandoIA + " ainda sendo lidos — reabra em instantes" : "");
+      var h = "<div class='cxt-cards'>" + r.cards.filter(function (c) { return c.tarefa !== "REVISAR"; }).map(function (c) {
+        return "<div class='cxt-card" + (c.lote ? " guia" : "") + "'><div class='t'>" + c.icone + " " + esc(c.rotulo) + "</div><b class='n'>" + c.n + "</b><div class='cxt-pq s'>" + esc(c.detalhe) + "</div>" +
+          (c.lote ? "<button type='button' class='cxt-b' data-cxt='lote'>Resolver em lote</button>" : "<button type='button' class='cxt-b o' data-cxt='fechar' data-arg='cxtFila'>Ver na Caixa</button>") + "</div>";
+      }).join("") + "</div>";
+      if (!r.cards.length) h = "<div class='cxt-pq'>Nada a tratar agora. ✔</div>";
+      if (r.revisar.length) h += "<div class='cxt-rev'><div class='h'>⚠ Para revisar — o robô prefere perguntar a errar</div>" + r.revisar.map(function (x) {
+        return "<div class='it' data-id='" + esc(x.id) + "'><div class='tx'><b>" + esc(x.nome || x.para) + "</b> · " + esc(x.assunto) + "<div class='cxt-pq'>" + esc(x.motivo || "") + "</div></div>" +
+          "<select class='cxt-sel' data-k='tarefa'><option value=''>— o que é este e-mail? —</option>" + opcoesTarefa("") + "</select><select class='cxt-sel' data-k='sub' style='display:none'>" + opcoesSub("NEGOCIAL") + "</select><button type='button' class='cxt-b o' data-cxt='corrigir' data-arg='" + esc(x.id) + "'>Confirmar</button></div>";
+      }).join("") + "</div>";
+      el("cxtFilaCorpo").innerHTML = h;
+    });
+  }
+
+  /* ── Lote de guias ── */
+  function abrirLote() {
+    fechar("cxtFila"); abrir("cxtLote"); estado.guias = {}; el("cxtConf").innerHTML = ""; el("cxtLoteTab").innerHTML = "<div class='cxt-pq'>⏳ Lendo os pedidos…</div>"; atualizarEnvio();
+    rodar("caixaTarefasLote", [], function (r) {
+      if (!r.ok) { el("cxtLoteTab").innerHTML = "<div class='cxt-pq'>🔒 " + esc(r.mensagem) + "</div>"; return; }
+      estado.linhas = r.linhas;
+      rodar("caixaGuiasTextoPadrao", [[]], function (t) { estado.textos = (t && t.textos) || {}; desenharLote(); });
+    });
+  }
+  function situacao(l) {
+    var g = estado.guias[l.id];
+    if (g && g.anexo) return g.confere === false ? "<span class='cxt-bd r'>⚠ valor da guia diferente</span>" : "<span class='cxt-bd g'>Guia anexada ✓</span>";
+    return l.situacao === "CONFERIR" ? "<span class='cxt-bd r'>Conferir o pedido</span>" : "<span class='cxt-bd w'>Aguardando guia</span>";
+  }
+  function desenharLote() {
+    el("cxtLoteSub").textContent = estado.linhas.length + " pedido(s) · " + estado.linhas.filter(function (l) { return l.valor; }).length + " com valor lido";
+    if (!estado.linhas.length) { el("cxtLoteTab").innerHTML = "<div class='cxt-pq'>Nenhum pedido de guia a tratar. ✔</div>"; return; }
+    el("cxtLoteTab").innerHTML = "<table class='cxt-tab'><tr><th></th><th>Escola · CNPJ</th><th>Tipo</th><th>Mês</th><th>Valor / base</th><th>Responder para</th><th>Situação</th></tr>" + estado.linhas.map(function (l) {
+      var g = estado.guias[l.id], ok = g && g.anexo;
+      return "<tr data-id='" + esc(l.id) + "'><td><input type='checkbox' class='cxt-chk' " + (ok && g.confere !== false ? "checked" : "") + (ok ? "" : " disabled") + "></td>" +
+        "<td><b>" + esc(l.escola || l.nome) + "</b><div class='cxt-pq'>" + esc(l.cnpj || "sem CNPJ") + (l.escolaOrigem ? " · " + esc(l.escolaOrigem) : "") + "</div></td><td>" + esc(l.subtipoRotulo || "guia") + "</td><td>" + esc(l.competencia || "—") + "</td>" +
+        "<td>" + (l.valor ? "R$ " + esc(l.valor) : "<span class='cxt-bd r'>não achei o valor</span>") + (l.funcionarios ? " <span class='cxt-pq'>(" + esc(l.funcionarios) + " func.)</span>" : "") + "</td>" +
+        "<td>" + esc(l.para) + "<div><input class='cxt-in cxt-cc' placeholder='cc opcional' style='width:150px;margin-top:3px'></div></td><td>" + situacao(l) + (ok ? "<div class='cxt-pq'>" + esc(g.arquivo) + "</div>" : "") + "</td></tr>";
+    }).join("") + "</table>";
+    atualizarEnvio();
+  }
+  function lerArquivo(f, cb) { var r = new FileReader(); r.onload = function () { cb(String(r.result).split(",")[1] || ""); }; r.readAsDataURL(f); }
+  function soltou(files) {
+    [].slice.call(files).forEach(function (f) {
+      if (f.size > 8 * 1024 * 1024) { aviso(f.name + ": passa de 8 MB.", "warn"); return; }
+      el("cxtConf").insertAdjacentHTML("beforeend", "<div class='cxt-pq' data-arq='" + esc(f.name) + "'>⏳ Lendo " + esc(f.name) + "…</div>");
+      lerArquivo(f, function (b64) {
+        rodar("caixaGuiaLer", [f.name, f.type || "application/pdf", b64], function (r) {
+          var linha = el("cxtConf").querySelector("[data-arq='" + f.name.replace(/'/g, "\\'") + "']"); if (!linha) return;
+          if (!r.ok) { linha.innerHTML = "<span class='cxt-bd r'>⚠ " + esc(f.name) + ": " + esc(r.mensagem) + "</span>"; return; }
+          if (!r.achou) { linha.innerHTML = "<span class='cxt-bd w'>? " + esc(f.name) + ": não casou com nenhum pedido (CNPJ " + esc(r.leitura.cnpj || "?") + ", mês " + esc(r.leitura.competencia || "?") + ")</span>"; return; }
+          estado.guias[r.pedido.id] = { arquivo: f.name, tipo: f.type || "application/pdf", base64: b64, anexo: true, confere: r.confere, valorGuia: r.leitura.valor };
+          linha.innerHTML = "<span class='cxt-bd " + (r.confere === false ? "r" : "g") + "'>" + (r.confere === false ? "⚠" : "✓") + "</span> <b>" + esc(f.name) + "</b> → " + esc(r.pedido.escola) + " · " + esc(r.pedido.subtipoRotulo) + " · " + esc(r.pedido.competencia) +
+            " — valor da guia R$ " + esc(r.leitura.valor || "?") + " × pedido R$ " + esc(r.pedido.valor || "?") + (r.confere === false ? " <b style='color:#b91c1c'>(diferente: confira antes de enviar)</b>" : r.confere === true ? " (confere)" : "");
+          desenharLote();
+        });
+      });
+    });
+  }
+  function atualizarEnvio() {
+    var n = el("cxtLoteTab").querySelectorAll(".cxt-chk:checked").length, b = el("cxtEnviar");
+    if (!b) return; b.disabled = !n; b.textContent = n ? "✉ Enviar " + n + " resposta" + (n === 1 ? "" : "s") + " (uma por escola)" : "✉ Enviar respostas";
+    el("cxtEnvInfo").textContent = n ? "Cada resposta sai com o texto padrão e a guia anexada. Nada sai sem este clique." : "Solte as guias para conferir e enviar.";
+  }
+  function enviar() {
+    var itens = [];
+    [].forEach.call(el("cxtLoteTab").querySelectorAll("tr[data-id]"), function (tr) {
+      var id = tr.getAttribute("data-id"), g = estado.guias[id];
+      if (!g || !tr.querySelector(".cxt-chk").checked) return;
+      itens.push({ id: id, texto: estado.textos[id] || "", cc: tr.querySelector(".cxt-cc").value, anexos: [{ nome: g.arquivo, tipo: g.tipo, base64: g.base64 }] });
+    });
+    if (!itens.length) return;
+    var b = el("cxtEnviar"); if (b.getAttribute("data-conf") !== "1") { b.setAttribute("data-conf", "1"); b.textContent = "Confirmar: enviar " + itens.length + " resposta(s) agora"; return; }
+    b.removeAttribute("data-conf"); b.disabled = true; b.textContent = "⏳ Enviando…";
+    rodar("caixaGuiasResponder", [itens], function (r) {
+      if (!r.ok) { aviso(r.mensagem, "err"); atualizarEnvio(); return; }
+      aviso(r.enviados + " de " + r.total + " resposta(s) enviada(s).", r.enviados === r.total ? "ok" : "warn");
+      el("cxtConf").innerHTML = r.resultados.map(function (x) { return "<div class='cxt-pq'>" + (x.ok ? "✅ " : "⚠ ") + esc(x.id) + " — " + esc(x.mensagem) + "</div>"; }).join("");
+      abrirLoteSemFechar();
+    });
+  }
+  function abrirLoteSemFechar() { rodar("caixaTarefasLote", [], function (r) { if (r.ok) { estado.linhas = r.linhas; estado.guias = {}; desenharLote(); } }); }
+  function lerAnexos() {
+    var faltam = estado.linhas.filter(function (l) { return !l.valor && l.anexos > 0; });
+    if (!faltam.length) { aviso("Nenhum pedido com anexo e sem valor.", "info"); return; }
+    el("cxtLoteSub").textContent = "Lendo " + faltam.length + " anexo(s)…";
+    var i = 0; (function prox() { if (i >= faltam.length) { abrirLoteSemFechar(); return; } rodar("caixaTarefaLerAnexo", [faltam[i++].id], function () { prox(); }); })();
+  }
+  function copiar() {
+    var tsv = ["Escola\tCNPJ\tTipo\tMês\tValor\tFuncionários\tVencimento"].concat(estado.linhas.map(function (l) { return [l.escola || l.nome, l.cnpj, l.subtipoRotulo, l.competencia, l.valor, l.funcionarios, l.vencimento].join("\t"); })).join("\n");
+    try { navigator.clipboard.writeText(tsv); aviso("Tabela copiada: cole no Condomob ou numa planilha.", "ok"); } catch (e) { aviso("Não consegui copiar.", "warn"); }
+  }
+
+  /* ── o quadro "Entendi" do e-mail aberto ── */
+  function desenharEntendi(id, e, tarefas) {
+    var box = el("cxtEntendi"), pai = el("cxsMMensagens"); if (!pai) return;
+    if (!box) { box = document.createElement("div"); box.id = "cxtEntendi"; pai.parentNode.insertBefore(box, pai); }
+    var guia = e.tarefa === "GUIA", dados = [["Escola", e.escola ? e.escola + (e.escolaOrigem ? " <span class='cxt-pq'>(" + esc(e.escolaOrigem) + ")</span>" : "") : "—"], ["CNPJ", e.cnpj || "—"], ["Competência", e.competencia || "—"], ["Valor / base", e.valor ? "R$ " + e.valor + (e.funcionarios ? " (" + e.funcionarios + " func.)" : "") : "—"]];
+    box.className = "cxt-ent"; box.setAttribute("data-id", id);
+    box.innerHTML = "<b>🤖 Entendi:</b> " + esc(TAREFAS[e.tarefa] || e.tarefa) + (e.subtipoRotulo ? " — <b>" + esc(e.subtipoRotulo) + "</b>" : "") + (e.pedido ? " · " + esc(e.pedido) : "") + (e.origem === "EQUIPE" ? " <span class='cxt-pq'>(corrigido pela equipe)</span>" : "") +
+      (e.confianca && e.confianca < 0.6 ? " <span class='cxt-bd w'>baixa confiança</span>" : "") +
+      (guia ? "<table>" + dados.map(function (d) { return "<tr><td class='cxt-pq'>" + d[0] + "</td><td>" + (d[0] === "Escola" ? d[1] : esc(d[1])) + "</td></tr>"; }).join("") + "</table>" : "") +
+      "<div class='a'>" + (guia ? "<button type='button' class='cxt-b' data-cxt='lote'>📄 Abrir o lote de guias</button>" : "") +
+      "<select class='cxt-sel' id='cxtEntT'>" + opcoesTarefa(e.tarefa) + "</select><select class='cxt-sel' id='cxtEntS' style='" + (guia ? "" : "display:none") + "'>" + opcoesSub(e.subtipo || "NEGOCIAL") + "</select><button type='button' class='cxt-b o' data-cxt='corrigirEntendi' data-arg='" + esc(id) + "'>✎ Corrigir o que entendi</button></div>";
+  }
+  /* Sem mexer em abrirConversa (função viva): guarda o id do item clicado e reage quando o painel de leitura é preenchido. */
+  var ultimoId = "";
+  document.addEventListener("click", function (ev) {
+    var it = ev.target && ev.target.closest ? ev.target.closest(".cxs-item, [data-cxs='abrir']") : null; if (!it) return;
+    var bt = it.getAttribute && it.getAttribute("data-cxs") === "abrir" ? it : it.querySelector("[data-cxs='abrir']");
+    if (bt) ultimoId = bt.getAttribute("data-arg") || "";
+  }, true);
+  function aoAbrir() {
+    var id = ultimoId; if (!id) return; estado.abertoId = String(id);
+    var velho = el("cxtEntendi"); if (velho) velho.innerHTML = "<span class='cxt-pq'>🤖 Lendo o e-mail…</span>";
+    rodar("caixaTarefaEntendi", [id], function (r) { if (r.ok && estado.abertoId === String(id)) desenharEntendi(id, r.entendi, r.tarefas); else if (velho && !r.ok) velho.remove(); });
+  }
+  var tit = el("cxsMTitulo");
+  if (tit && typeof MutationObserver !== "undefined") new MutationObserver(function () { if (tit.textContent) aoAbrir(); }).observe(tit, { childList: true, characterData: true, subtree: true });
+
+  /* ── cliques ── */
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest ? ev.target.closest("[data-cxt]") : null; if (!t) return;
+    var a = t.getAttribute("data-cxt"), arg = t.getAttribute("data-arg");
+    if (a === "fila") abrirFila(); else if (a === "fechar") fechar(arg); else if (a === "lote") abrirLote(); else if (a === "copiar") copiar(); else if (a === "lerAnexos") lerAnexos();
+    else if (a === "escolher") { if (ev.target.tagName !== "INPUT") el("cxtArq").click(); } else if (a === "enviar") enviar();
+    else if (a === "corrigir") { var it = t.closest(".it"), tar = it.querySelector("[data-k=tarefa]").value, sub = it.querySelector("[data-k=sub]").value;
+      if (!tar) { aviso("Escolha o que é este e-mail.", "warn"); return; }
+      rodar("caixaTarefaCorrigir", [arg, { TAREFA: tar, SUBTIPO: tar === "GUIA" ? sub : "" }], function (r) { aviso(r.ok ? "Anotado. O robô aprende com a sua escolha." : r.mensagem, r.ok ? "ok" : "err"); if (r.ok) abrirFila(); }); }
+    else if (a === "corrigirEntendi") { var tar2 = el("cxtEntT").value, sub2 = el("cxtEntS").value;
+      rodar("caixaTarefaCorrigir", [arg, { TAREFA: tar2, SUBTIPO: tar2 === "GUIA" ? sub2 : "" }], function (r) { if (r.ok) { desenharEntendi(arg, r.entendi); aviso("Anotado. O robô aprende com a sua correção.", "ok"); } else aviso(r.mensagem, "err"); }); }
+  });
+  document.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (t.id === "cxtArq") { soltou(t.files); t.value = ""; }
+    else if (t.getAttribute && t.getAttribute("data-k") === "tarefa") { var s = t.parentNode.querySelector("[data-k=sub]"); if (s) s.style.display = t.value === "GUIA" ? "" : "none"; }
+    else if (t.id === "cxtEntT") { var s2 = el("cxtEntS"); if (s2) s2.style.display = t.value === "GUIA" ? "" : "none"; }
+    else if (t.classList && t.classList.contains("cxt-chk")) atualizarEnvio();
+  });
+  var drop = el("cxtDrop");
+  if (drop) {
+    ["dragenter", "dragover"].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add("sobre"); }); });
+    ["dragleave", "drop"].forEach(function (n) { drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove("sobre"); }); });
+    drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) soltou(e.dataTransfer.files); });
+  }
+  /* o botão de entrada, ao lado de "Novo e-mail" */
+  function botao() {
+    var novo = el("cxsBtnNovo"); if (!novo || el("cxtBtnFila")) return;
+    var b = document.createElement("button"); b.type = "button"; b.id = "cxtBtnFila"; b.className = "cxs-b"; b.setAttribute("data-cxt", "fila"); b.textContent = "📋 Minha fila de hoje"; novo.parentNode.insertBefore(b, novo);
+  }
+  botao();
+})();
+</script>

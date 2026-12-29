@@ -1,0 +1,149 @@
+<!-- Caixinha de arquivar em cada pedido da Entrada (cartões, fichas e Lista nominal). Desenho aprovado em 23/12/2026.
+     Só ACRESCENTA: não altera nenhuma função das telas (elas redesenham a lista; aqui se recolocam as caixinhas).
+     Servidor: voucherPedidosArquivarMarcados (VoucherPedidosArquivarMarcados.gs). -->
+<style>
+.vpam-cx{width:20px;height:20px;flex:none;cursor:pointer;accent-color:#001f4d}
+#vprTab .vpam-cx{margin-right:8px}
+#vpeSecao .vpe-item>.vpam-cx,#vpeSecao .vpe-fc>.vpam-cx{position:absolute;left:14px;top:16px;margin:0}
+#vpeSecao .vpe-item:has(>.vpam-cx),#vpeSecao .vpe-fc:has(>.vpam-cx){position:relative;padding-left:46px}
+#vpeSecao .vpe-item.vpam-sel,#vprTab tr.vpam-sel{background:#eff6ff}
+#vpeSecao .vpe-fc.vpam-sel{background:#eff6ff}
+#vpamBarra{position:sticky;bottom:0;z-index:50;display:none;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;margin-top:8px;border-radius:12px;background:#001f4d;color:#fff;font-size:13.5px;box-shadow:0 6px 24px rgba(0,20,60,.3)}
+#vpamBarra b{font-size:14px}
+#vpamBarra button{border:0;border-radius:9px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:#001f4d;margin-left:8px}
+#vpamBarra>span:last-child{margin-left:auto}
+#vpamBarra button.vpam-conf{background:#b45309;color:#fff}
+#vpamBarra button:disabled{opacity:.6;cursor:default}
+#vpamTodos{display:none;margin:0 0 8px;font-size:12.5px;font-weight:700;color:#001f4d;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0}
+</style>
+<script>
+(function () {
+  var marcados = {}, confirmando = false, ocupado = false, agendado = null;
+  function E(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function aviso(m, t) { if (typeof toast === "function") toast(m, t === "err" ? "error" : "success", 5000); }
+
+  /* ids de pedido que a linha/cartão representa: todos os botões Abrir dentro dele (cartão com vários e-mails junto) */
+  function idsDe(box) {
+    var o = {};
+    Array.prototype.forEach.call(box.querySelectorAll("[data-vpe='abrir'][data-arg]"), function (b) { o[b.getAttribute("data-arg")] = 1; });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-abrir]"), function (b) { o[b.getAttribute("data-abrir")] = 1; });
+    return Object.keys(o);
+  }
+  function chave(ids) { return ids.join("|"); }
+
+  function injetar() {
+    agendado = null;
+    var lista = E("vpeLista"), tab = E("vprTab");
+    var caixas = [];
+    if (lista) {
+      Array.prototype.forEach.call(lista.querySelectorAll(".vpe-item, .vpe-fc"), function (box) {
+        if (box.querySelector(":scope > .vpam-cx, :scope > * > .vpam-cx")) return;
+        var ids = idsDe(box); if (!ids.length) return;
+        var cx = document.createElement("input"); cx.type = "checkbox"; cx.className = "vpam-cx"; cx.title = "Marcar para arquivar";
+        cx.setAttribute("data-vpam", chave(ids));
+        if (marcados[chave(ids)]) { cx.checked = true; box.classList.add("vpam-sel"); }
+        box.insertBefore(cx, box.firstChild);
+        caixas.push(cx);
+      });
+    }
+    if (tab) {
+      Array.prototype.forEach.call(tab.querySelectorAll("tr"), function (tr) {
+        if (tr.querySelector(".vpam-cx") || !tr.querySelector("[data-abrir]")) return;
+        var ids = idsDe(tr), td = tr.querySelector("td"); if (!td) return;
+        var cx = document.createElement("input"); cx.type = "checkbox"; cx.className = "vpam-cx"; cx.title = "Marcar para arquivar";
+        cx.style.display = "inline-block"; cx.style.verticalAlign = "middle";
+        cx.setAttribute("data-vpam", chave(ids)); cx.setAttribute("data-pessoa", "1");
+        if (marcados[chave(ids)]) { cx.checked = true; tr.classList.add("vpam-sel"); }
+        td.insertBefore(cx, td.firstChild);
+      });
+    }
+    barra();
+  }
+
+  function selecionados() { return Object.keys(marcados).map(function (k) { return marcados[k]; }); }
+
+  function barra() {
+    var sec = E("vpeSecao"), b = E("vpamBarra"), sel = selecionados();
+    if (!sec) return;
+    if (!b) {
+      b = document.createElement("div"); b.id = "vpamBarra";
+      b.innerHTML = "<span id='vpamTxt'></span><span><button type='button' data-vpam-a='limpar'>Limpar</button><button type='button' data-vpam-a='arquivar' id='vpamBt'>🗄 Arquivar marcados</button></span>";
+      var lista = E("vpeLista"); (lista && lista.parentNode ? lista.parentNode : sec).appendChild(b);
+      b.addEventListener("click", function (ev) {
+        var a = ev.target.closest && ev.target.closest("[data-vpam-a]"); if (!a) return;
+        var k = a.getAttribute("data-vpam-a");
+        if (k === "limpar") { marcados = {}; confirmando = false; refletir(); }
+        else if (k === "voltar") { confirmando = false; barra(); }
+        else if (k === "arquivar") { if (!confirmando) { confirmando = true; barra(); } else executar(); }
+      });
+    }
+    var nPed = 0; sel.forEach(function (s) { nPed += s.ids.length; });
+    b.style.display = sel.length ? "flex" : "none";
+    if (!sel.length) { confirmando = false; return; }
+    var temPessoa = sel.some(function (s) { return s.pessoa; });
+    var txt = confirmando
+      ? "<b>Arquivar " + nPed + " pedido(s)?</b> " + (temPessoa ? "Na Lista nominal vão todos os pedidos abertos da pessoa. " : "") + "Voltam sozinhos se a pessoa escrever de novo."
+      : "<b>" + sel.length + " marcado(s)</b>" + (nPed !== sel.length ? " (" + nPed + " e-mails)" : "") + " · nenhum e-mail é enviado e nada é apagado" +
+        (temPessoa ? " · na Lista nominal vão todos os pedidos abertos da pessoa" : "");
+    E("vpamTxt").innerHTML = txt;
+    var bt = E("vpamBt");
+    bt.disabled = ocupado;
+    bt.className = confirmando ? "vpam-conf" : "";
+    bt.textContent = ocupado ? "Arquivando…" : confirmando ? "Confirmar: arquivar " + nPed : "🗄 Arquivar marcados (" + sel.length + ")";
+    var v = b.querySelector("[data-vpam-a='voltar']");
+    if (confirmando && !v) { v = document.createElement("button"); v.type = "button"; v.setAttribute("data-vpam-a", "voltar"); v.textContent = "Voltar"; bt.parentNode.insertBefore(v, bt); }
+    if (!confirmando && v) v.parentNode.removeChild(v);
+  }
+
+  function refletir() {
+    Array.prototype.forEach.call(document.querySelectorAll(".vpam-cx"), function (cx) {
+      var on = !!marcados[cx.getAttribute("data-vpam")]; cx.checked = on;
+      var box = cx.closest(".vpe-item, .vpe-fc, tr"); if (box) box.classList.toggle("vpam-sel", on);
+    });
+    barra();
+  }
+
+  document.addEventListener("change", function (ev) {
+    var cx = ev.target; if (!cx || !cx.classList || !cx.classList.contains("vpam-cx")) return;
+    var k = cx.getAttribute("data-vpam");
+    if (cx.checked) marcados[k] = { ids: k.split("|"), pessoa: cx.getAttribute("data-pessoa") === "1" }; else delete marcados[k];
+    confirmando = false;
+    var box = cx.closest(".vpe-item, .vpe-fc, tr"); if (box) box.classList.toggle("vpam-sel", cx.checked);
+    barra();
+  });
+  document.addEventListener("click", function (ev) { var c = ev.target; if (c && c.classList && c.classList.contains("vpam-cx")) ev.stopPropagation(); }, true);
+
+  function executar() {
+    if (ocupado) return;
+    var sel = selecionados(), simples = [], pessoa = [];
+    sel.forEach(function (s) { (s.pessoa ? pessoa : simples).push.apply(s.pessoa ? pessoa : simples, s.ids); });
+    ocupado = true; barra();
+    var tok = typeof SISGEP_TOKEN_SESSAO !== "undefined" ? SISGEP_TOKEN_SESSAO : "";
+    var total = 0, falhou = "", pend = (simples.length ? 1 : 0) + (pessoa.length ? 1 : 0);
+    function fim() {
+      if (--pend > 0) return;
+      ocupado = false; confirmando = false;
+      if (falhou) { aviso(falhou, "err"); barra(); return; }
+      aviso(total + " pedido(s) arquivado(s).", "ok"); marcados = {}; barra();
+      if (window.VPE && VPE.carregar) VPE.carregar(); else if (window.VPR && VPR.carregar) VPR.carregar();
+      if (window.VPR && VPR.carregar) VPR.carregar();
+    }
+    function chamar(lista, comPessoa) {
+      google.script.run.withSuccessHandler(function (r) { if (!r || !r.ok) falhou = (r && r.mensagem) || "Não consegui arquivar."; else total += r.arquivados || 0; fim(); })
+        .withFailureHandler(function (e) { falhou = "Não consegui arquivar: " + (e && e.message || e); fim(); })
+        .voucherPedidosArquivarMarcados(lista, comPessoa, tok);
+    }
+    if (simples.length) chamar(simples, false);
+    if (pessoa.length) chamar(pessoa, true);
+  }
+
+  function agendar() { if (agendado) return; agendado = setTimeout(injetar, 120); }
+  function ligar() {
+    var sec = E("vpeSecao"); if (!sec) { setTimeout(ligar, 500); return; }
+    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true });
+    injetar();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar); else ligar();
+})();
+</script>

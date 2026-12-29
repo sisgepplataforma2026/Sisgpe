@@ -563,6 +563,26 @@
     </div>
   </div>
 </div>
+<div id="modalDivergenciaRecibo" class="rec-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="divRecTitulo">
+  <div class="rec-modal-empresa">
+    <div class="rec-modal-header">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="width:44px;height:44px;border-radius:12px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">⚠️</div>
+        <div>
+          <div class="rec-modal-title" id="divRecTitulo">Diferença no demonstrativo</div>
+          <div class="rec-modal-sub">Confira antes de gerar os recibos</div>
+        </div>
+      </div>
+    </div>
+    <p id="divRecTexto" style="font-size:13px;color:var(--g800);margin-bottom:12px;">Diferença detectada no demonstrativo.</p>
+    <div id="divRecTabela" style="border:1px solid var(--g200);border-radius:12px;overflow:hidden;margin-bottom:14px;"></div>
+    <p style="font-size:13px;color:var(--g800);">Deseja continuar e gerar os recibos mesmo assim?</p>
+    <div class="rec-btn-row" style="justify-content:flex-end;margin-top:18px;">
+      <button type="button" id="btnDivRecCancelar" class="rec-btn rec-btn-outline">Cancelar</button>
+      <button type="button" id="btnDivRecContinuar" class="rec-btn rec-btn-primary">Continuar e gerar</button>
+    </div>
+  </div>
+</div>
 <div id="modalProgressoGeracao" style="display:none;position:fixed;inset:0;background:rgba(0,15,50,.72);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;width:100%;max-width:440px;border-radius:20px;padding:32px;box-shadow:0 24px 64px rgba(0,10,40,.3);">
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;">
