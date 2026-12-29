@@ -7346,4 +7346,6 @@ outro pedido, ~78 sem nada no SISGEP — podem ter sido atendidos por fora) e 4 
 limite. VoucherPedidosSemLimite.gs (novo) + 1 linha em vpeLerCaixa_: 8 antigas por leitura (cerca de 7 h até a última), da mais nova para a mais antiga,
 só do semestre. t398. Falta no ar: a Entrada receber esses pedidos e quem já tem bolsa sair sozinho.
 **RISCO GRAVE achado em 28/12/2026 (reproduzido no emulador):** mudar um e-mail para "Voucher" na Caixa chama vpeLerCaixa_({soThread}), que no fim roda
-vpeLimparForaDaPonte_ com UMA conversa só e apaga (IGNORADO, sem dados) todos os outros pedidos abertos sem protocolo. Correção de 1 linha pedida ao usuário.
+vpeLimparForaDaPonte_ com UMA conversa só e apaga (IGNORADO, sem dados) todos os outros pedidos abertos sem protocolo. Correção de 1 linha autorizada pelo
+usuário em 29/12/2026 ("Sim"): a limpeza só roda na leitura completa. Conferido na planilha em 29/12, 19h28: nenhum pedido tinha sido apagado. Falta no ar: mudar um
+e-mail para Voucher na Caixa e ver os outros pedidos continuarem na Entrada.
